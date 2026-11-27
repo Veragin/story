@@ -5,51 +5,47 @@ import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import { spacingCss } from '@story/ui';
 import { useVisualizerStore } from '../../app/timeManager';
-import { useModules, type TModules } from '../../app/useModules';
+import { useModules } from '../../app/useModules';
 import { AddButton } from '../../components/buttons/AddButton';
 import { HelpButton } from '../../components/buttons/HelpButton';
 import { HintText } from '../../components/feedback/HintText';
 import { LoadErrorState } from '../../components/feedback/LoadErrorState';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { SelectInput } from '../../components/inputs/SelectInput';
-import { ControlBar, modals, PageContainer, router, useKey } from '../../shell';
-import { TimelineStore, toastNotify } from './TimelineStore';
+import {
+    ControlBar,
+    PageContainer,
+    router,
+    storeUi,
+    useKey,
+    usePageStore,
+} from '../../shell';
+import { TimelineStore } from './TimelineStore';
 import { TimelineView, type TTimelineTooltip } from './canvas/TimelineView';
 import { ChapterSidebar } from './ChapterSidebar';
 import {
     openAddTimelineItem,
     openTimelineHelp,
     openTrigger,
-    showUndeletedReferences,
 } from './timelineDialogs';
 
 const ALL = '__all__';
 
-const createStore = (modules: TModules) =>
-    new TimelineStore({
-        modules,
-        events: modules.events,
-        deps: {
-            confirm: (o) => modals.confirm(o),
-            showReferences: showUndeletedReferences,
-            notify: toastNotify,
-            openChapter: (chapterId) =>
-                router.navigate({
-                    page: 'chapter',
-                    chapterId,
-                }),
-        },
-    });
-
 export const TimelinePage = observer(() => {
     const { timeManager } = useVisualizerStore();
     const modules = useModules();
-    const [store] = useState(() => createStore(modules));
+    const store = usePageStore(
+        () =>
+            new TimelineStore({
+                modules,
+                ui: storeUi,
+                openChapter: (chapterId) =>
+                    router.navigate({ page: 'chapter', chapterId }),
+            })
+    );
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const viewRef = useRef<TimelineView | null>(null);
     const [tooltip, setTooltip] = useState<TTimelineTooltip>(null);
-
-    useEffect(() => store.start(), [store]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -67,7 +63,7 @@ export const TimelinePage = observer(() => {
     }, [store, timeManager]);
 
     useKey(['Delete', 'Backspace'], () => {
-        if (!store.selected) return false;
+        if (!store.uiState.selected) return false;
         void store.deleteSelected();
         return true;
     });
@@ -76,11 +72,7 @@ export const TimelinePage = observer(() => {
         openAddTimelineItem(store, viewRef.current?.viewCenterTime() ?? 0);
     };
 
-    const selectedChapterId =
-        store.selected?.kind === 'chapter' &&
-        store.chapters.has(store.selected.id)
-            ? store.selected.id
-            : null;
+    const selectedChapterId = store.selectedChapterId;
 
     const unplaced =
         store.unplaced.chapters.length + store.unplaced.triggers.length;
@@ -92,9 +84,11 @@ export const TimelinePage = observer(() => {
                     <SCharacter>
                         <SelectInput
                             ariaLabel={_('Character')}
-                            value={store.characterId ?? ALL}
+                            value={store.uiState.characterId ?? ALL}
                             onChange={(id) =>
-                                store.setCharacter(id === ALL ? null : id)
+                                store.uiState.setCharacter(
+                                    id === ALL ? null : id
+                                )
                             }
                             options={[
                                 { id: ALL, label: _('All characters') },
@@ -113,7 +107,7 @@ export const TimelinePage = observer(() => {
                     />
                     <Tooltip
                         title={
-                            store.showConnections
+                            store.uiState.showConnections
                                 ? _('Hide connections')
                                 : _('Show connections')
                         }
@@ -121,15 +115,15 @@ export const TimelinePage = observer(() => {
                         <ToggleButton
                             value="showConnections"
                             size="small"
-                            selected={store.showConnections}
-                            onChange={store.toggleConnections}
+                            selected={store.uiState.showConnections}
+                            onChange={store.uiState.toggleConnections}
                         >
                             <AccountTreeIcon fontSize="small" />
                         </ToggleButton>
                     </Tooltip>
                     <Tooltip
                         title={
-                            store.showTriggers
+                            store.uiState.showTriggers
                                 ? _('Hide time triggers')
                                 : _('Show time triggers')
                         }
@@ -137,8 +131,8 @@ export const TimelinePage = observer(() => {
                         <ToggleButton
                             value="showTriggers"
                             size="small"
-                            selected={store.showTriggers}
-                            onChange={store.toggleTriggers}
+                            selected={store.uiState.showTriggers}
+                            onChange={store.uiState.toggleTriggers}
                         >
                             <AlarmIcon fontSize="small" />
                         </ToggleButton>

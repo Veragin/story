@@ -1,23 +1,8 @@
-import type { TReferenceDto } from '@story/protocol';
-import { ReferencesDialog } from '../../features/resourceEditor/ReferencesDialog';
 import { modals } from '../../shell';
 import { AddTimelineItemDialog } from './AddTimelineItemDialog';
 import type { TimelineStore } from './TimelineStore';
 import { TimelineHelpDialog } from './TimelineHelpDialog';
 import { TriggerDialog } from './TriggerDialog';
-
-export const showUndeletedReferences = (
-    title: string,
-    references: TReferenceDto[]
-) =>
-    modals.open((close) => (
-        <ReferencesDialog
-            title={title}
-            message={_('Nothing was deleted. Remove these references first:')}
-            references={references}
-            onClose={close}
-        />
-    ));
 
 export const openTrigger = (store: TimelineStore, triggerId: string) =>
     modals.open((close) => (

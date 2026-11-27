@@ -21,7 +21,9 @@ export const ChapterParents = observer(({ store, chapterId }: TProps) => {
                         type="button"
                         underline="hover"
                         data-parent={id}
-                        onClick={() => store.select({ kind: 'chapter', id })}
+                        onClick={() =>
+                            store.uiState.select({ kind: 'chapter', id })
+                        }
                     >
                         {store.chapterTitle(id)}
                     </Link>

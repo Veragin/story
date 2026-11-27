@@ -15,7 +15,8 @@ import {
 } from '../../../canvas';
 import { displayText } from '../../../domain/passageText';
 import { hashColor, type THashHsl } from '../../../utils/hashColor';
-import { CHAPTER_HEIGHT, type TimelineStore } from '../TimelineStore';
+import type { TimelineStore } from '../TimelineStore';
+import { CHAPTER_HEIGHT, type TTimelineSelection } from '../timelineTypes';
 import { snapStep, snapTime } from './timeScale';
 import { STRIP_HEIGHT, TimeStripShape, TRIGGER_DOT_OFFSET } from './TimeStripShape';
 import { TriggerShape } from './TriggerShape';
@@ -66,7 +67,7 @@ export class TimelineView {
         readonly store: TimelineStore,
         private readonly opts: TTimelineViewOptions
     ) {
-        const saved = store.savedCamera;
+        const saved = store.uiState.savedCamera;
         this.placed = saved !== null;
         this.camera = new Camera({ x: saved?.x ?? 0, y: saved?.y ?? -40, zoom: 1, minZoom: 1, maxZoom: 1 });
         this.scene = new Scene(canvas, { camera: this.camera, background: '#000', wheelZoom: false });
@@ -79,7 +80,7 @@ export class TimelineView {
         this.strip = this.scene.add(
             new TimeStripShape({
                 getViewport: () => this.scene.size,
-                getPps: () => this.store.pps,
+                getPps: () => this.store.uiState.pps,
                 timeManager: opts.timeManager,
             }),
             'strip'
@@ -108,7 +109,7 @@ export class TimelineView {
             () => window.removeEventListener('blur', onBlur),
             this.scene.addInteraction(this.stripPan),
             this.scene.addDrawHook(this.drawGrid, 'before'),
-            this.camera.subscribe((s) => this.store.saveCamera({ x: s.x, y: s.y })),
+            this.store.uiState.persistCamera(this.camera),
             this.scene.events.on('select', this.handleSelect),
             this.scene.events.on('change', this.handleChange),
             this.scene.events.on('pointermove', ({ shape, screen }) => this.showHoverTooltip(shape, screen)),
@@ -126,13 +127,13 @@ export class TimelineView {
     }
 
     zoomAt(sx: number, factor: number): void {
-        const t = this.store.xToTime(this.camera.x + sx);
-        const pps = this.store.setPps(this.store.pps * factor);
+        const t = this.store.uiState.xToTime(this.camera.x + sx);
+        const pps = this.store.uiState.setPps(this.store.uiState.pps * factor);
         this.camera.set({ x: t * pps - sx });
     }
 
     viewCenterTime(): number {
-        return Math.max(0, this.store.xToTime(this.camera.x + this.scene.size.width / 2));
+        return Math.max(0, this.store.uiState.xToTime(this.camera.x + this.scene.size.width / 2));
     }
 
     private handleWheel(e: WheelEvent): void {
@@ -190,7 +191,7 @@ export class TimelineView {
         ctx.lineWidth = 1;
         ctx.setLineDash([]);
         for (const tick of this.strip.ticks()) {
-            const x = this.store.timeToX(tick.seconds);
+            const x = this.store.uiState.timeToX(tick.seconds);
             ctx.beginPath();
             ctx.moveTo(x, top);
             ctx.lineTo(x, bottom);
@@ -206,12 +207,12 @@ export class TimelineView {
             const range = store.chapterRange(id);
             const dto = store.chapters.get(id);
             if (!range || !dto) return [];
-            const x = store.timeToX(range.start);
+            const x = store.uiState.timeToX(range.start);
             return [
                 {
                     id,
                     x,
-                    width: Math.max(MIN_CHAPTER_WIDTH, store.timeToX(range.end) - x),
+                    width: Math.max(MIN_CHAPTER_WIDTH, store.uiState.timeToX(range.end) - x),
                     y: store.chapterY(id),
                     label: store.chapterTitle(id),
                     fill: locationColor(dto.location),
@@ -225,16 +226,17 @@ export class TimelineView {
             return [
                 {
                     id: t.triggerId,
-                    x: store.timeToX(time),
+                    x: store.uiState.timeToX(time),
                     name: displayText(t.name, t.triggerId),
                     visible:
-                        store.showTriggers && (!store.chapters.has(t.chapterId) || store.isChapterVisible(t.chapterId)),
+                        store.uiState.showTriggers &&
+                        (!store.chapters.has(t.chapterId) || store.isChapterVisible(t.chapterId)),
                 },
             ];
         });
         const connections = store.connections;
-        const showConnections = store.showConnections;
-        const selected = store.selected;
+        const showConnections = store.uiState.showConnections;
+        const selected = store.uiState.selected;
         void store.revision;
 
         if (this.dragging) return; // the gesture's end commits, which re-runs this
@@ -342,7 +344,7 @@ export class TimelineView {
         }
     }
 
-    private applySelection(selected: TimelineStore['selected']): void {
+    private applySelection(selected: TTimelineSelection): void {
         const shape = selected
             ? selected.kind === 'chapter'
                 ? this.chapterShapes.get(selected.id)
@@ -358,9 +360,9 @@ export class TimelineView {
 
     private handleSelect = ({ shape }: TSceneEvents['select']): void => {
         const next = timelineDataOf(shape);
-        const cur = this.store.selected;
+        const cur = this.store.uiState.selected;
         if (cur?.kind === next?.kind && cur?.id === next?.id) return;
-        this.store.select(next ? { kind: next.kind, id: next.id } : null);
+        this.store.uiState.select(next ? { kind: next.kind, id: next.id } : null);
     };
 
     private handleChange = ({ shape, kind, final, edge }: TSceneEvents['change']): void => {
@@ -374,14 +376,14 @@ export class TimelineView {
         this.dragging = false;
         this.opts.onTooltip?.(null);
         if (data.kind === 'trigger' && shape instanceof TriggerShape) {
-            void this.store.commitTrigger(data.id, this.snapX(shape.x));
+            void this.store.edits.commitTrigger(data.id, this.snapX(shape.x));
             return;
         }
         if (data.kind !== 'chapter' || !(shape instanceof RectShape)) return;
         const range = this.store.chapterRange(data.id);
         if (!range) return;
         const { start, end } = this.shapeRange(shape, kind, edge, range);
-        void this.store.commitChapter(data.id, { start, end, y: shape.y });
+        void this.store.edits.commitChapter(data.id, { start, end, y: shape.y });
     };
 
     private shapeRange(
@@ -390,9 +392,9 @@ export class TimelineView {
         edge: TSceneEvents['change']['edge'],
         range: { start: number; end: number }
     ): { start: number; end: number } {
-        const pps = this.store.pps;
+        const pps = this.store.uiState.pps;
         if (kind === 'move') {
-            if (shape.x === this.store.timeToX(range.start)) return range; // snapping would shift an off-grid start
+            if (shape.x === this.store.uiState.timeToX(range.start)) return range; // snapping would shift an off-grid start
             const start = this.snapX(shape.x);
             return { start, end: start + (range.end - range.start) };
         }
@@ -403,7 +405,7 @@ export class TimelineView {
     }
 
     private snapX(x: number): number {
-        return Math.max(0, snapTime(this.store.xToTime(x), this.store.pps));
+        return Math.max(0, snapTime(this.store.uiState.xToTime(x), this.store.uiState.pps));
     }
 
     private renderTime(seconds: number): string {

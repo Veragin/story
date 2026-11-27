@@ -33,7 +33,7 @@ export const TriggerDialog = observer(
         const { busy, error, submit, setError } = useDialogSubmit(async () => {
             if (!dto) return;
             try {
-                await store.updateTrigger(triggerId, {
+                await store.edits.updateTrigger(triggerId, {
                     version: dto.version,
                     ...(nameChanged ? { name } : {}),
                     ...(descriptionChanged ? { description } : {}),

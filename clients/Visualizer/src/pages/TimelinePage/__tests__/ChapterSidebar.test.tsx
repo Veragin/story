@@ -15,6 +15,7 @@ import {
 } from '../../../test-utils/mockModules';
 import { ModulesContext } from '../../../app/useModules';
 import { TimelineStore } from '../TimelineStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { ChapterSidebar } from '../ChapterSidebar';
 
 const CHAPTER = 'village';
@@ -30,16 +31,11 @@ describe('ChapterSidebar', () => {
         openChapter = vi.fn();
         store = new TimelineStore({
             modules: stores.modules,
-            events: stores.events,
-            deps: {
-                confirm: () => Promise.resolve(true),
-                showReferences: vi.fn(),
-                notify: vi.fn(),
-                openChapter,
-            },
+            ui: createTestStoreUi(),
+            openChapter,
         });
         await store.load();
-        store.select({ kind: 'chapter', id: CHAPTER });
+        store.uiState.select({ kind: 'chapter', id: CHAPTER });
         await mountAsync(
             <ModulesContext.Provider value={stores.modules}>
                 <ChapterSidebar store={store} chapterId={CHAPTER} />
@@ -75,13 +71,16 @@ describe('ChapterSidebar', () => {
 
     it('lists the parent chapters and selects one', () => {
         click('[data-parent="kingdom"]');
-        expect(store.selected).toEqual({ kind: 'chapter', id: 'kingdom' });
+        expect(store.uiState.selected).toEqual({
+            kind: 'chapter',
+            id: 'kingdom',
+        });
     });
 
     it('opens the passages and closes', () => {
         click('[data-action="open"]');
         expect(openChapter).toHaveBeenCalledWith(CHAPTER);
         click('[data-action="close"]');
-        expect(store.selected).toBeNull();
+        expect(store.uiState.selected).toBeNull();
     });
 });

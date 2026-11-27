@@ -73,7 +73,7 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
                                 title={_('Close')}
                                 icon={CloseIcon}
                                 tone="inherit"
-                                onClick={() => store.select(null)}
+                                onClick={() => store.uiState.select(null)}
                                 data-action="close"
                             />
                         </>

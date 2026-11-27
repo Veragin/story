@@ -33,7 +33,9 @@ export const AddTimelineItemDialog = observer(
         const chapters = store.chapterIds;
         const locations = store.project?.locations ?? [];
         const selectedChapter =
-            store.selected?.kind === 'chapter' ? store.selected.id : undefined;
+            store.uiState.selected?.kind === 'chapter'
+                ? store.uiState.selected.id
+                : undefined;
         const [kind, setKind] = useState<TKind>('chapter');
         const [chapterId, setChapterId] = useState(
             selectedChapter ?? chapters[0] ?? ''

@@ -14,6 +14,7 @@ import {
 } from '../../../test-utils/dom';
 import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { TimelineStore } from '../TimelineStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { TriggerDialog } from '../TriggerDialog';
 
 const TRIGGER = 'nobleHouseRobbery';
@@ -33,13 +34,8 @@ describe('TriggerDialog', () => {
         modules = mock.modules;
         store = new TimelineStore({
             modules,
-            events: mock.events,
-            deps: {
-                confirm: () => Promise.resolve(true),
-                showReferences: vi.fn(),
-                notify: vi.fn(),
-                openChapter: vi.fn(),
-            },
+            ui: createTestStoreUi(),
+            openChapter: vi.fn(),
         });
         await store.load();
         close = vi.fn();

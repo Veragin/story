@@ -9,20 +9,16 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import { TimelineStore } from '../TimelineStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { AddTimelineItemDialog } from '../AddTimelineItemDialog';
 
 describe('AddTimelineItemDialog', () => {
     beforeEach(async () => {
-        const { events, modules } = createMockModules();
+        const { modules } = createMockModules();
         const store = new TimelineStore({
             modules,
-            events,
-            deps: {
-                confirm: () => Promise.resolve(true),
-                showReferences: vi.fn(),
-                notify: vi.fn(),
-                openChapter: vi.fn(),
-            },
+            ui: createTestStoreUi(),
+            openChapter: vi.fn(),
         });
         await store.load();
         await mountAsync(
