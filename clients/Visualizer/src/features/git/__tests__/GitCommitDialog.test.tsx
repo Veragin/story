@@ -1,7 +1,7 @@
 import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import {
     $,
     $$,
@@ -17,7 +17,7 @@ import { GitModule } from '../../../modules/GitModule/GitModule';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('GitCommitDialog', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let store: GitModule;
     let release: () => void;
     let onClose: ReturnType<typeof vi.fn<() => void>>;
@@ -25,7 +25,7 @@ describe('GitCommitDialog', () => {
 
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events });
+        api = createMockBackend({ events });
         store = new GitModule({
             api: api.apis.git,
             auth: createMockAuth(api),

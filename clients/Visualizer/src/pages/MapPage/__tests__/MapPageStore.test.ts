@@ -1,8 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockSeed } from '../../../api/mockData';
 import type { TCreateEntityBody } from '@story/protocol';
-import type { TMockApi } from '../../../api/mockApi';
+import { createMockSeed, type TMockBackend } from '../../../app/mockBackend';
 import { createMockModules } from '../../../test-utils/mockModules';
 import { ApiError } from '../../../core/http/ApiError';
 import { MapPageStore, type TMapPageStoreOptions } from '../MapPageStore';
@@ -10,7 +9,7 @@ import { getUiState } from '../../../core/uiState';
 import type { StoryEvents } from '../../../core/events/StoryEvents';
 
 type TSetup = {
-    api: TMockApi;
+    api: TMockBackend;
     events: StoryEvents;
     store: MapPageStore;
     confirm: ReturnType<typeof vi.fn>;
@@ -401,7 +400,7 @@ describe('MapPageStore — locations', () => {
 const INN: TCreateEntityBody<'locations'> = { id: 'village_inn', name: 'Inn', description: '', localCharacters: [] };
 
 describe('MapPageStore — location maps', () => {
-    const addInn = (api: TMockApi) => api.apis.entities.createEntity({ kind: 'locations' }, INN);
+    const addInn = (api: TMockBackend) => api.apis.entities.createEntity({ kind: 'locations' }, INN);
 
     it('shows a missing location map as missing until it is added, then edits it', async () => {
         const { api, store } = await setup({ mapId: 'village' });

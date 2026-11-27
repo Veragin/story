@@ -2,8 +2,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto } from '@story/protocol';
-import { createMockSeed } from '../../../api/mockData';
-import type { TMockApi } from '../../../api/mockApi';
+import { createMockSeed, type TMockBackend } from '../../../app/mockBackend';
 import { ModulesContext } from '../../../app/useModules';
 import { createMockModules } from '../../../test-utils/mockModules';
 import { StructureContext } from '../../../domain/structure/structureContext';
@@ -40,7 +39,7 @@ const seedWithUserFields = () => {
 };
 
 describe('EntityForm', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let entities: EntitiesModule;
     let structure: StructureModule;
     let store: EntityFormStore;

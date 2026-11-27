@@ -2,7 +2,7 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TimeManager } from '@story/shared';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import {
     $$,
     get,
@@ -10,7 +10,7 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { visualizerStoreContext } from '../../../context';
+import { visualizerStoreContext } from '../../../app/timeManager';
 import { ModalHost } from '../../../shell/ModalHost';
 import { modals } from '../../../shell/modals';
 import { createMockAuth, settle } from '../../../test-utils/mockModules';
@@ -19,7 +19,7 @@ import { GitModule } from '../../../modules/GitModule/GitModule';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('GitBranchDialog', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let store: GitModule;
     let release: () => void;
 
@@ -60,7 +60,7 @@ describe('GitBranchDialog', () => {
 
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events });
+        api = createMockBackend({ events });
         store = new GitModule({
             api: api.apis.git,
             auth: createMockAuth(api),

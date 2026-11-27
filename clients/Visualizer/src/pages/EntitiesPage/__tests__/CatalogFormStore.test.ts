@@ -1,7 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TUpdateEntityBody } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { CatalogFormStore } from '../CatalogFormStore';
@@ -12,14 +12,14 @@ const flush = async () => {
 };
 
 describe('CatalogFormStore', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let entities: EntitiesModule;
     let store: CatalogFormStore;
     let release: () => void;
 
     beforeEach(() => {
         const events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events });
+        api = createMockBackend({ events });
         entities = new EntitiesModule({
             api: api.apis.entities,
             story: mockProjectReads(api),

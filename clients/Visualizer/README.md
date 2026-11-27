@@ -16,7 +16,7 @@ In docker: `make start` runs everything. Or run `make up` and then `make dev-ser
 
 Open a story from the landing page (http://localhost:8153): the client runs on http://localhost:8151/?story=<id>. Without `?story=` it goes back to the landing page; with it, it asks for the story's password when this browser has no grant for it (and again when the 24 h grant expires; Cancel goes back to the story list). The client calls `/api/...` on its own origin, and Vite proxies that to the server. `curl localhost:8154/api/health` (or `localhost:8151/api/health` through the proxy) answers `{"ok":true,...}`.
 
-**Mock mode.** `VITE_VISUALIZER_API=mock yarn dev:visualizer` runs the client on an in-memory implementation of the API (`clients/Visualizer/src/api/mockApi.ts`, seed data in each module's `xxxSeed.ts`) with no server, no login and no `?story=` needed. Nothing is saved; this mode is for UI work.
+**Mock mode.** `VITE_VISUALIZER_API=mock yarn dev:visualizer` runs the client on an in-memory implementation of the API (`clients/Visualizer/src/app/mockBackend.ts`, composing each module's `xxxMock.ts` and `xxxSeed.ts`) with no server, no login and no `?story=` needed. Nothing is saved; this mode is for UI work.
 
 | Env var               | Where        | Default                 | Meaning                                                                                                               |
 | --------------------- | ------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -37,7 +37,6 @@ The server's variables are in [`docs/Server.md`](../../docs/Server.md#environmen
 ```
 clients/
   Visualizer/  @story/visualizer-client    React + MobX, Vite on :8151
-    src/api/          the flat API of the domains that are not modules yet (httpApi, mockApi)
     src/canvas/       the Canvas library: Scene, Camera, shapes, selection / vertex / line controllers (#/_canvas playground)
     src/shell/        top bar, hash router, control-bar slot, modals, keyboard helper
     src/pages/        MapPage, TimelinePage, ChapterPage, EntitiesPage, StructurePage, EnginePage, SettingsPage
@@ -47,7 +46,9 @@ clients/
     src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/, ChapterInfoForm/, git/, AiSidebar/
     src/components/   basic shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (CodeEditor), list/, buttons/, dialog/, feedback/, layout/
     src/domain/       non-UI story logic: values/ (value logic), structure/ (StructureContext, typeRefs), diagnostics.ts
-    src/core/, src/utils/, src/app/  uiState; generic helpers; the entry (main.tsx), AppProviders and theme
+    src/core/         http/ (requests), events/ (StoryEvents, Subscriptions), mock/ (mock context), story.ts, uiState
+    src/utils/        generic helpers
+    src/app/          the entry (main.tsx), modules.ts (TModules, useModules), mockBackend.ts (mock mode and tests), AppProviders, timeManager, theme
   LandingPage/ @story/visualizer-landing-page  the story list, React + MobX, Vite on :8153
     src/api.ts        typed client over GLOBAL_ROUTES (+ a story's /info)
     src/StoriesStore.ts  the list, the unlocked flags, requireUnlocked → the password prompt
@@ -125,7 +126,7 @@ A passage can link another image instead of its own: `image: '@<path>'`, the pat
 The page never reloads because the story changed. `data/` is not in Vite's module graph, so editing a story file cannot trigger HMR in the Visualizer. Instead:
 
 1. For each loaded story, the server watches its `data/` and `types/` with chokidar, batches changes over about 150 ms, maps them to resources and sends them on that story's `GET /api/stories/:storyId/events` (SSE). Its own writes send exactly one event per operation.
-2. `clients/Visualizer/src/api/events.ts` (`apiEvents.subscribe({ kind, id?, chapterId? }, cb)`) delivers them to the page stores. Events for the client's own saves (same `version`) are filtered out. After a reconnect, `onResync` tells stores to refetch what is on screen.
+2. `clients/Visualizer/src/core/events/StoryEvents.ts` (`useModules().events.subscribe({ kind, id?, chapterId? }, cb)`, or a module's `watch`) delivers them to the page stores. Events for the client's own saves (same `version`) are filtered out. After a reconnect, `onResync` tells stores to refetch what is on screen.
 3. Stores refetch only the changed resource and update it in place. A form with unsaved input for a resource that changed shows "Changed on disk: Reload / Keep mine". The map merges unsaved edits three-way instead.
 4. View state (tab, camera, selection, drafts) is kept in `sessionStorage` (`clients/Visualizer/src/core/uiState.ts`), keyed by story, so a real reload (server restart in `yarn dev`, client code change) loses little.
 5. The event stream needs the story's grant too. When the browser gives up on it (an `EventSource` cannot see the `401`), the client probes with `GET /info`, which asks for the password on a 401, and re-creates the stream right after the login.

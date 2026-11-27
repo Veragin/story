@@ -4,7 +4,7 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { appTheme, Row, spacingCss } from '@story/ui';
 import { observer } from 'mobx-react-lite';
-import { landingUrl, playerUrl, STORY_ID } from '../api';
+import { landingUrl, playerUrl, STORY_ID } from '../core/story';
 import { AiButton } from './AiButton';
 import { GitButton } from './GitButton';
 import { router, TPage, TRoute } from './router';

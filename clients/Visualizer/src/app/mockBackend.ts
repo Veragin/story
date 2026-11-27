@@ -1,23 +1,38 @@
 import { STORY_LANDING_IMAGE_ID, type TChangeEvent } from '@story/protocol';
 import { createMockContext } from '../core/mock/mockContext';
-import { createMockSeed, type TMockSeed } from './mockData';
 import type { TMockHolder } from '../modules/StructureModule/mockInstances';
-import { createStructureMock } from '../modules/StructureModule/structureMock';
+import { createStructureMock, type TStructureSeed } from '../modules/StructureModule/structureMock';
+import { createStructureSeed } from '../modules/StructureModule/structureSeed';
 import type { StoryEvents } from '../core/events/StoryEvents';
-import type { TModuleApis } from '../app/modules';
+import type { TModuleApis } from './modules';
 import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitMock';
-import { createEntitiesMock } from '../modules/EntitiesModule/entitiesMock';
+import { createEntitiesMock, type TEntitiesSeed } from '../modules/EntitiesModule/entitiesMock';
+import { createEntitiesSeed } from '../modules/EntitiesModule/entitiesSeed';
 import { createAiMock } from '../modules/AiModule/aiMock';
-import { createEngineMock } from '../modules/EngineModule/engineMock';
+import { createEngineMock, type TEngineSeed } from '../modules/EngineModule/engineMock';
+import { createEngineSeed } from '../modules/EngineModule/engineSeed';
 import { createSourceMock } from '../modules/SourceModule/sourceMock';
 import { createImageMock } from '../modules/ImageModule/imageMock';
-import { createMapMock } from '../modules/MapModule/mapMock';
-import { createChapterMock } from '../modules/ChapterModule/chapterMock';
+import { createMapMock, type TMapSeed } from '../modules/MapModule/mapMock';
+import { createMapSeed } from '../modules/MapModule/mapSeed';
+import { createChapterMock, type TChapterSeed } from '../modules/ChapterModule/chapterMock';
+import { createChapterSeed } from '../modules/ChapterModule/chapterSeed';
 import { createAuthMock } from '../modules/AuthModule/authMock';
 import type { TAuthApi } from '../modules/AuthModule/authApi';
 import { createStoryMock, MOCK_STORY } from '../modules/StoryModule/storyMock';
 
-export type TMockApiOptions = {
+export type TMockSeed = TStructureSeed & TEntitiesSeed & TEngineSeed & TMapSeed & TChapterSeed;
+
+// hand-written copy: the client must not import `@story/data` at runtime
+export const createMockSeed = (): TMockSeed => ({
+    ...createStructureSeed(),
+    ...createEntitiesSeed(),
+    ...createEngineSeed(),
+    ...createMapSeed(),
+    ...createChapterSeed(),
+});
+
+export type TMockBackendOptions = {
     seed?: TMockSeed;
     events?: StoryEvents;
     latencyMs?: number;
@@ -28,14 +43,14 @@ export type TMockApiOptions = {
     aiImageGeneration?: boolean;
 };
 
-export type TMockApi = {
+export type TMockBackend = {
     apis: TModuleApis & { auth: TAuthApi };
     simulateExternalChange(kind: TChangeEvent['kind'], id: string): void;
     simulateRemoteGitCommit(commit?: TMockRemoteCommit): void;
     reset(): void;
 };
 
-export const createMockApi = ({
+export const createMockBackend = ({
     seed,
     events,
     latencyMs = 0,
@@ -44,7 +59,7 @@ export const createMockApi = ({
     aiCredits = 100,
     aiStepMs = 600,
     aiImageGeneration = true,
-}: TMockApiOptions = {}): TMockApi => {
+}: TMockBackendOptions = {}): TMockBackend => {
     const ctx = createMockContext({ events, latencyMs });
 
     const load = (s: TMockSeed) => {
@@ -110,7 +125,7 @@ export const createMockApi = ({
 
     load(seed ?? createMockSeed());
 
-    const api: TMockApi = {
+    const backend: TMockBackend = {
         simulateExternalChange: (kind, id) => {
             const version =
                 kind === 'chapter' || kind === 'passage' || kind === 'trigger'
@@ -138,5 +153,5 @@ export const createMockApi = ({
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),
     };
-    return api;
+    return backend;
 };

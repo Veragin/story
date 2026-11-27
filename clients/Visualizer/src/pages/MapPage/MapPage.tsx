@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { storyEvents } from '../../api';
 import { useModules } from '../../app/useModules';
 import { modals, PageContainer } from '../../shell';
 import { MapPageStore } from './MapPageStore';
@@ -13,7 +12,7 @@ export const MapPage = ({ mapId }: { mapId?: string }) => {
     useEffect(() => {
         const s = new MapPageStore({
             modules,
-            events: storyEvents,
+            events: modules.events,
             mapId,
             confirm: modals.confirm,
             askDelete: askDeleteLocation,

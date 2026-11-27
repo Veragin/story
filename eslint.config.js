@@ -47,6 +47,8 @@ const visualizerLayer = (layer, allowed) => ({
 });
 
 const VISUALIZER_MODULES_ZONE = visualizerLayer('modules', ['core', 'domain', 'utils']);
+// a module's tests may also run it against the whole mock backend (app/mockBackend, test-utils/mockModules)
+const VISUALIZER_MODULE_TESTS_ZONE = visualizerLayer('modules', ['core', 'domain', 'utils', 'app', 'test-utils']);
 
 const boundaryZones = [
     zone(
@@ -182,14 +184,13 @@ export default tseslint.config(
         },
     },
     {
-        // a module's tests may run it against the whole mock backend (test-utils/mockModules)
         files: [`${VISUALIZER_SRC}/modules/**/__tests__/**`],
         rules: {
             'import/no-restricted-paths': [
                 'error',
                 {
                     basePath: import.meta.dirname,
-                    zones: boundaryZones.filter((z) => z !== VISUALIZER_MODULES_ZONE),
+                    zones: boundaryZones.map((z) => (z === VISUALIZER_MODULES_ZONE ? VISUALIZER_MODULE_TESTS_ZONE : z)),
                 },
             ],
         },
@@ -232,14 +233,14 @@ export default tseslint.config(
                     paths: ['@story/data', '@story/core'].map((name) => ({
                         name,
                         allowTypeImports: true,
-                        message: `clients/Visualizer must not import ${name} at runtime — load story data through src/api. \`import type\` is fine.`,
+                        message: `clients/Visualizer must not import ${name} at runtime — load story data through src/modules. \`import type\` is fine.`,
                     })),
                     patterns: [
                         {
                             group: ['@story/data/*', '@story/core/*'],
                             allowTypeImports: true,
                             message:
-                                'clients/Visualizer must not import the story at runtime — load it through src/api. `import type` is fine.',
+                                'clients/Visualizer must not import the story at runtime — load it through src/modules. `import type` is fine.',
                         },
                     ],
                 },

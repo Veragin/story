@@ -5,7 +5,6 @@ import {
     type TEngineSection,
     type TEngineSectionDto,
 } from '@story/protocol';
-import { storyEvents } from '../../api';
 import { useModules, type TModules } from '../../app/useModules';
 import {
     SideMenu,
@@ -26,7 +25,10 @@ let engineEditor: EngineEditorStore | null = null;
 
 // module-level so switching tabs keeps the selection and the draft
 const getEngineEditor = (modules: TModules) =>
-    (engineEditor ??= new EngineEditorStore({ modules, events: storyEvents }));
+    (engineEditor ??= new EngineEditorStore({
+        modules,
+        events: modules.events,
+    }));
 
 const secondaryOf = (dto: TEngineSectionDto | undefined) => {
     if (!dto) return undefined;

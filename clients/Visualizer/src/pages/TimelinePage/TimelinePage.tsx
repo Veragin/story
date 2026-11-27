@@ -4,7 +4,7 @@ import { styled, ToggleButton, Tooltip } from '@mui/material';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import { spacingCss } from '@story/ui';
-import { useVisualizerStore } from '../../context';
+import { useVisualizerStore } from '../../app/timeManager';
 import { useModules, type TModules } from '../../app/useModules';
 import { AddButton } from '../../components/buttons/AddButton';
 import { HelpButton } from '../../components/buttons/HelpButton';

@@ -24,7 +24,7 @@ import { FormField } from '../../components/form/FormField';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { TextInput } from '../../components/inputs/TextInput';
 import { InlineRow } from '../../components/layout/InlineRow';
-import { useVisualizerStore } from '../../context';
+import { useVisualizerStore } from '../../app/timeManager';
 import { askDeleteBranch, cleanBeforeSwitch } from './gitDialogs';
 import type { GitModule } from '../../modules/GitModule/GitModule';
 import { relativeAge } from './relativeAge';

@@ -3,7 +3,7 @@ import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RIFF_SIGNATURE, WEBP_SIGNATURE } from '@story/protocol';
 import { ModulesContext } from '../../../app/useModules';
-import type { TMockApi } from '../../../api/mockApi';
+import type { TMockBackend } from '../../../app/mockBackend';
 import type { TModules } from '../../../app/modules';
 import { createMockModules } from '../../../test-utils/mockModules';
 import {
@@ -26,7 +26,7 @@ import { SettingsPage } from '../SettingsPage';
 import type { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('SettingsPage', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let modules: TModules;
     let git: GitModule;
     let info: StoryModule;

@@ -3,7 +3,6 @@ import { styled, Tab, Tabs } from '@mui/material';
 import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
 import type { TEntityKind } from '@story/protocol';
-import { storyEvents } from '../../api';
 import { useModules } from '../../app/useModules';
 import type { TModules } from '../../app/useModules';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
@@ -32,11 +31,11 @@ let store: EntityFormStore | null = null;
 let catalogStore: CatalogFormStore | null = null;
 
 // module-level so switching tabs keeps the selection and drafts
-const getEntityFormStore = ({ entities }: TModules) =>
-    (store ??= new EntityFormStore({ entities, events: storyEvents }));
+const getEntityFormStore = ({ entities, events }: TModules) =>
+    (store ??= new EntityFormStore({ entities, events }));
 
-const getCatalogFormStore = ({ entities }: TModules) =>
-    (catalogStore ??= new CatalogFormStore({ entities, events: storyEvents }));
+const getCatalogFormStore = ({ entities, events }: TModules) =>
+    (catalogStore ??= new CatalogFormStore({ entities, events }));
 
 const catalogTab = (catalog: string) => `catalog:${catalog}`;
 

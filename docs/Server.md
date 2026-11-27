@@ -548,7 +548,7 @@ DB_HOST=127.0.0.1 yarn vitest run --project server       # against a local MySQL
 1. **Protocol** (`protocol/src/routes.ts`): add the entry to `STORY_ROUTES` (path relative to `/api/stories/:storyId`) or `GLOBAL_ROUTES` with `method`, `path` and `access`, its body and response in `TApiSpec`, DTOs in `protocol/src/dto/`. `CREATED_ROUTES` / `NO_CONTENT_ROUTES` for 201 / 204.
 2. **Handler**: a method with `@ProtocolRoute('<name>')` in the feature's controller (`server/src/editor/<feature>/`; a new feature gets `<Feature>Module` + `<Feature>Controller`, imported in `AppModule`). Path, method and status come from the protocol. Take `@StoryCtx()`, `@RouteParams() params: THandlerParams<'<name>'>` (validated `kind`/`owner`), `@Body() body: TRouteBody<'<name>'>`, return `Promise<TRouteResponse<'<name>'>>`; put the logic in `project/` readers/writers.
 3. **Boot check**: `ProtocolRouteCheck` fails startup (and every test app) when a protocol route has no handler, two handlers, or a handler names an unknown route. Access, CSRF, body, lease and errors need no per-route code.
-4. Clients: `clients/Visualizer/src/api/types.ts`, `httpApi.ts` **and** `mockApi.ts`; the API table in [`Visualizer.md`](Visualizer.md#api).
+4. Clients: the module's `xxxApi.ts` **and** `xxxMock.ts` in `clients/Visualizer/src/modules/<Name>Module/`; the API table in [`Visualizer.md`](Visualizer.md#api).
 
 ## Production
 

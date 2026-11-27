@@ -17,7 +17,10 @@ import type {
     TMaybeCode,
     TProjectDto,
 } from '@story/protocol';
-import type { TMockApi, TMockApiOptions } from '../../../api/mockApi';
+import type {
+    TMockBackend,
+    TMockBackendOptions,
+} from '../../../app/mockBackend';
 import type { TModules } from '../../../app/modules';
 import { ModulesContext } from '../../../app/useModules';
 import type { TMentionStores } from '../../../modules/AiModule/aiMentions';
@@ -423,7 +426,7 @@ describe('ImageEditor mentions', () => {
 });
 
 describe('ImageEditor generation', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let modules: TModules;
 
     afterEach(() => {
@@ -434,7 +437,7 @@ describe('ImageEditor generation', () => {
 
     const mountHere = (node: ReactNode) => mountWith(node, modules);
 
-    const setup = async (options: Omit<TMockApiOptions, 'events'> = {}) => {
+    const setup = async (options: Omit<TMockBackendOptions, 'events'> = {}) => {
         ({ api, modules } = createMockModules({
             aiCredits: 10,
             aiStepMs: 0,

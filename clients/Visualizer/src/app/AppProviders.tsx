@@ -1,6 +1,6 @@
 import { ReactNode, useState } from 'react';
 import { TimeManager } from '@story/shared';
-import { visualizerStoreContext, type TVisualizerStore } from '../context';
+import { visualizerStoreContext, type TVisualizerStore } from './timeManager';
 import type { TModules } from './modules';
 import { ModulesContext } from './useModules';
 

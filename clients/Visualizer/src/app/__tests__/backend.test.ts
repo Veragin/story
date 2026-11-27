@@ -6,7 +6,7 @@ import { createSourceApi } from '../../modules/SourceModule/sourceApi';
 import { matchesFilter } from '../../core/events/eventFilter';
 import { createChapterApi } from '../../modules/ChapterModule/chapterApi';
 import { createRequest, routeEffect } from '../../core/http/request';
-import { createMockApi } from '../mockApi';
+import { createMockBackend } from '../mockBackend';
 import { StoryEvents } from '../../core/events/StoryEvents';
 
 const ev = (e: Partial<TChangeEvent>): TChangeEvent => ({ kind: 'passage', id: 'a-b-c', version: 'v1', ...e });
@@ -270,7 +270,7 @@ describe('two tabs on one story', () => {
     });
 });
 
-describe('httpApi', () => {
+describe('http requests', () => {
     it('builds URLs from the protocol and throws ApiError with the body', async () => {
         const fetch = vi.fn((url: string, init?: RequestInit) => {
             if (url === '/api/stories/example/chapters/village' && init?.method === 'PUT') {
@@ -477,9 +477,9 @@ describe('story events over SSE', () => {
     });
 });
 
-describe('mockApi', () => {
+describe('mock backend', () => {
     it('serves the sample story with versions and edges', async () => {
-        const api = createMockApi();
+        const api = createMockBackend();
         const project = await api.apis.story.getProject({});
         expect(project.chapters.map((c) => c.id)).toEqual(['village', 'kingdom', 'wedding']);
         expect(project.chapters.find((c) => c.id === 'wedding')?.name).toBe('Wedding Chapter');
@@ -504,7 +504,7 @@ describe('mockApi', () => {
         const events = new StoryEvents({ createEventSource: undefined });
         const seen: TChangeEvent[] = [];
         events.subscribe('*', (e) => seen.push(e));
-        const api = createMockApi({ events });
+        const api = createMockBackend({ events });
         const chapter = await api.apis.chapter.getChapter({ chapterId: 'village' });
 
         const stale = await api.apis.chapter
@@ -533,7 +533,7 @@ describe('mockApi', () => {
         events.subscribe('*', (e) => seen.push(e));
         const writes = vi.fn();
         events.onWrite(writes);
-        const api = createMockApi({ events });
+        const api = createMockBackend({ events });
         const tick = () => new Promise((r) => setTimeout(r, 0));
 
         const chapter = await api.apis.chapter.getChapter({ chapterId: 'village' });
@@ -556,7 +556,7 @@ describe('mockApi', () => {
     });
 
     it('returns and updates the doc comment of passages and chapters', async () => {
-        const api = createMockApi();
+        const api = createMockBackend();
         const chapter = await api.apis.chapter.getChapter({ chapterId: 'wedding' });
         expect(chapter.docComment).toBe('');
         const savedChapter = await api.apis.chapter.updateChapter(
@@ -589,7 +589,7 @@ describe('mockApi', () => {
     });
 
     it('adds and removes a chapter character, refusing while referenced', async () => {
-        const api = createMockApi();
+        const api = createMockBackend();
         let chapter = await api.apis.chapter.addChapterCharacter({ chapterId: 'wedding' }, { characterId: 'thomas' });
         expect(chapter.characters).toEqual([
             { characterId: 'thomas', passageCount: 1, passageIds: ['wedding-thomas-intro'] },
@@ -619,7 +619,7 @@ describe('mockApi', () => {
     });
 
     it('creates a missing JSON store with version ""', async () => {
-        const api = createMockApi();
+        const api = createMockBackend();
         const layout = await api.apis.chapter.getChapterLayout({ chapterId: 'village' });
         expect(layout.version).toBe('');
         const saved = await api.apis.chapter.updateChapterLayout(

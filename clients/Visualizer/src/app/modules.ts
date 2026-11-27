@@ -1,4 +1,3 @@
-import type { TMockApi } from '../api/mockApi';
 import { StoryEvents } from '../core/events/StoryEvents';
 import { createRequest, type TRequest, type TRequestOptions } from '../core/http/request';
 import { goToLanding } from '../core/story';
@@ -99,11 +98,7 @@ export const buildModules = (apis: TModuleApis, { auth, events }: TModuleDeps): 
     };
 };
 
-type TBackend = { events: StoryEvents; modules: TModules };
-
-let backend: TBackend | null = null;
-
-const httpBackend = (): TBackend => {
+const httpModules = (): TModules => {
     // the auth routes must not open the login prompt themselves
     const auth = new AuthModule({ api: createAuthApi(createRequest()), onCancel: goToLanding });
     const events = new StoryEvents({ auth: auth.streamAuth(() => request('getStoryInfo', {})) });
@@ -115,21 +110,13 @@ const httpBackend = (): TBackend => {
     };
     const request = createRequest(options);
     const apis = createModuleApis(request, { streamAuth: auth.streamAuth });
-    return { events, modules: buildModules(apis, { auth, events }) };
+    return buildModules(apis, { auth, events });
 };
 
-const mockBackend = (mock: TMockApi, events: StoryEvents): TBackend => ({
-    events,
-    modules: buildModules(mock.apis, { auth: new AuthModule({ api: mock.apis.auth }), events }),
-});
-
-export const legacyBackend = (): TBackend => (backend ??= httpBackend());
-
 export const createModules = async (): Promise<TModules> => {
-    if (import.meta.env.VITE_VISUALIZER_API === 'mock') {
-        const { createMockApi } = await import('../api/mockApi');
-        const events = new StoryEvents({ createEventSource: null });
-        backend = mockBackend(createMockApi({ events }), events);
-    }
-    return legacyBackend().modules;
+    if (import.meta.env.VITE_VISUALIZER_API !== 'mock') return httpModules();
+    const { createMockBackend } = await import('./mockBackend');
+    const events = new StoryEvents({ createEventSource: null });
+    const { apis } = createMockBackend({ events });
+    return buildModules(apis, { auth: new AuthModule({ api: apis.auth }), events });
 };

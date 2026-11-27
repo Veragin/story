@@ -1,6 +1,6 @@
 import '@story/shared';
 import { describe, expect, it } from 'vitest';
-import { createMockApi } from '../mockApi';
+import { createMockBackend } from '../mockBackend';
 import { isStaleError } from '../../core/http/staleConflict';
 import { isChapterDto, isChapterLayoutDto, isMapDto, isPassageDto, isTriggerDto } from '../../domain/dtoGuards';
 
@@ -15,7 +15,7 @@ const staleError = async (write: () => Promise<unknown>): Promise<unknown> => {
 
 describe('DTO guards', () => {
     it('accept the current state of every stale write', async () => {
-        const api = createMockApi();
+        const api = createMockBackend();
         const chapter = await staleError(() =>
             api.apis.chapter.updateChapter({ chapterId: 'village' }, { version: 'old' })
         );
@@ -40,7 +40,7 @@ describe('DTO guards', () => {
     });
 
     it('tell a chapter from a trigger', async () => {
-        const api = createMockApi();
+        const api = createMockBackend();
         const chapter = await api.apis.chapter.getChapter({ chapterId: 'village' });
         const trigger = await api.apis.chapter.getTrigger({ triggerId: 'nobleHouseRobbery' });
         expect([isChapterDto(chapter), isTriggerDto(chapter)]).toEqual([true, false]);

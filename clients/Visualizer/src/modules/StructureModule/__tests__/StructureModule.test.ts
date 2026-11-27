@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TMockApi } from '../../../api/mockApi';
+import type { TMockBackend } from '../../../app/mockBackend';
 import { settle } from '../../../core/mock/mockHelpers';
 import { createMockModules } from '../../../test-utils/mockModules';
 import type { StructureModule } from '../StructureModule';
 
 describe('StructureModule', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let store: StructureModule;
     let release: () => void;
 

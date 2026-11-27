@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TEntityDto, TItemDto } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import { ApiError } from '../../../core/http/ApiError';
 import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
@@ -14,7 +14,7 @@ const flush = async () => {
 
 describe('EntityFormStore', () => {
     let events: StoryEvents;
-    let api: TMockApi;
+    let api: TMockBackend;
     let entities: EntitiesModule;
     let store: EntityFormStore;
     let release: () => void;
@@ -22,7 +22,7 @@ describe('EntityFormStore', () => {
     beforeEach(() => {
         sessionStorage.clear();
         events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events });
+        api = createMockBackend({ events });
         entities = new EntitiesModule({
             api: api.apis.entities,
             story: mockProjectReads(api),

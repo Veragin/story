@@ -1,6 +1,6 @@
 import '@story/shared';
 import { describe, expect, it, vi } from 'vitest';
-import type { TMockApi } from '../../../api/mockApi';
+import type { TMockBackend } from '../../../app/mockBackend';
 import { createMockModules } from '../../../test-utils/mockModules';
 import { StoryModule } from '../StoryModule';
 
@@ -11,7 +11,7 @@ const create = () => {
     return { api, story, requireLogin };
 };
 
-const publicInfo = (api: TMockApi) =>
+const publicInfo = (api: TMockBackend) =>
     vi
         .spyOn(api.apis.story, 'getStoryInfo')
         .mockResolvedValueOnce({ access: 'public', id: 'example', name: 'Example', author: '', description: '' });

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockSeed } from '../../../api/mockData';
+import { createMockSeed } from '../../../app/mockBackend';
 import type { TModules } from '../../../app/modules';
 import {
     $,

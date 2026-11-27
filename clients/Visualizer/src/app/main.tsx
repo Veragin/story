@@ -1,4 +1,6 @@
 import { createRoot } from 'react-dom/client';
+import { AppProviders } from './AppProviders';
+import { Shell } from '../shell/Shell';
 import { ThemeProvider } from '@mui/material';
 import { GlobalThemeWrapper } from '@story/ui';
 import { darkTheme } from './theme';
@@ -8,11 +10,6 @@ import { createModules } from './modules';
 
 const start = async (rootElement: HTMLElement) => {
     const modules = await createModules();
-    // loaded after createModules: the remaining singletons read the chosen backend when they are evaluated
-    const [{ AppProviders }, { Shell }] = await Promise.all([
-        import('./AppProviders'),
-        import('../shell/Shell'),
-    ]);
     createRoot(rootElement).render(
         <GlobalThemeWrapper>
             <ThemeProvider theme={darkTheme}>

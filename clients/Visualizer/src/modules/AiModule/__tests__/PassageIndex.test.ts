@@ -1,13 +1,13 @@
 import '@story/shared';
 import { observable } from 'mobx';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import { mockChapterModule, mockProjectReads, settle } from '../../../test-utils/mockModules';
 import { PassageIndex } from '../PassageIndex';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('PassageIndex', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let events: StoryEvents;
     let index: PassageIndex;
     let stop: () => void;
@@ -16,7 +16,7 @@ describe('PassageIndex', () => {
 
     beforeEach(async () => {
         events = new StoryEvents({ createEventSource: null });
-        api = createMockApi({ events });
+        api = createMockBackend({ events });
         const project = await api.apis.story.getProject({});
         index = new PassageIndex({
             story: mockProjectReads(api),

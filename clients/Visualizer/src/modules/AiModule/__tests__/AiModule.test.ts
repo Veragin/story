@@ -1,6 +1,6 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TMockApi } from '../../../api/mockApi';
+import type { TMockBackend } from '../../../app/mockBackend';
 import { ApiError } from '../../../core/http/ApiError';
 import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { getUiState, removeUiState } from '../../../core/uiState';
@@ -8,7 +8,7 @@ import type { TAiApi } from '../aiApi';
 import { AI_OPEN_KEY, AiModule } from '../AiModule';
 
 describe('AiModule', () => {
-    let mock: TMockApi;
+    let mock: TMockBackend;
     let api: TAiApi;
     let store: AiModule;
     let release: () => void;

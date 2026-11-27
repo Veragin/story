@@ -1,13 +1,13 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TMockApi } from '../../../api/mockApi';
+import type { TMockBackend } from '../../../app/mockBackend';
 import { ApiError } from '../../../core/http/ApiError';
 import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { ENGINE_SECTION_INFO } from '../engineSections';
 
 describe('EngineEditorStore', () => {
-    let api: TMockApi;
+    let api: TMockBackend;
     let store: EngineEditorStore;
     let stop: () => void;
 

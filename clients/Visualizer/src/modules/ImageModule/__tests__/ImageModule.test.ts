@@ -1,14 +1,14 @@
 import '@story/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { TImageOwner } from '@story/protocol';
-import type { TMockApiOptions } from '../../../api/mockApi';
+import type { TMockBackendOptions } from '../../../app/mockBackend';
 import { ApiError } from '../../../core/http/ApiError';
 import { createRequest } from '../../../core/http/request';
 import { createMockModules } from '../../../test-utils/mockModules';
 import { AI_IMAGE_CREDITS } from '../../AiModule/aiMock';
 import { createImageApi } from '../imageApi';
 
-const create = (options: Omit<TMockApiOptions, 'events'> = {}) => {
+const create = (options: Omit<TMockBackendOptions, 'events'> = {}) => {
     const { api, modules } = createMockModules(options);
     return { images: api.apis.image, image: modules.image, ai: modules.ai, mock: api };
 };

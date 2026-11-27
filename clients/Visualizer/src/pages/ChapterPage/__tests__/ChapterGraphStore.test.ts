@@ -317,7 +317,7 @@ describe('passage editor', () => {
         editor.destroy();
     });
 
-    it('follows live changes of the open passage through storyEvents when clean', async () => {
+    it('follows live changes of the open passage through the story events when clean', async () => {
         const { api, chapter, store, release } = await setup('village');
         store.openEditor('village-thomas-forest');
         const before = store.editor?.base.version;

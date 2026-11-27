@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_S, HOUR_S, TimeManager } from '@story/shared';
-import type { TMockApi } from '../../../api/mockApi';
+import type { TMockBackend } from '../../../app/mockBackend';
 import { createMockModules } from '../../../test-utils/mockModules';
 import type { ChapterModule } from '../../../modules/ChapterModule/ChapterModule';
 import { ApiError } from '../../../core/http/ApiError';
@@ -59,7 +59,7 @@ describe('timeScale', () => {
 });
 
 type TSetup = {
-    api: TMockApi;
+    api: TMockBackend;
     chapter: ChapterModule;
     events: StoryEvents;
     store: TimelineStore;
