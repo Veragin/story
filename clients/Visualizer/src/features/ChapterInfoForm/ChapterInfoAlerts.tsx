@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
-import { ConflictAlert } from '../resourceEditor/ConflictAlert';
 import { DiagnosticsList } from '../resourceEditor/DiagnosticsList';
+import { RestoredAlert } from '../resourceEditor/RestoredAlert';
+import { StaleAlert } from '../resourceEditor/StaleAlert';
 import type { ChapterInfoEditorStore } from './ChapterInfoEditorStore';
 
 type TProps = {
@@ -9,20 +10,8 @@ type TProps = {
 
 export const ChapterInfoAlerts = observer(({ store }: TProps) => (
     <>
-        {store.conflict && (
-            <ConflictAlert
-                deleted={!store.conflict.current}
-                what={_('chapter')}
-                onReload={
-                    store.conflict.current
-                        ? () => store.reloadFromDisk()
-                        : undefined
-                }
-                onKeepMine={
-                    store.conflict.current ? () => store.keepMine() : undefined
-                }
-            />
-        )}
+        <StaleAlert source={store.resource} what={_('chapter')} />
+        <RestoredAlert source={store.resource} />
         <DiagnosticsList diagnostics={store.unmappedDiagnostics} />
     </>
 ));

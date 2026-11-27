@@ -331,11 +331,11 @@ export class ChapterGraphStore {
         const passage = this.passages.find((p) => p.passageId === passageId);
         if (!passage) return;
         if (this.editor?.passageId === passageId) return;
-        this.editor?.destroy();
         this.editor = new PassageEditorStore({
             passage,
             modules: { chapter: this.chapters },
             onSaved: (saved) => this.onPassageSaved(saved),
+            onGone: () => this.closeEditor(),
         });
         setUiState(uiKeys.editor(this.chapterId), passageId);
         if (passage.type === 'finish') void this.loadFinishOptions(passage.characterId);
@@ -361,7 +361,6 @@ export class ChapterGraphStore {
     }
 
     closeEditor() {
-        this.editor?.destroy();
         this.editor = null;
         setUiState(uiKeys.editor(this.chapterId), undefined);
     }
@@ -520,7 +519,6 @@ export class ChapterGraphStore {
     }
 
     private stop() {
-        this.editor?.destroy();
         void this.flushLayout().catch(() => undefined);
     }
 }

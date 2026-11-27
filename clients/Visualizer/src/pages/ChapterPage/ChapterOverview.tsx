@@ -37,7 +37,7 @@ export const ChapterOverview = observer(({ store, onEditInfo }: TProps) => {
                         data-action="edit-info"
                     />
                 }
-                end={<SaveControls store={editor} />}
+                end={<SaveControls store={editor.resource} />}
             />
             <ChapterHeading
                 editor={editor}
@@ -53,7 +53,9 @@ export const ChapterOverview = observer(({ store, onEditInfo }: TProps) => {
                 />
             )}
             <ChapterInfoAlerts store={editor} />
-            <ErrorAlert error={editor.error} />
+            <ErrorAlert
+                error={editor.resource.loadError ?? editor.resource.saveError}
+            />
             <ChapterCharacters store={store} />
             <FormSection title={_('How to')}>
                 <HintText size="small">

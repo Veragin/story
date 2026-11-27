@@ -34,16 +34,20 @@ export const ChapterInfoDialog = observer(({ chapterId, onClose }: TProps) => {
             title={_('Chapter %s', title)}
             size="md"
             onClose={close}
-            error={store.error}
+            error={store.resource.loadError ?? store.resource.saveError}
             actions={
                 <DialogButtons
                     onClose={close}
-                    cancelLabel={store.dirty ? _('Discard') : _('Close')}
+                    cancelLabel={
+                        store.resource.dirty ? _('Discard') : _('Close')
+                    }
                     onConfirm={() => void save()}
                     label={_('Save')}
                     busyLabel={_('Saving…')}
-                    busy={store.saving}
-                    disabled={!store.dirty || store.conflict !== null}
+                    busy={store.resource.saving}
+                    disabled={
+                        !store.resource.dirty || store.resource.stale !== null
+                    }
                 />
             }
         >

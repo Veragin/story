@@ -261,8 +261,7 @@ describe('passage editor', () => {
         // second try goes through to the mock
         expect(await editor.save()).toBe(true);
         expect(editor.dirty).toBe(false);
-        expect(editor.diagnostics).toEqual([]);
-        editor.destroy();
+        expect(editor.resource.diagnostics).toEqual([]);
     });
 
     it('reads execute with its description, maps its diagnostics and removes it with null', async () => {
@@ -283,10 +282,9 @@ describe('passage editor', () => {
         expect(await editor.save()).toBe(true);
         expect(update.mock.calls[0][1]).toMatchObject({ execute: null });
         expect((await chapter.getPassage('village-thomas-forest')).execute).toBeUndefined();
-        editor.destroy();
     });
 
-    it('handles 409 stale with reload / keep mine, and restores unsaved input after a reload', async () => {
+    it('handles 409 stale with reload / keep mine', async () => {
         const { modules } = createMockModules();
         const { chapter } = modules;
         const intro = await introOf(chapter);
@@ -295,26 +293,50 @@ describe('passage editor', () => {
         // someone else edits the file
         const theirs = await chapter.updatePassage(intro.passageId, { version: intro.version, image: 'wolf' });
 
-        // the unsaved input is in ui-state: a new editor (page reload) picks it up, as a conflict
-        const reloaded = new PassageEditorStore({ passage: theirs, modules });
-        expect(reloaded.draft.type === 'screen' && reloaded.draft.title).toBe('Mine');
-        expect(reloaded.conflict?.current?.version).toBe(theirs.version);
-        reloaded.destroy();
-
         expect(await editor.save()).toBe(false);
-        expect(editor.conflict?.current?.version).toBe(theirs.version);
-        expect(await editor.keepMine()).toBe(true);
-        const disk = (await chapter.getPassage(intro.passageId)) as TScreenPassageDto;
+        expect(editor.resource.stale?.current?.version).toBe(theirs.version);
+        expect(await editor.resource.keepMine()).toBe(true);
+        const disk = await chapter.getPassage(intro.passageId);
         expect(disk).toMatchObject({ title: 'Mine', image: 'wolf' });
 
         editor.edit((d) => d.type === 'screen' && (d.title = 'Draft'));
         const again = await chapter.updatePassage(intro.passageId, { version: disk.version, title: 'Disk' });
         editor.onExternal(again);
-        expect(editor.conflict).not.toBeNull();
-        editor.reloadFromDisk();
+        expect(editor.resource.stale).not.toBeNull();
+        editor.resource.reload();
         expect(editor.draft.type === 'screen' && editor.draft.title).toBe('Disk');
         expect(editor.dirty).toBe(false);
-        editor.destroy();
+    });
+
+    it('restores unsaved input after a page reload, rebased or as a conflict', async () => {
+        const { modules } = createMockModules();
+        const { chapter } = modules;
+        const intro = await introOf(chapter);
+        const editor = new PassageEditorStore({ passage: intro, modules });
+        editor.edit((d) => d.type === 'screen' && (d.title = 'Mine'));
+
+        const same = new PassageEditorStore({ passage: intro, modules });
+        expect(same.draft.type === 'screen' && same.draft.title).toBe('Mine');
+        expect(same.resource.restored).toBe(false);
+        expect(same.resource.stale).toBeNull();
+
+        const theirs = await chapter.updatePassage(intro.passageId, { version: intro.version, image: 'wolf' });
+        const rebased = new PassageEditorStore({ passage: theirs, modules });
+        expect(rebased.draft).toMatchObject({ title: 'Mine', image: 'wolf' });
+        expect(rebased.resource.restored).toBe(true);
+        expect(rebased.resource.stale).toBeNull();
+        expect(rebased.patch).toEqual({ title: 'Mine' });
+
+        const conflicting = await chapter.updatePassage(intro.passageId, { version: theirs.version, title: 'Theirs' });
+        const reloaded = new PassageEditorStore({ passage: conflicting, modules });
+        expect(reloaded.draft).toMatchObject({ title: 'Mine', image: 'wolf' });
+        expect(reloaded.resource.stale?.current?.version).toBe(conflicting.version);
+        expect(reloaded.resource.restored).toBe(false);
+
+        reloaded.discard();
+        const discarded = new PassageEditorStore({ passage: conflicting, modules });
+        expect(discarded.draft).toMatchObject({ title: 'Theirs' });
+        expect(discarded.dirty).toBe(false);
     });
 
     it('follows live changes of the open passage through the story events when clean', async () => {
@@ -352,7 +374,7 @@ describe('passage editor', () => {
         expect(edgeIds()).toContain('village-thomas-intro->village-thomas-cool');
         expect(edgeIds()).toContain('village-thomas-intro->village-thomas-forest');
 
-        editor.reset();
+        editor.discard();
         expect(edgeIds()).not.toContain('village-thomas-intro->village-thomas-cool');
         release();
     });

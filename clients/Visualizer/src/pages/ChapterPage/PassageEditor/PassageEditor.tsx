@@ -6,7 +6,6 @@ import { TooltipIconButton } from '../../../components/buttons/TooltipIconButton
 import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
 import { FormFields } from '../../../components/form/FormFields';
 import { FormDescriptionInput } from '../../../components/form/FormDescriptionInput';
-import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
 import { SaveControls } from '../../../features/resourceEditor/SaveControls';
 import { Sidebar } from '../../../components/layout/Sidebar';
 import { SidebarMeta } from '../../../components/layout/SidebarMeta';
@@ -46,14 +45,6 @@ export const PassageEditor = observer(
         const diag: TDiag = (path) => diagnosticIndex.byField.get(path) ?? [];
         const edit: typeof store.edit = (fn) => store.edit(fn);
 
-        const source: IEditorSource = {
-            dirty: store.dirty,
-            saving: store.saving,
-            stale: store.conflict,
-            discard: () => store.reset(),
-            save: () => store.save(),
-        };
-
         return (
             <Sidebar label={_('Passage %s', base.passageId)}>
                 <SidebarToolbar
@@ -63,7 +54,9 @@ export const PassageEditor = observer(
                                 title={deleteBlocker ?? _('Delete passage')}
                                 icon={DeleteIcon}
                                 tone="error"
-                                disabled={store.saving || !!deleteBlocker}
+                                disabled={
+                                    store.resource.saving || !!deleteBlocker
+                                }
                                 onClick={onDelete}
                                 data-action="delete"
                             />
@@ -78,7 +71,7 @@ export const PassageEditor = observer(
                     }
                     end={
                         <>
-                            <SaveControls store={source} />
+                            <SaveControls store={store.resource} />
                             <TooltipIconButton
                                 title={_('Close')}
                                 icon={CloseIcon}

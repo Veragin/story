@@ -1,35 +1,36 @@
-import { makeAutoObservable, observable, runInAction } from 'mobx';
-import type { TChapterDto, TDiagnosticDto, TUpdateChapterBody } from '@story/protocol';
+import { makeAutoObservable, runInAction } from 'mobx';
+import type { TChapterDto, TDiagnosticDto } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 import type { TModules } from '../../app/useModules';
 import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
-import { ApiError } from '../../core/http/ApiError';
+import { writeResult } from '../../core/http/writeResult';
+import { DraftResource } from '../../core/DraftResource/DraftResource';
 import { NO_DIAGNOSTICS } from '../../components/inputs/inputTypes';
-import type { IEditorSource } from '../resourceEditor/editorSource';
-import { getUiState, removeUiState, setUiState } from '../../core/uiState';
+import { isChapterDto } from '../../domain/dtoGuards';
 import { mapDiagnostics, type TDiagnosticIndex } from '../../domain/diagnostics';
 import { CHAPTER_INFO_FIELDS, chapterFieldPaths, chapterInfoOf, type TChapterInfoValue } from './chapterInfo';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
-const draftKey = (chapterId: string) => `chapter-info-draft:${chapterId}`;
 const NO_DIAGNOSTIC_INDEX: TDiagnosticIndex = { byField: new Map(), unmapped: [] };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 type TChapterInfoEditorOptions = {
     chapterId: string;
     modules: Pick<TModules, 'chapter'>;
 };
 
-export class ChapterInfoEditorStore implements IEditorSource {
-    chapter: TChapterDto | null = null;
-    draft: TChapterInfoValue | null = null;
-    saving = false;
-    error: string | null = null;
-    diagnostics: TDiagnosticDto[] = [];
-    // current: null when the chapter was deleted
-    conflict: { current: TChapterDto | null } | null = null;
+const chapterInfoPatch = (base: TChapterDto, draft: TChapterInfoValue): Partial<TChapterInfoValue> => {
+    const info = chapterInfoOf(base);
+    const patch: Partial<TChapterInfoValue> = {};
+    for (const f of CHAPTER_INFO_FIELDS) {
+        if (!deepEqual(draft[f], info[f])) Object.assign(patch, { [f]: draft[f] });
+    }
+    return patch;
+};
 
+export class ChapterInfoEditorStore {
     readonly chapterId: string;
+    readonly resource: DraftResource<TChapterDto, TChapterInfoValue>;
     private readonly chapters: ChapterModule;
     private readonly subscriptions: Subscriptions;
 
@@ -40,15 +41,22 @@ export class ChapterInfoEditorStore implements IEditorSource {
             acquire: () => [this.chapters.watch({ kind: 'chapter', id: chapterId }, () => void this.onExternal())],
             onStart: () => void this.load(),
         });
+        this.resource = new DraftResource<TChapterDto, TChapterInfoValue>({
+            toDraft: chapterInfoOf,
+            sameDraft: deepEqual,
+            parseCurrent: (current) => (isChapterDto(current) ? current : null),
+            write: (base, draft, version) =>
+                writeResult(() =>
+                    this.chapters.updateChapter(chapterId, { version, ...chapterInfoPatch(base, draft) })
+                ),
+            onGone: () => this.resource.showLoadError(_('Chapter %s was deleted', chapterId)),
+            persistKey: `chapter-info:${chapterId}`,
+            // a draft saved before a field was editable lacks it
+            reviveDraft: (stored, base) => ({ ...chapterInfoOf(base), ...stored }),
+        });
         makeAutoObservable<ChapterInfoEditorStore, 'chapters'>(
             this,
-            {
-                chapters: false,
-                chapter: observable.ref,
-                draft: observable.ref,
-                diagnostics: observable.ref,
-                conflict: observable.ref,
-            },
+            { chapters: false, resource: false },
             { autoBind: true }
         );
     }
@@ -57,28 +65,24 @@ export class ChapterInfoEditorStore implements IEditorSource {
         return this.subscriptions.start();
     }
 
+    get chapter(): TChapterDto | null {
+        return this.resource.base;
+    }
+
+    get draft(): TChapterInfoValue | null {
+        return this.resource.draft;
+    }
+
     get patch(): Partial<TChapterInfoValue> {
-        if (!this.chapter || !this.draft) return {};
-        const base = chapterInfoOf(this.chapter);
-        const patch: Partial<TChapterInfoValue> = {};
-        for (const f of CHAPTER_INFO_FIELDS) {
-            if (!same(this.draft[f], base[f])) Object.assign(patch, { [f]: this.draft[f] });
-        }
-        return patch;
-    }
-
-    get dirty() {
-        return Object.keys(this.patch).length > 0;
-    }
-
-    get stale() {
-        return this.conflict;
+        const { base, draft } = this.resource;
+        return base && draft ? chapterInfoPatch(base, draft) : {};
     }
 
     // without diagnostics the draft is not read, so typing does not re-render the fields that ask
     private get diagnosticIndex(): TDiagnosticIndex {
-        if (this.diagnostics.length === 0) return NO_DIAGNOSTIC_INDEX;
-        return mapDiagnostics(this.diagnostics, chapterFieldPaths(this.draft));
+        const { diagnostics } = this.resource;
+        if (diagnostics.length === 0) return NO_DIAGNOSTIC_INDEX;
+        return mapDiagnostics(diagnostics, chapterFieldPaths(this.resource.draft));
     }
 
     diagnosticsFor = (path: string): readonly TDiagnosticDto[] =>
@@ -89,107 +93,36 @@ export class ChapterInfoEditorStore implements IEditorSource {
     }
 
     async load() {
+        this.resource.startLoading();
         try {
             const chapter = await this.chapters.getChapter(this.chapterId);
-            runInAction(() => {
-                this.chapter = chapter;
-                const saved = getUiState<{ version: string; draft: TChapterInfoValue } | null>(
-                    draftKey(this.chapterId),
-                    null
-                );
-                // a draft saved before a field was editable lacks it
-                this.draft = { ...chapterInfoOf(chapter), ...saved?.draft };
-                if (saved && saved.version !== chapter.version && this.dirty) this.conflict = { current: chapter };
-            });
+            runInAction(() => this.resource.load(chapter));
         } catch (e) {
-            runInAction(() => (this.error = errorMessage(e)));
+            runInAction(() => this.resource.showLoadError(errorMessage(e)));
         }
     }
 
     setDraft(draft: TChapterInfoValue) {
-        this.draft = draft;
-        if (this.chapter && this.dirty) setUiState(draftKey(this.chapterId), { version: this.chapter.version, draft });
-        else removeUiState(draftKey(this.chapterId));
+        this.resource.edit(draft);
     }
 
-    async save(): Promise<boolean> {
-        if (!this.chapter || !this.dirty) return true;
-        runInAction(() => {
-            this.saving = true;
-            this.error = null;
-        });
-        try {
-            const body: TUpdateChapterBody = { version: this.chapter.version, ...this.patch };
-            const saved = await this.chapters.updateChapter(this.chapterId, body);
-            runInAction(() => {
-                this.chapter = saved;
-                this.draft = chapterInfoOf(saved);
-                this.diagnostics = [];
-                this.conflict = null;
-                this.saving = false;
-            });
-            removeUiState(draftKey(this.chapterId));
-            return true;
-        } catch (e) {
-            const stale = this.chapters.staleChapter(e);
-            runInAction(() => {
-                this.saving = false;
-                if (stale) this.conflict = stale;
-                else if (e instanceof ApiError && e.isInvalid) this.diagnostics = e.diagnostics;
-                else this.error = errorMessage(e);
-            });
-            return false;
-        }
-    }
-
-    reset() {
-        if (this.chapter) this.draft = chapterInfoOf(this.chapter);
-        this.conflict = null;
-        this.diagnostics = [];
-        this.error = null;
-        removeUiState(draftKey(this.chapterId));
-    }
-
-    reloadFromDisk() {
-        const current = this.conflict?.current;
-        if (current) this.chapter = current;
-        this.reset();
-    }
-
-    // untouched fields take the disk's value, so only the author's edits overwrite
-    keepMine(): Promise<boolean> {
-        const current = this.conflict?.current;
-        if (!current || !this.chapter || !this.draft) return Promise.resolve(false);
-        const base = chapterInfoOf(this.chapter);
-        const disk = chapterInfoOf(current);
-        const draft = { ...this.draft };
-        for (const f of CHAPTER_INFO_FIELDS) {
-            if (same(draft[f], base[f])) Object.assign(draft, { [f]: disk[f] });
-        }
-        runInAction(() => {
-            this.chapter = current;
-            this.draft = draft;
-            this.conflict = null;
-        });
-        return this.save();
-    }
-
-    async onExternal() {
-        const current = await this.chapters.getChapter(this.chapterId).catch(() => null);
-        runInAction(() => {
-            if (!current) {
-                this.conflict = { current: null };
-            } else if (current.version !== this.chapter?.version) {
-                if (this.dirty) this.conflict = { current };
-                else {
-                    this.chapter = current;
-                    this.draft = chapterInfoOf(current);
-                }
-            }
-        });
+    save(): Promise<boolean> {
+        if (!this.resource.dirty) return Promise.resolve(true);
+        return this.resource.save();
     }
 
     discard() {
-        this.reset();
+        this.resource.discard();
+    }
+
+    async onExternal() {
+        let current: TChapterDto;
+        try {
+            current = await this.chapters.getChapter(this.chapterId);
+        } catch {
+            runInAction(() => this.resource.markDeleted());
+            return;
+        }
+        runInAction(() => this.resource.external(current));
     }
 }

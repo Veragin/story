@@ -52,7 +52,6 @@ describe('PassageEditor', () => {
 
     afterEach(() => {
         unmount();
-        store.destroy();
     });
 
     const open = async (
@@ -270,7 +269,7 @@ describe('PassageEditor', () => {
         await open(screen('village-thomas-intro'));
         act(() =>
             runInAction(() => {
-                store.diagnostics = [
+                store.resource.diagnostics = [
                     {
                         file: 'intro.ts',
                         line: 1,

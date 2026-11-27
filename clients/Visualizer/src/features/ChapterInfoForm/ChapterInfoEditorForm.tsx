@@ -15,7 +15,7 @@ type TProps = {
 export const ChapterInfoEditorForm = observer(
     ({ store, structure, parents }: TProps) => {
         if (!store.draft || !store.chapter) {
-            return store.error ? null : <LoadingState />;
+            return store.resource.status === 'error' ? null : <LoadingState />;
         }
         return (
             <StructureContext.Provider value={structure}>
@@ -25,7 +25,7 @@ export const ChapterInfoEditorForm = observer(
                     value={store.draft}
                     onChange={store.setDraft}
                     diagnostics={store.diagnosticsFor}
-                    disabled={store.saving}
+                    disabled={store.resource.saving}
                     parents={parents}
                 />
             </StructureContext.Provider>

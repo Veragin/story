@@ -44,7 +44,7 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
                                 title={_('Delete chapter')}
                                 icon={DeleteIcon}
                                 tone="error"
-                                disabled={editor.saving}
+                                disabled={editor.resource.saving}
                                 onClick={() => void store.deleteSelected()}
                                 data-action="delete"
                             />
@@ -68,7 +68,7 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
                     }
                     end={
                         <>
-                            <SaveControls store={editor} />
+                            <SaveControls store={editor.resource} />
                             <TooltipIconButton
                                 title={_('Close')}
                                 icon={CloseIcon}
@@ -82,7 +82,11 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
                 <SidebarHeading title={title} badge={_('chapter')} />
                 <SidebarMeta values={[chapterId]} />
                 <ChapterInfoAlerts store={editor} />
-                <ErrorAlert error={editor.error} />
+                <ErrorAlert
+                    error={
+                        editor.resource.loadError ?? editor.resource.saveError
+                    }
+                />
                 <ChapterInfoEditorForm
                     store={editor}
                     structure={structure}
