@@ -6,6 +6,7 @@ import {
     type TAiStatus,
     type TImageDto,
     type TImageOwner,
+    type TRouteName,
     type TVersion,
 } from '@story/protocol';
 import { imageLinkPath } from '@story/shared';
@@ -21,6 +22,7 @@ type TMockAiContext = {
     credits: number;
     stepMs: number;
     reply: <T>(fn: () => T) => Promise<T>;
+    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
     storeImage: (owner: TImageOwner, id: string, version: TVersion, data: string) => TImageDto;
 };
 
@@ -263,7 +265,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
         },
 
         sendAiMessage: ({ text }) =>
-            ctx.reply(() => {
+            ctx.write('sendAiMessage', () => {
                 requireAgent();
                 const trimmed = text.trim();
                 if (trimmed === '') fail(400, { error: 'bad_request', message: 'The message is empty' });
@@ -278,7 +280,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
             }),
 
         interruptAi: () =>
-            ctx.reply(() => {
+            ctx.write('interruptAi', () => {
                 requireAgent();
                 if (status === 'busy') {
                     cancelTurn();
@@ -300,7 +302,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
             }),
 
         resumeAi: ({ sessionId: id }) =>
-            ctx.reply(() => {
+            ctx.write('resumeAi', () => {
                 requireAgent();
                 if (status === 'busy') fail(409, { error: 'ai_busy' });
                 if (!isAiSessionId(id)) fail(400, { error: 'bad_request', message: 'Not a session id' });
@@ -309,7 +311,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
             }),
 
         clearAi: () =>
-            ctx.reply(() => {
+            ctx.write('clearAi', () => {
                 requireAgent();
                 if (status === 'busy') fail(409, { error: 'ai_busy' });
                 restart(null);
@@ -320,7 +322,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
             const key = await ctx.reply(() => startImage(owner, id, prompt));
             try {
                 await new Promise((resolve) => setTimeout(resolve, ctx.stepMs));
-                return await ctx.reply(() => {
+                return await ctx.write('generateImage', () => {
                     if (IMAGE_FAILURE.test(prompt)) {
                         fail(502, { error: 'ai_image_failed', message: 'The mock fails a prompt with "fail"' });
                     }

@@ -19,6 +19,7 @@ import { openAiEvents } from './aiEvents';
 import { ApiError } from './ApiError';
 import { errorMessage } from './errorMessage';
 import type { TCreateEventSource } from './ReconnectingEventSource';
+import { applyRouteEffect } from './routeEffect';
 import { STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
@@ -32,30 +33,6 @@ export type THttpApiOptions = {
     onUnauthorized?: (error: ApiError) => Promise<void>;
     createEventSource?: TCreateEventSource | null;
 };
-
-// a source save rewrites whole files behind the forms' back, so its echo must reach the pages
-const NOT_MARKED_SAVED: readonly TRouteName[] = ['updateSource'];
-
-const NOT_STORY_WRITES: readonly TRouteName[] = [
-    'login',
-    'logout',
-    'requestPasswordReset',
-    'updateGitConfig',
-    'setupGit',
-    'deleteGitConfig',
-    'gitFetch',
-    'gitCommit',
-    'gitPush',
-    'gitForcePush',
-    'gitPull',
-    'gitCheckout',
-    'gitDiscard',
-    'deleteGitBranch',
-    'sendAiMessage',
-    'interruptAi',
-    'resumeAi',
-    'clearAi',
-];
 
 const parseError = async (res: Response): Promise<TApiErrorBody> => {
     try {
@@ -122,14 +99,9 @@ export const createRequest = ({
             if (!res.ok) {
                 throw new ApiError(res.status, await parseError(res), route);
             }
-            if (method !== 'GET' && !NOT_STORY_WRITES.includes(route)) onStoryWrite?.();
-            if (res.status === 204) return undefined as TRouteResponse<R>;
-            const json = (await res.json()) as TRouteResponse<R>;
-            if (method !== 'GET' && onSaved && !NOT_MARKED_SAVED.includes(route)) {
-                const version = (json as { version?: unknown } | null)?.version;
-                if (typeof version === 'string' && version !== '') onSaved(version);
-            }
-            return json;
+            const json: unknown = res.status === 204 ? undefined : await res.json();
+            applyRouteEffect(route, json, { onSaved, onStoryWrite });
+            return json as TRouteResponse<R>;
         } finally {
             release();
         }

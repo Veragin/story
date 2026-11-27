@@ -3,9 +3,10 @@ import type { TChangeEvent } from '@story/protocol';
 import { ApiError } from '../ApiError';
 import { AuthStore } from '../auth';
 import { ApiEvents, matchesFilter } from '../events';
-import { createHttpApi } from '../httpApi';
+import { createHttpApi, createRequest } from '../httpApi';
 import { AI_IMAGE_CREDITS } from '../mockAiApi';
 import { createMockApi } from '../mockApi';
+import { routeEffect } from '../routeEffect';
 
 const ev = (e: Partial<TChangeEvent>): TChangeEvent => ({ kind: 'passage', id: 'a-b-c', version: 'v1', ...e });
 
@@ -337,6 +338,50 @@ describe('httpApi', () => {
         expect(onSaved).not.toHaveBeenCalled();
     });
 
+    it.each([
+        { effect: 'story', route: 'updateChapter', storyWrite: true, saved: true },
+        { effect: 'story-unmarked', route: 'updateSource', storyWrite: true, saved: false },
+        { effect: 'none', route: 'gitCommit', storyWrite: false, saved: false },
+    ] as const)(
+        "follows the route's effect '$effect' ($route): story write $storyWrite, marked saved $saved",
+        async ({ effect, route, storyWrite, saved }) => {
+            expect(routeEffect(route)).toBe(effect);
+            const fetch = vi.fn<typeof globalThis.fetch>(() =>
+                Promise.resolve(new Response(JSON.stringify({ version: 'v2' }), { status: 200 }))
+            );
+            const onSaved = vi.fn();
+            const onStoryWrite = vi.fn();
+            const request = createRequest({ storyId: 'example', fetch, onSaved, onStoryWrite });
+            const calls = {
+                updateChapter: () => request('updateChapter', { chapterId: 'village' }, { version: 'v1', title: 'x' }),
+                updateSource: () =>
+                    request(
+                        'updateSource',
+                        { owner: 'passage', id: 'village-thomas-intro' },
+                        { version: 'v1', text: '' }
+                    ),
+                gitCommit: () => request('gitCommit', {}, { message: 'm', push: false }),
+            };
+            await calls[route]();
+            expect(onStoryWrite).toHaveBeenCalledTimes(storyWrite ? 1 : 0);
+            expect(onSaved.mock.calls).toEqual(saved ? [['v2']] : []);
+        }
+    );
+
+    it('does not mark an updateSource save as saved, so its echo reaches the open forms', async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>(() =>
+            Promise.resolve(new Response(JSON.stringify({ file: 'f.ts', text: '', version: 'v2' }), { status: 200 }))
+        );
+        const events = new ApiEvents({ createEventSource: undefined });
+        const seen: TChangeEvent[] = [];
+        events.subscribe('*', (e) => seen.push(e));
+        const api = createHttpApi({ storyId: 'example', fetch, onSaved: (version) => events.markSaved(version) });
+
+        await api.updateSource('passage', 'village-thomas-intro', { version: 'v1', text: '' });
+        events.dispatch(ev({ id: 'village-thomas-intro', version: 'v2' }));
+        expect(seen).toHaveLength(1);
+    });
+
     it('asks for a login on 401 and retries once; fails with the 401 when it is cancelled', async () => {
         let unlocked = false;
         const fetch = vi.fn((url: string) =>
@@ -494,6 +539,31 @@ describe('mockApi', () => {
         await new Promise((r) => setTimeout(r, 0));
         expect(seen).toHaveLength(1);
         expect(seen[0]).toMatchObject({ kind: 'chapter', id: 'village' });
+    });
+
+    it("follows the routes' effects like the http api: notifies story writes, drops only 'story' echoes", async () => {
+        const events = new ApiEvents({ createEventSource: undefined });
+        const seen: TChangeEvent[] = [];
+        events.subscribe('*', (e) => seen.push(e));
+        const writes = vi.fn();
+        events.onWrite(writes);
+        const api = createMockApi({ events });
+        const tick = () => new Promise((r) => setTimeout(r, 0));
+
+        const chapter = await api.getChapter('village');
+        await api.updateChapter('village', { version: chapter.version, title: 'Village!' });
+        await tick();
+        expect(writes).toHaveBeenCalledTimes(1);
+        expect(seen).toEqual([]);
+
+        const source = await api.getSource('passage', 'village-thomas-intro');
+        await api.updateSource('passage', 'village-thomas-intro', { version: source.version, text: 'x' });
+        await tick();
+        expect(writes).toHaveBeenCalledTimes(2);
+        expect(seen).toMatchObject([{ kind: 'passage', id: 'village-thomas-intro' }]);
+
+        await api.login('secret');
+        expect(writes).toHaveBeenCalledTimes(2);
     });
 
     it('returns and updates the doc comment of passages and chapters', async () => {

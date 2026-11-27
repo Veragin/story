@@ -20,6 +20,7 @@ import {
     type TNpcDto,
     type TPassageDto,
     type TProjectDto,
+    type TRouteName,
     type TSourceDto,
     type TSourceOwner,
     type TTimelineLayoutDto,
@@ -29,6 +30,7 @@ import {
 } from '@story/protocol';
 import { displayText, extractEdges } from '../domain/passageText';
 import { clone, fail, notFound } from './mockHelpers';
+import { applyRouteEffect } from './routeEffect';
 import type { ApiEvents } from './events';
 import { createMockSeed, type TMockSeed } from './mockData';
 import { type TMockHolder } from './mockInstances';
@@ -140,12 +142,9 @@ export const createMockApi = ({
         }
     };
 
-    const emit = (event: TChangeEvent, { markSaved = true } = {}) => {
+    const emit = (event: TChangeEvent) => {
         git.touch(event);
-        if (!events) return;
-        if (event.version && markSaved) events.markSaved(event.version);
-        setTimeout(() => events.dispatch(event), 0);
-        if (markSaved) events.notifyWrite();
+        if (events) setTimeout(() => events.dispatch(event), 0);
     };
 
     const delay = async () => {
@@ -155,6 +154,17 @@ export const createMockApi = ({
     const reply = async <T>(fn: () => T): Promise<T> => {
         await delay();
         return clone(fn());
+    };
+
+    const write = async <T>(route: TRouteName, fn: () => T): Promise<T> => {
+        const result = await reply(fn);
+        if (events) {
+            applyRouteEffect(route, result, {
+                onSaved: (version) => events.markSaved(version),
+                onStoryWrite: () => events.notifyWrite(),
+            });
+        }
+        return result;
     };
 
     const checkVersion = (current: { version: TVersion } | undefined, version: TVersion) => {
@@ -168,6 +178,7 @@ export const createMockApi = ({
         available: gitAvailable,
         nextVersion,
         reply,
+        write,
         checkVersion,
         emitStory: () => {
             if (events) setTimeout(() => events.storyChanged(), 0);
@@ -235,6 +246,7 @@ export const createMockApi = ({
         credits: aiCredits,
         stepMs: aiStepMs,
         reply,
+        write,
         storeImage,
     });
 
@@ -253,7 +265,7 @@ export const createMockApi = ({
         if (!current) return;
         const next = { ...current, ...patch, version: nextVersion() } as TEntityDto;
         map.set(id, next);
-        emit({ kind: 'entity', id: `${kind}/${id}`, version: next.version, op: 'updated' }, { markSaved: false });
+        emit({ kind: 'entity', id: `${kind}/${id}`, version: next.version, op: 'updated' });
     };
 
     const entityHolder = (
@@ -308,10 +320,7 @@ export const createMockApi = ({
             if (typeof location !== 'string') return;
             const next = { ...c, location, version: nextVersion() };
             chapters.set(c.chapterId, next);
-            emit(
-                { kind: 'chapter', id: c.chapterId, version: next.version, op: 'updated', chapterId: c.chapterId },
-                { markSaved: false }
-            );
+            emit({ kind: 'chapter', id: c.chapterId, version: next.version, op: 'updated', chapterId: c.chapterId });
         },
     });
 
@@ -328,15 +337,16 @@ export const createMockApi = ({
 
     const structureApi = createMockStructureApi({
         nextVersion,
-        emit: (event, own) => emit(event, { markSaved: own }),
+        emit,
         reply,
+        write,
         checkVersion,
         holders,
         builtInIds: (target) =>
             target.source === 'chapters' ? [...chapters.keys()] : [...entities[target.kind].keys()],
     });
 
-    const engineApi = createMockEngineApi({ nextVersion, emit, reply, checkVersion });
+    const engineApi = createMockEngineApi({ nextVersion, emit, reply, write, checkVersion });
 
     const deletePlan = (kind: TEntityKind, id: string) => {
         const remaining = [...entities[kind].keys()].filter((key) => key !== id);
@@ -355,10 +365,10 @@ export const createMockApi = ({
                 database: 'up' as const,
                 git: gitAvailable ? ('up' as const) : ('unavailable' as const),
             })),
-        login: () => reply(() => undefined),
+        login: () => write('login', () => undefined),
         getStoryInfo: () => reply(storyInfo),
         updateStoryInfo: (body) =>
-            reply(() => {
+            write('updateStoryInfo', () => {
                 if (body.version !== story.version) {
                     fail(409, { error: 'stale', message: 'Changed meanwhile', current: storyInfo() });
                 }
@@ -375,7 +385,7 @@ export const createMockApi = ({
                 };
                 return storyInfo();
             }),
-        requestPasswordReset: () => reply(() => undefined),
+        requestPasswordReset: () => write('requestPasswordReset', () => undefined),
         getStoryAccess: () => reply(() => ({ canEdit: true, canPlay: true })),
 
         getProject: () =>
@@ -417,7 +427,7 @@ export const createMockApi = ({
             ),
 
         createChapter: (body) =>
-            reply(() => {
+            write('createChapter', () => {
                 if (chapters.has(body.chapterId))
                     fail(409, { error: 'exists', message: `Chapter "${body.chapterId}" exists` });
                 const chapter: TChapterDto = {
@@ -441,7 +451,7 @@ export const createMockApi = ({
             }),
         getChapter: (chapterId) => reply(() => get(chapters, chapterId, 'chapter')),
         updateChapter: (chapterId, { version, ...patch }) =>
-            reply(() => {
+            write('updateChapter', () => {
                 const current = get(chapters, chapterId, 'chapter');
                 checkVersion(current, version);
                 const next: TChapterDto = {
@@ -455,7 +465,7 @@ export const createMockApi = ({
                 return next;
             }),
         deleteChapter: (chapterId, { version }) =>
-            reply(() => {
+            write('deleteChapter', () => {
                 const current = get(chapters, chapterId, 'chapter');
                 checkVersion(current, version);
                 const own = new Set(current.characters.flatMap((c) => c.passageIds));
@@ -467,7 +477,7 @@ export const createMockApi = ({
                 return { ok: true as const };
             }),
         addChapterCharacter: (chapterId, { characterId, startPassageLocalId = 'intro' }) =>
-            reply(() => {
+            write('addChapterCharacter', () => {
                 const chapter = get(chapters, chapterId, 'chapter');
                 get(entities.characters, characterId, 'character');
                 if (chapter.characters.some((c) => c.characterId === characterId)) {
@@ -496,7 +506,7 @@ export const createMockApi = ({
                 return chapter;
             }),
         removeChapterCharacter: (chapterId, characterId, { version }) =>
-            reply(() => {
+            write('removeChapterCharacter', () => {
                 const chapter = get(chapters, chapterId, 'chapter');
                 checkVersion(chapter, version);
                 const entry = chapter.characters.find((c) => c.characterId === characterId);
@@ -518,7 +528,7 @@ export const createMockApi = ({
                 return { chapterId, passages: list, edges: extractEdges(list, new Set(passages.keys())) };
             }),
         createPassage: (chapterId, { characterId, localId, type, title }) =>
-            reply(() => {
+            write('createPassage', () => {
                 const chapter = get(chapters, chapterId, 'chapter');
                 if (!chapter.characters.some((c) => c.characterId === characterId)) {
                     fail(400, {
@@ -564,7 +574,7 @@ export const createMockApi = ({
             }),
         getPassage: (passageId) => reply(() => get(passages, passageId, 'passage')),
         updatePassage: (passageId, { version, ...patch }) =>
-            reply(() => {
+            write('updatePassage', () => {
                 const current = get(passages, passageId, 'passage');
                 checkVersion(current, version);
                 const next = { ...current, ...patch, version: nextVersion() } as TPassageDto;
@@ -583,7 +593,7 @@ export const createMockApi = ({
                 return next;
             }),
         deletePassage: (passageId, { version }) =>
-            reply(() => {
+            write('deletePassage', () => {
                 const current = get(passages, passageId, 'passage');
                 checkVersion(current, version);
                 const refs = references(new Set([passageId]));
@@ -601,17 +611,17 @@ export const createMockApi = ({
 
         getSource: (owner, id) => reply(() => sourceOf(owner, id)),
         updateSource: (owner, id, { version, text }) =>
-            reply(() => {
+            write('updateSource', () => {
                 checkVersion(sourceOf(owner, id), version);
                 const next: TSourceDto = { file: sourceOf(owner, id).file, text, version: nextVersion() };
                 sources.set(`${owner}/${id}`, next);
                 const chapterId = owner === 'chapter' ? id : get(passages, id, 'passage').chapterId;
-                emit({ kind: owner, id, version: next.version, op: 'updated', chapterId }, { markSaved: false });
+                emit({ kind: owner, id, version: next.version, op: 'updated', chapterId });
                 return next;
             }),
 
         createTrigger: (chapterId, body) =>
-            reply(() => {
+            write('createTrigger', () => {
                 const chapter = get(chapters, chapterId, 'chapter');
                 if (triggers.has(body.triggerId))
                     fail(409, { error: 'exists', message: `Trigger "${body.triggerId}" exists` });
@@ -635,7 +645,7 @@ export const createMockApi = ({
             }),
         getTrigger: (triggerId) => reply(() => get(triggers, triggerId, 'trigger')),
         updateTrigger: (triggerId, { version, ...patch }) =>
-            reply(() => {
+            write('updateTrigger', () => {
                 const current = get(triggers, triggerId, 'trigger');
                 checkVersion(current, version);
                 const next = { ...current, ...patch, version: nextVersion() };
@@ -650,7 +660,7 @@ export const createMockApi = ({
                 return next;
             }),
         deleteTrigger: (triggerId, { version }) =>
-            reply(() => {
+            write('deleteTrigger', () => {
                 const current = get(triggers, triggerId, 'trigger');
                 checkVersion(current, version);
                 triggers.delete(triggerId);
@@ -666,7 +676,7 @@ export const createMockApi = ({
         listEntities: <K extends TEntityKind>(kind: K) =>
             reply(() => ({ kind, entities: [...(entities[kind] as Map<string, TEntityDtoByKind[K]>).values()] })),
         createEntity: <K extends TEntityKind>(kind: K, body: { id: string } & Record<string, unknown>) =>
-            reply(() => {
+            write('createEntity', () => {
                 const map = entities[kind] as Map<string, TEntityDto>;
                 if (map.has(body.id)) fail(409, { error: 'exists', message: `${kind}/${body.id} exists` });
                 const base = { kind, id: body.id, version: nextVersion(), file: `data/${kind}/${body.id}.ts` };
@@ -699,7 +709,7 @@ export const createMockApi = ({
         getEntity: <K extends TEntityKind>(kind: K, id: string) =>
             reply(() => get(entities[kind] as Map<string, TEntityDtoByKind[K]>, id, `${kind}/${id}`)),
         updateEntity: <K extends TEntityKind>(kind: K, id: string, { version, ...patch }: { version: TVersion }) =>
-            reply(() => {
+            write('updateEntity', () => {
                 const map = entities[kind] as Map<string, TEntityDtoByKind[K]>;
                 const current = get(map, id, `${kind}/${id}`);
                 checkVersion(current, version);
@@ -718,7 +728,7 @@ export const createMockApi = ({
                 return next;
             }),
         deleteEntity: (kind, id, { version }) =>
-            reply(() => {
+            write('deleteEntity', () => {
                 const map = entities[kind] as Map<string, TEntityDto>;
                 const current = get(map, id, `${kind}/${id}`);
                 checkVersion(current, version);
@@ -738,9 +748,9 @@ export const createMockApi = ({
             }),
 
         getImage: (owner, id) => reply(() => imageOf(owner, id)),
-        uploadImage: (owner, id, { version, data }) => reply(() => storeImage(owner, id, version, data)),
+        uploadImage: (owner, id, { version, data }) => write('uploadImage', () => storeImage(owner, id, version, data)),
         deleteImage: (owner, id, { version }) =>
-            reply(() => {
+            write('deleteImage', () => {
                 const current = imageOf(owner, id);
                 checkVersion(current, version);
                 images.delete(`${owner}/${id}`);
@@ -751,7 +761,7 @@ export const createMockApi = ({
 
         getMap: (mapId) => reply(() => get(maps, mapId, `map "${mapId}"`)),
         updateMap: (mapId, { version, ...file }) =>
-            reply(() => {
+            write('updateMap', () => {
                 checkVersion(maps.get(mapId), version);
                 const next: TMapDto = { ...file, mapId, version: nextVersion() };
                 maps.set(mapId, next);
@@ -759,7 +769,7 @@ export const createMockApi = ({
                 return next;
             }),
         deleteMap: (mapId, { version }) =>
-            reply(() => {
+            write('deleteMap', () => {
                 checkVersion(get(maps, mapId, `map "${mapId}"`), version);
                 maps.delete(mapId);
                 emit({ kind: 'map', id: mapId, version: null, op: 'deleted' });
@@ -768,7 +778,7 @@ export const createMockApi = ({
 
         getTimelineLayout: () => reply(() => timelineLayout),
         updateTimelineLayout: ({ version, ...file }) =>
-            reply(() => {
+            write('updateTimelineLayout', () => {
                 checkVersion(timelineLayout, version);
                 timelineLayout = { ...file, version: nextVersion() };
                 emit({ kind: 'layout', id: 'timeline', version: timelineLayout.version, op: 'updated' });
@@ -780,7 +790,7 @@ export const createMockApi = ({
                 return chapterLayouts.get(chapterId) ?? { chapterId, passages: {}, version: '' };
             }),
         updateChapterLayout: (chapterId, { version, ...file }) =>
-            reply(() => {
+            write('updateChapterLayout', () => {
                 get(chapters, chapterId, 'chapter');
                 checkVersion(chapterLayouts.get(chapterId), version);
                 const next: TChapterLayoutDto = { ...file, chapterId, version: nextVersion() };

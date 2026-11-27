@@ -9,6 +9,7 @@ import {
     type TGitConfigDto,
     type TGitDto,
     type TGitStatusDto,
+    type TRouteName,
     type TVersion,
 } from '@story/protocol';
 import { ApiError } from './ApiError';
@@ -21,6 +22,7 @@ type TMockGitContext = {
     available: boolean;
     nextVersion: () => TVersion;
     reply: <T>(fn: () => T) => Promise<T>;
+    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
     checkVersion: (current: { version: TVersion } | undefined, version: TVersion) => void;
     emitStory: () => void;
 };
@@ -178,7 +180,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
         getGit: () => ctx.reply(dto),
 
         setupGit: ({ remoteUrl, branch, token, authorName, authorEmail, initial }) =>
-            ctx.reply(() => {
+            ctx.write('setupGit', () => {
                 if (!ctx.available) return fail(503, { error: 'git_unavailable', message: 'mock: git is off' });
                 if (config) return fail(409, { error: 'exists', message: 'Git is already set up' });
                 const urlError = remoteUrlError(remoteUrl);
@@ -218,7 +220,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
 
         updateGitConfig: ({ version, token, remoteUrl, branch, authorName, authorEmail }) =>
-            ctx.reply(() => {
+            ctx.write('updateGitConfig', () => {
                 const current = requireRepo().config;
                 ctx.checkVersion(current, version);
                 const urlError = remoteUrl === undefined ? null : remoteUrlError(remoteUrl);
@@ -236,7 +238,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
 
         deleteGitConfig: ({ version, removeRepo }) =>
-            ctx.reply(() => {
+            ctx.write('deleteGitConfig', () => {
                 ctx.checkVersion(requireRepo().config, version);
                 config = null;
                 if (removeRepo) repo = null;
@@ -244,14 +246,14 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
 
         gitFetch: () =>
-            ctx.reply(() => {
+            ctx.write('gitFetch', () => {
                 const r = requireRepo().repo;
                 fetchOrigin(r);
                 return statusOf(r);
             }),
 
         gitCommit: ({ message, push, paths }) =>
-            ctx.reply(() => {
+            ctx.write('gitCommit', () => {
                 const { config: c, repo: r } = requireRepo();
                 const text = message.trim();
                 if (text.length < GIT_LIMITS.messageMinLength || text.length > GIT_LIMITS.messageMaxLength) {
@@ -281,21 +283,21 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
 
         gitPush: () =>
-            ctx.reply(() => {
+            ctx.write('gitPush', () => {
                 const r = requireRepo().repo;
                 pushNow(r);
                 return statusOf(r);
             }),
 
         gitForcePush: () =>
-            ctx.reply(() => {
+            ctx.write('gitForcePush', () => {
                 const r = requireRepo().repo;
                 pushNow(r, true);
                 return statusOf(r);
             }),
 
         gitPull: () =>
-            ctx.reply(() => {
+            ctx.write('gitPull', () => {
                 const { config: c, repo: r } = requireRepo();
                 requireClean(r);
                 fetchOrigin(r);
@@ -315,7 +317,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
 
         gitCheckout: ({ branch, create }) =>
-            ctx.reply(() => {
+            ctx.write('gitCheckout', () => {
                 const r = requireRepo().repo;
                 validateBranch(branch);
                 if (!create) requireClean(r);
@@ -333,7 +335,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
 
         gitDiscard: () =>
-            ctx.reply(() => {
+            ctx.write('gitDiscard', () => {
                 const r = requireRepo().repo;
                 if (r.changes.size === 0) return statusOf(r);
                 r.changes.clear();
@@ -356,7 +358,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
 
         deleteGitBranch: ({ branch, remote }) =>
-            ctx.reply(() => {
+            ctx.write('deleteGitBranch', () => {
                 const r = requireRepo().repo;
                 validateBranch(branch);
                 if (branch === r.branch) badRequest('Switch to another branch before you delete this one');

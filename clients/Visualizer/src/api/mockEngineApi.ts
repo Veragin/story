@@ -1,4 +1,4 @@
-import type { TChangeEvent, TEngineSection, TEngineSectionDto, TVersion } from '@story/protocol';
+import type { TChangeEvent, TEngineSection, TEngineSectionDto, TRouteName, TVersion } from '@story/protocol';
 import { invalid } from './mockHelpers';
 import type { TVisualizerApi } from './types';
 
@@ -6,6 +6,7 @@ type TMockEngineContext = {
     nextVersion: () => TVersion;
     emit: (event: TChangeEvent) => void;
     reply: <T>(fn: () => T) => Promise<T>;
+    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
     checkVersion: (current: { version: TVersion } | undefined, version: TVersion) => void;
 };
 
@@ -100,7 +101,7 @@ export const createMockEngineApi = (ctx: TMockEngineContext): TMockEngineApi => 
         routes: {
             getEngineSection: (section) => ctx.reply(() => sectionOf(section)),
             updateEngineSection: (section, body) =>
-                ctx.reply(() => {
+                ctx.write('updateEngineSection', () => {
                     const current = sectionOf(section);
                     ctx.checkVersion(current, body.version);
                     if ('delete' in body) {

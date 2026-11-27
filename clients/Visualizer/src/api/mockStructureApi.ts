@@ -14,6 +14,7 @@ import {
     type TLiteralDto,
     type TRefTarget,
     type TReferenceDto,
+    type TRouteName,
     type TStructKind,
     type TStructNameError,
     type TStructTypeDto,
@@ -39,9 +40,9 @@ import type { TVisualizerApi } from './types';
 
 type TMockStructureContext = {
     nextVersion: () => TVersion;
-    // `own`: the event echoes the reply's own version, which the client marks as saved
-    emit: (event: TChangeEvent, own: boolean) => void;
+    emit: (event: TChangeEvent) => void;
     reply: <T>(fn: () => T) => Promise<T>;
+    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
     checkVersion: (current: { version: TVersion } | undefined, version: TVersion) => void;
     holders: () => TMockHolder[];
     builtInIds: (target: Exclude<TRefTarget, { source: 'catalog' }>) => string[];
@@ -117,8 +118,8 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
     };
     const typeContext = (): TTypeDefaultContext => typeDefaultContext(structure, idsOfRef);
 
-    const catalogEvent = (catalog: string, id: string, version: TVersion | null, op: TChangeEvent['op'], own = true) =>
-        ctx.emit({ kind: 'catalog', id: `${catalog}/${id}`, version, op }, own);
+    const catalogEvent = (catalog: string, id: string, version: TVersion | null, op: TChangeEvent['op']) =>
+        ctx.emit({ kind: 'catalog', id: `${catalog}/${id}`, version, op });
 
     const putEntry = (entry: TCatalogEntryDto) => {
         const entries = catalogs.get(entry.catalog) ?? new Map<string, TCatalogEntryDto>();
@@ -136,7 +137,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                 write: (values: TValueRecord) => {
                     const next = { ...entry, values, version: ctx.nextVersion() };
                     putEntry(next);
-                    catalogEvent(entry.catalog, entry.id, next.version, 'updated', false);
+                    catalogEvent(entry.catalog, entry.id, next.version, 'updated');
                 },
             }))
         );
@@ -145,7 +146,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
 
     const bump = (change: Partial<Pick<TStructureDto, 'literals' | 'types'>>) => {
         structure = { ...structure, ...change, version: ctx.nextVersion() };
-        ctx.emit({ kind: 'structure', id: 'structure', version: structure.version, op: 'updated' }, false);
+        ctx.emit({ kind: 'structure', id: 'structure', version: structure.version, op: 'updated' });
     };
 
     const putType = (type: TStructTypeDto) =>
@@ -316,7 +317,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
         routes: {
             getStructure: () => ctx.reply(() => structure),
             createType: ({ kind, name, fields, catalog, owner }) =>
-                ctx.reply(() => {
+                ctx.write('createType', () => {
                     const file = owner ? ownerFile(owner) : `types/${name}.ts`;
                     assertNewName(name, file, kind);
                     assertKnownNames(fields, file);
@@ -350,7 +351,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                     return type;
                 }),
             updateType: (name, { version, fields, renames = {}, resetIncompatible = false }) =>
-                ctx.reply(() => {
+                ctx.write('updateType', () => {
                     const type = typeOf(name);
                     ctx.checkVersion(type, version);
                     const next = [...type.fields.filter((f) => f.locked), ...fields.filter((f) => !f.locked)];
@@ -384,7 +385,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                     };
                 }),
             deleteType: (name, { version }) =>
-                ctx.reply(() => {
+                ctx.write('deleteType', () => {
                     const type = typeOf(name);
                     ctx.checkVersion(type, version);
                     if (type.origin !== 'story') forbidden(`${name} is not a story type`);
@@ -399,7 +400,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                 }),
 
             createLiteral: ({ name, values, file, owner }) =>
-                ctx.reply(() => {
+                ctx.write('createLiteral', () => {
                     const target = owner ? ownerFile(owner) : (file ?? LITERALS_FILE);
                     assertNewName(name, target, 'type');
                     assertValues(values, target);
@@ -416,7 +417,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                     return literal;
                 }),
             updateLiteral: (name, { version, values, renames = {} }) =>
-                ctx.reply(() => {
+                ctx.write('updateLiteral', () => {
                     const literal = literalOf(name);
                     ctx.checkVersion(literal, version);
                     assertValues(values, literal.file);
@@ -429,7 +430,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                     return next;
                 }),
             addLiteralValue: (name, { value }) =>
-                ctx.reply(() => {
+                ctx.write('addLiteralValue', () => {
                     const literal = literalOf(name);
                     if (literal.values.includes(value)) {
                         fail(409, { error: 'exists', message: `"${value}" is already in ${name}` });
@@ -439,7 +440,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                     return next;
                 }),
             deleteLiteral: (name, { version }) =>
-                ctx.reply(() => {
+                ctx.write('deleteLiteral', () => {
                     const literal = literalOf(name);
                     ctx.checkVersion(literal, version);
                     const references = usagesOf(name);
@@ -450,7 +451,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
 
             listCatalogEntries: (name) => ctx.reply(() => ({ catalog: name, entries: [...entriesOf(name).values()] })),
             createCatalogEntry: (name, { id, values }) =>
-                ctx.reply(() => {
+                ctx.write('createCatalogEntry', () => {
                     const type = catalogType(name);
                     if (!ENTRY_ID_RE.test(id)) badRequest(`Field "id": "${id}" is not an identifier`);
                     if (entriesOf(name).has(id))
@@ -472,7 +473,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
             getCatalogEntry: (name, id) =>
                 ctx.reply(() => entriesOf(name).get(id) ?? notFound(`${name} entry "${id}"`)),
             updateCatalogEntry: (name, id, { version, values }) =>
-                ctx.reply(() => {
+                ctx.write('updateCatalogEntry', () => {
                     const entry = entriesOf(name).get(id) ?? notFound(`${name} entry "${id}"`);
                     ctx.checkVersion(entry, version);
                     const next = { ...entry, values: assertEntryValues(name, values), version: ctx.nextVersion() };
@@ -481,7 +482,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
                     return next;
                 }),
             deleteCatalogEntry: (name, id, { version }) =>
-                ctx.reply(() => {
+                ctx.write('deleteCatalogEntry', () => {
                     const entries = entriesOf(name);
                     const entry = entries.get(id) ?? notFound(`${name} entry "${id}"`);
                     ctx.checkVersion(entry, version);
