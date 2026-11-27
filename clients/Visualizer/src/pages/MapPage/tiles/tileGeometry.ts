@@ -1,6 +1,6 @@
-import type { TRect, TSize } from '../../../../canvas';
-import type { TMapDocument, TTile } from '../types';
-import { HEX_RADIUS, MAP_TILE_AVG_HEIGHT, MAP_TILE_WIDTH, MINIMAP_RATIO } from './constants';
+import type { TRect, TSize } from '../../../canvas';
+import type { TMapDocument, TTile } from './types';
+import { HEX_RADIUS, MAP_TILE_AVG_HEIGHT, MAP_TILE_WIDTH, MINIMAP_RATIO } from './tileConstants';
 
 export const computeTilePos = (i: number, j: number) => {
     const isOdd = Math.abs(i % 2);

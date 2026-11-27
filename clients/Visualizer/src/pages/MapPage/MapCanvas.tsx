@@ -6,7 +6,9 @@ import { Scene } from '../../canvas';
 import { modals } from '../../shell';
 import { LocationsLayer } from './LocationsLayer';
 import type { MapPageStore } from './MapPageStore';
-import { MinimapInteraction } from './MinimapInteraction';
+import { TilesLayer } from './tiles/TilesLayer';
+
+const MAP_BACKGROUND = '#000';
 
 type TProps = {
     store: MapPageStore;
@@ -15,32 +17,34 @@ type TProps = {
 
 export const MapCanvas = observer(({ store, onOpenLocation }: TProps) => {
     const stageRef = useRef<HTMLDivElement>(null);
-    const tilesRef = useRef<HTMLCanvasElement>(null);
-    const sceneRef = useRef<HTMLCanvasElement>(null);
+    const canvasRef = useRef<HTMLCanvasElement>(null);
     const openRef = useRef(onOpenLocation);
     openRef.current = onOpenLocation;
 
     useEffect(() => {
         const stage = stageRef.current;
-        const tilesCanvas = tilesRef.current;
-        const sceneCanvas = sceneRef.current;
-        if (!stage || !tilesCanvas || !sceneCanvas) return;
+        const canvas = canvasRef.current;
+        if (!stage || !canvas) return;
 
-        const scene = new Scene(sceneCanvas, {
+        const scene = new Scene(canvas, {
             camera: store.camera,
             editable: store.mode === 'locations',
+            background: MAP_BACKGROUND,
+            autoResize: false,
         });
-        const detachTiles = store.tiles.attach(tilesCanvas);
+        const tiles = new TilesLayer(scene, store.tiles);
         const layer = new LocationsLayer(scene, store, (id) =>
             openRef.current(id)
         );
-        const minimap = new MinimapInteraction(scene, store.tiles);
 
-        const measure = () =>
-            store.viewport.setSize({
+        const measure = () => {
+            const size = {
                 width: stage.clientWidth,
                 height: stage.clientHeight,
-            });
+            };
+            scene.resize(size);
+            store.viewport.setSize(size);
+        };
         measure();
         const observer =
             typeof ResizeObserver !== 'undefined'
@@ -56,17 +60,15 @@ export const MapCanvas = observer(({ store, onOpenLocation }: TProps) => {
         return () => {
             offModal();
             observer?.disconnect();
-            minimap.destroy();
             layer.destroy();
+            tiles.destroy();
             scene.destroy();
-            detachTiles();
         };
     }, [store]);
 
     return (
         <SStage ref={stageRef}>
-            <SCanvas ref={tilesRef} data-testid="map-tiles-canvas" />
-            <SCanvas ref={sceneRef} data-testid="map-locations-canvas" />
+            <SCanvas ref={canvasRef} data-testid="map-canvas" />
         </SStage>
     );
 });

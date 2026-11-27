@@ -1,8 +1,8 @@
 import { makeAutoObservable, observable } from 'mobx';
 import { Camera, isCameraState, type TCameraState, type TPoint, type TSize } from '../../canvas';
 import { loadCamera, persistCamera } from '../../core/persistedCamera';
-import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from './tiles/MapEngine/constants';
-import { mapWorldBounds } from './tiles/MapEngine/utils';
+import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from './tiles/tileConstants';
+import { mapWorldBounds } from './tiles/tileGeometry';
 import type { TMapDocument } from './tiles/types';
 import { CAMERA_SAVE_MS } from './mapTypes';
 

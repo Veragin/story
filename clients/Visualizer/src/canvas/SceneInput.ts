@@ -22,14 +22,18 @@ export type TScenePointerEvent = TPointerInfo & {
 // highest `priority` first; `true` from `onPointerDown` captures the gesture and suppresses panning
 export interface ISceneInteraction {
     priority?: number;
+    // mouse buttons whose press reaches `onPointerDown`; primary only when omitted
+    buttons?: readonly number[];
     onPointerDown?(e: TScenePointerEvent): boolean;
     onPointerMove?(e: TScenePointerEvent): void;
     onPointerUp?(e: TScenePointerEvent): void;
     onHover?(e: TScenePointerEvent): void;
+    onPointerLeave?(): void;
     onClick?(e: TScenePointerEvent): boolean;
     onDoubleClick?(e: TScenePointerEvent): boolean;
     onContextMenu?(e: TScenePointerEvent): boolean;
     onKeyDown?(e: KeyboardEvent): boolean;
+    onWheel?(e: WheelEvent): boolean;
     getCursor?(e: TScenePointerEvent): string | undefined;
     drawOverlay?(ctx: CanvasRenderingContext2D, scene: Scene): void;
 }
@@ -63,6 +67,7 @@ const PAN_KEYS: Record<string, TPoint> = {
 };
 
 const MAX_WHEEL_DELTA = 300;
+const PRIMARY_BUTTON: readonly number[] = [0];
 
 type TPress = {
     button: number;
@@ -135,6 +140,10 @@ export class SceneInput {
 
     get hovered(): Shape | null {
         return this._hovered;
+    }
+
+    get capture(): ISceneInteraction | null {
+        return this.press?.captured ?? null;
     }
 
     addInteraction(interaction: ISceneInteraction): () => void {
@@ -223,9 +232,11 @@ export class SceneInput {
 
     private handlePointerDown = (e: PointerEvent): void => {
         if (this.press) return;
-        if (e.button === 2) return; // right button → contextmenu handler
         const pe = this.toPointerEvent(e);
-        const captured = (e.button === 0 && this._interactions.find((i) => i.onPointerDown?.(pe))) || null;
+        const captured =
+            this._interactions.find((i) => (i.buttons ?? PRIMARY_BUTTON).includes(e.button) && i.onPointerDown?.(pe)) ??
+            null;
+        if (!captured && e.button === 2) return; // right button → contextmenu handler
         const panning = !captured && this.dragPan && (e.button === 0 || e.button === 1);
         if (!captured && !panning) return;
         // preventDefault also stops focus moving, so blur inputs by hand or keyboard panning stays off
@@ -306,6 +317,7 @@ export class SceneInput {
 
     private handlePointerLeave = (): void => {
         if (this.press) return;
+        for (const i of this._interactions) i.onPointerLeave?.();
         if (this._hovered) {
             const previous = this._hovered;
             previous.hovered = false;
@@ -333,6 +345,10 @@ export class SceneInput {
     };
 
     private handleWheel = (e: WheelEvent): void => {
+        if (this._interactions.some((i) => i.onWheel?.(e))) {
+            e.preventDefault();
+            return;
+        }
         if (!this.wheelZoom) return;
         e.preventDefault();
         const factor = wheelZoomFactor(e, this.wheelSensitivity);

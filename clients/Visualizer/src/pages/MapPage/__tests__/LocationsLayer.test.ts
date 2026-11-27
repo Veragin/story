@@ -43,15 +43,15 @@ describe('LocationsLayer', () => {
         expect(layer.getShape('kingdom')?.label).toBe('kingdom');
     });
 
-    it('follows the mode: view = read-only, locations = editable, tiles = hidden and click-through', async () => {
+    it('follows the mode: view = read-only, locations = editable, tiles = hidden and not hit', async () => {
         const { store, scene } = await setup();
         expect(scene.editable).toBe(false);
         store.setMode('locations');
         expect(scene.editable).toBe(true);
-        expect(scene.canvas.style.pointerEvents).toBe('auto');
+        expect(scene.hitTest({ x: 180, y: 250 })?.id).toBe('location:village');
         store.setMode('tiles');
         expect(scene.layer('locations').visible).toBe(false);
-        expect(scene.canvas.style.pointerEvents).toBe('none');
+        expect(scene.hitTest({ x: 180, y: 250 })).toBeNull();
         store.setMode('view');
         expect(scene.layer('locations').visible).toBe(true);
     });

@@ -2,7 +2,7 @@ import { observer } from 'mobx-react-lite';
 import { styled, Tooltip } from '@mui/material';
 import { SliderInput } from '../../../../components/inputs/SliderInput';
 import type { MapStore } from '../MapStore';
-import { MAX_BRUSH_SIZE } from '../MapEngine/constants';
+import { MAX_BRUSH_SIZE } from '../tileConstants';
 
 export const BrushSizeSlider = observer(
     ({ mapStore }: { mapStore: MapStore }) => (

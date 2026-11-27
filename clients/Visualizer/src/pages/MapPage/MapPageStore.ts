@@ -130,7 +130,6 @@ export class MapPageStore implements IMapHost, ILocationsHost {
 
     private stop() {
         this.stopped = true;
-        this.tiles.detach();
         void this.saver.flush();
     }
 

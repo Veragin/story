@@ -1,11 +1,9 @@
 import { makeAutoObservable } from 'mobx';
 import type { Camera, TPoint, TSize } from '../../../canvas';
 import { getUiState, setUiState } from '../../../core/uiState';
-import { Draw } from './MapEngine/Draw';
-import { MouseListener } from './MapEngine/MouseListener';
-import { MAX_BRUSH_SIZE } from './MapEngine/constants';
-import { findNeighbor, isInsideMap, mapWorldBounds, minimapSize } from './MapEngine/utils';
 import { createColorId } from './palette';
+import { MAX_BRUSH_SIZE } from './tileConstants';
+import { findNeighbor, isInsideMap, mapWorldBounds, minimapSize } from './tileGeometry';
 import type { TMapDocument, TMapTile, TTile, TTileTool } from './types';
 
 export interface IMapHost {
@@ -27,9 +25,6 @@ export class MapStore {
     interactive = false;
     revision = 0;
 
-    draw: Draw | null = null;
-    private listener: MouseListener | null = null;
-
     constructor(readonly host: IMapHost) {
         const saved = getUiState<Partial<TTileUiState>>(UI_STATE_KEY, {});
         this.tool = saved.tool === 'select' ? 'select' : 'paint';
@@ -37,11 +32,7 @@ export class MapStore {
         this.brushSize = clampBrush(saved.brushSize ?? 2);
         this.showMinimap = saved.showMinimap ?? true;
 
-        makeAutoObservable<MapStore, 'listener'>(
-            this,
-            { host: false, draw: false, listener: false },
-            { autoBind: true }
-        );
+        makeAutoObservable(this, { host: false }, { autoBind: true });
     }
 
     get data(): TMapDocument | null {
@@ -52,28 +43,9 @@ export class MapStore {
         return this.host.camera;
     }
 
-    attach = (canvas: HTMLCanvasElement): (() => void) => {
-        this.detach();
-        this.draw = new Draw(this, canvas, this.host.camera);
-        this.listener = new MouseListener(this, canvas, this.host.camera);
-        return this.detach;
-    };
-
-    detach = () => {
-        this.listener?.destroy();
-        this.listener = null;
-        this.draw?.destroy();
-        this.draw = null;
-    };
-
-    render = () => {
-        this.draw?.render();
-    };
-
     setTool = (tool: TTileTool) => {
         this.tool = tool;
         this.persist();
-        this.render();
     };
 
     setSelectedColorId = (colorId: string) => {
@@ -84,30 +56,25 @@ export class MapStore {
     setBrushSize = (size: number) => {
         this.brushSize = clampBrush(size);
         this.persist();
-        this.render();
     };
 
     toggleShowMinimap = () => {
         this.showMinimap = !this.showMinimap;
         this.persist();
-        this.render();
     };
 
     setSelectedTile = (tile: TTile | null) => {
         this.selectedTile = tile;
-        this.render();
     };
 
     setHoverTile = (tile: TTile | null) => {
         if (tile?.i === this.hoverTile?.i && tile?.j === this.hoverTile?.j) return;
         this.hoverTile = tile;
-        this.render();
     };
 
     setInteractive = (interactive: boolean) => {
         this.interactive = interactive;
         if (!interactive) this.hoverTile = null;
-        this.render();
     };
 
     isOnMinimap = (screen: TPoint, size: TSize): boolean => {
@@ -191,12 +158,10 @@ export class MapStore {
         if (map && this.selectedTile && !isInsideMap(map, this.selectedTile)) this.selectedTile = null;
         if (map && this.hoverTile && !isInsideMap(map, this.hoverTile)) this.hoverTile = null;
         this.revision++;
-        this.render();
     };
 
     private edited() {
         this.revision++;
-        this.render();
         this.host.onMapEdited();
     }
 

@@ -57,7 +57,6 @@ export class LocationsLayer {
         const mode = store.mode;
         scene.editable = mode === 'locations';
         scene.layer(LAYER).visible = mode !== 'tiles';
-        scene.canvas.style.pointerEvents = mode === 'tiles' ? 'none' : 'auto';
 
         const defs = store.map?.locations ?? {};
         for (const [id, shape] of this.shapes) {

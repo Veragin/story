@@ -106,6 +106,41 @@ describe('SceneInput', () => {
         expect(onClick).toHaveBeenCalledTimes(1);
     });
 
+    it('other buttons reach onPointerDown only for interactions that list them; capture exposes the owner', () => {
+        const primary: ISceneInteraction = { onPointerDown: vi.fn(() => true) };
+        const owner: ISceneInteraction = { priority: -1, buttons: [0, 2], onPointerDown: vi.fn(() => true) };
+        scene.addInteraction(primary);
+        scene.addInteraction(owner);
+        const down = fire(canvas, 'pointerdown', 10, 10, { button: 2 });
+        expect(down.defaultPrevented).toBe(true);
+        expect(primary.onPointerDown).not.toHaveBeenCalled();
+        expect(owner.onPointerDown).toHaveBeenCalledTimes(1);
+        expect(scene.input.capture).toBe(owner);
+        fire(canvas, 'pointerup', 10, 10, { button: 2 });
+        expect(scene.input.capture).toBeNull();
+        fire(canvas, 'pointerdown', 10, 10, { button: 1 });
+        fire(canvas, 'pointermove', 10, 40, { button: 1 });
+        fire(canvas, 'pointerup', 10, 40, { button: 1 });
+        expect(owner.onPointerDown).toHaveBeenCalledTimes(1);
+        expect(scene.camera.y).toBeCloseTo(-30);
+    });
+
+    it('onWheel can consume the wheel before the zoom; onPointerLeave runs when no press is held', () => {
+        const onPointerLeave = vi.fn();
+        scene.addInteraction({ onWheel: (e) => e.shiftKey, onPointerLeave });
+        const consumed = wheel({ deltaY: -100, shiftKey: true });
+        expect(consumed.defaultPrevented).toBe(true);
+        expect(scene.camera.zoom).toBe(1);
+        wheel({ deltaY: -100 });
+        expect(scene.camera.zoom).toBeGreaterThan(1);
+        fire(canvas, 'pointerleave', 0, 0);
+        expect(onPointerLeave).toHaveBeenCalledTimes(1);
+        fire(canvas, 'pointerdown', 10, 10);
+        fire(canvas, 'pointerleave', 0, 0);
+        expect(onPointerLeave).toHaveBeenCalledTimes(1);
+        fire(canvas, 'pointerup', 10, 10);
+    });
+
     it('keyboard pan moves panSpeed world px per second at zoom 1, and respects keyboardPan and modifiers', () => {
         key('keydown', 'KeyD', 'd');
         flushFrames(1);
