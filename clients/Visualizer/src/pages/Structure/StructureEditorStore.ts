@@ -6,14 +6,14 @@ import {
     structureRows,
     type TNewLiteral,
     type TStructureRow,
-} from '../../structure/structureRows';
+} from '../../domain/structure/structureRows';
 import type { TStructureSection } from '../../shell';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
 import type { TWriteResult } from '../../stores/writeResult';
-import { deepEqual } from '../../deepEqual';
-import { privateOwnerOf } from '../../structure/structureContext';
+import { deepEqual } from '../../utils/deepEqual';
+import { privateOwnerOf } from '../../domain/structure/structureContext';
 import { touchedSummary } from './structureText';
 
 export type TTypeDraft = { rows: TStructureRow[]; newLiterals: TNewLiteral[] };

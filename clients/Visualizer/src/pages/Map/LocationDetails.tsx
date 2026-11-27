@@ -2,12 +2,12 @@ import { styled } from '@mui/material';
 import { isCode, type TLocationDto, type TValue } from '@story/protocol';
 import { spacingCss } from '@story/ui';
 import { SectionTitle } from '../../components/layout/SectionTitle';
-import { codeToText } from '../../values/codeLiterals';
+import { codeToText } from '../../domain/values/codeLiterals';
 import {
     isArrayOf,
     isTextRecord,
     valueToSource,
-} from '../../values/valueSource';
+} from '../../domain/values/valueSource';
 
 type TRow = { label: string; text: string };
 

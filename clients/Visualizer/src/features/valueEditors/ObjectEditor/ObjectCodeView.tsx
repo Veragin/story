@@ -1,11 +1,11 @@
 import type { TFieldDesc } from '@story/protocol';
 import { CodeTextArea } from '../../../components/code/CodeTextArea';
 import { FieldDiagnostics } from '../../resourceEditor/FieldDiagnostics';
-import { useTypeContext } from '../../../structure/structureContext';
+import { useTypeContext } from '../../../domain/structure/structureContext';
 import {
     issueText,
     validateObjectSource,
-} from '../../../values/objectValidation';
+} from '../../../domain/values/objectValidation';
 
 type TProps = {
     code: string;

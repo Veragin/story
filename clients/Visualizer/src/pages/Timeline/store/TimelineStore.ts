@@ -10,7 +10,7 @@ import type {
     TUpdateTriggerBody,
 } from '@story/protocol';
 import { ApiError, displayText, errorMessage, type ApiEvents, type TVisualizerApi } from '../../../api';
-import { getUiState, setUiState } from '../../../ui-state';
+import { getUiState, setUiState } from '../../../core/uiState';
 import {
     clampPxPerSecond,
     DEFAULT_PX_PER_SECOND,

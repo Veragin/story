@@ -24,12 +24,12 @@ import {
     typeContextOf,
     useStructureContext,
     withoutRefOption,
-} from '../../../structure/structureContext';
+} from '../../../domain/structure/structureContext';
 import {
     isArrayOf,
     isTextRecord,
     toMaybeCode,
-} from '../../../values/valueSource';
+} from '../../../domain/values/valueSource';
 import { migrateInit, type TChapterInfoValue } from './chapterInfo';
 import { ChapterLocationField } from './ChapterLocationField';
 

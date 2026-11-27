@@ -17,14 +17,14 @@ import {
 } from '@story/protocol';
 import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../api';
 import { failureMessage, failureOf, type TWriteResult } from './writeResult';
-import type { TOption } from '../structure/option';
+import type { TOption } from '../domain/structure/option';
 import {
     literalsVisibleIn,
     refTypeNamesOf,
     structNamesVisibleIn,
     type IStructureContext,
     type TVisibilityScope,
-} from '../structure/structureContext';
+} from '../domain/structure/structureContext';
 import type { EntityStore } from './EntityStore';
 import { RefCountedSubscription } from './RefCountedSubscription';
 

@@ -12,7 +12,7 @@ import type { TAiEventsConnection } from '../api/aiEvents';
 import type { AuthStore } from '../api/auth';
 import type { EntityStore } from '../stores/EntityStore';
 import { RefCountedSubscription } from '../stores/RefCountedSubscription';
-import { getUiState, setUiState } from '../ui-state';
+import { getUiState, setUiState } from '../core/uiState';
 import { formatMention, type TMentionClass } from './aiMentions';
 import { AiSuggestStore } from './AiSuggestStore';
 import { findActiveToken, replaceToken } from './aiToken';
@@ -150,7 +150,9 @@ export class AiStore {
         const mention = `${formatMention(mentionClass, id)} `;
         const token = findActiveToken(this.draft);
         if (token?.trigger === '@') this.draft = replaceToken(this.draft, token, mention);
-        else this.draft = this.draft === '' || /\s$/.test(this.draft) ? this.draft + mention : `${this.draft} ${mention}`;
+        else
+            this.draft =
+                this.draft === '' || /\s$/.test(this.draft) ? this.draft + mention : `${this.draft} ${mention}`;
         this.requestFocus();
     };
 

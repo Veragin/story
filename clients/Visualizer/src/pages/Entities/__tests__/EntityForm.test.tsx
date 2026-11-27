@@ -8,7 +8,7 @@ import {
     createMockSeed,
     type TMockApi,
 } from '../../../api';
-import { StructureContext } from '../../../structure/structureContext';
+import { StructureContext } from '../../../domain/structure/structureContext';
 import {
     $,
     $$,

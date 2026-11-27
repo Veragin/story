@@ -1,4 +1,4 @@
-import { idFromTitle } from '../../../../idFromTitle';
+import { idFromTitle } from '../../../../utils/idFromTitle';
 import { idError } from '../../dialogUtils';
 import type { TPassageCreator } from './types';
 

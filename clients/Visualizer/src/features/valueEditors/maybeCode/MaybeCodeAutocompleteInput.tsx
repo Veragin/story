@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { parseStringLiteral } from '../../../values/codeLiterals';
+import { parseStringLiteral } from '../../../domain/values/codeLiterals';
 import { AutocompleteInput } from '../../../components/inputs/AutocompleteInput';
 import { CodeFallback } from './CodeFallback';
 import type { TMaybeCodeOf } from './maybeCodeProps';

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FormHelperText, styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import { RowActions } from '../buttons/RowActions';
-import { useRowList } from '../../hooks/useRowList';
+import { useRowList } from '../list/useRowList';
 import type { TInputProps } from './inputTypes';
 import { TextInput } from './TextInput';
 import { InlineRow } from '../layout/InlineRow';

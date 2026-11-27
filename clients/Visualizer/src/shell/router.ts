@@ -1,6 +1,6 @@
 import { action, makeObservable, observable } from 'mobx';
 import { isEngineSection, type TEngineSection } from '@story/protocol';
-import { getUiState, setUiState } from '../ui-state';
+import { getUiState, setUiState } from '../core/uiState';
 
 export const ENTITY_KINDS = ['characters', 'locations', 'npcs', 'items'] as const;
 export type TEntityKind = (typeof ENTITY_KINDS)[number];

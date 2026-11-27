@@ -1,7 +1,7 @@
 import { action, computed, makeObservable, observable, reaction, runInAction, toJS } from 'mobx';
 import type { TDiagnosticDto, TPassageDto, TPassageType, TUpdatePassageBody } from '@story/protocol';
 import { ApiError, errorMessage, type TVisualizerApi } from '../../../api';
-import { getUiState, removeUiState, setUiState } from '../../../ui-state';
+import { getUiState, removeUiState, setUiState } from '../../../core/uiState';
 import { mapDiagnostics, passageFieldPaths, type TDiagnosticIndex } from './diagnostics';
 
 const EDITABLE_FIELDS: Record<TPassageType, readonly string[]> = {

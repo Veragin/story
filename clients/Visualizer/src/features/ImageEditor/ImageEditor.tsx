@@ -32,7 +32,7 @@ import { aiStore, mentionStores } from '../../context';
 import { mentionNameOf, type TMentionStores } from '../../ai/aiMentions';
 import type { TInputProps } from '../../components/inputs/inputTypes';
 import { CodeFallback } from '../valueEditors/maybeCode/CodeFallback';
-import { codeToText } from '../../values/codeLiterals';
+import { codeToText } from '../../domain/values/codeLiterals';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { DeleteButton } from '../../components/buttons/DeleteButton';
 import { VIEW_TOGGLE_WIDTH } from '../../components/buttons/ViewToggle';

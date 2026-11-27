@@ -1,7 +1,7 @@
 import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { optionsOf } from '../../../structure/option';
+import { optionsOf } from '../../../domain/structure/option';
 import { AutocompleteInput } from '../AutocompleteInput';
 import {
     $,

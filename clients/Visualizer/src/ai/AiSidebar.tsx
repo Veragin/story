@@ -6,7 +6,7 @@ import { ErrorAlert } from '../components/feedback/ErrorAlert';
 import { SplitterHandle } from '../components/layout/SplitterHandle';
 import { useDragResize } from '../components/layout/useDragResize';
 import { aiStore } from '../context';
-import { getUiState, setUiState } from '../ui-state';
+import { getUiState, setUiState } from '../core/uiState';
 import { AiActivity } from './AiActivity';
 import { AiInput } from './AiInput';
 import { AiMessageList } from './AiMessageList';

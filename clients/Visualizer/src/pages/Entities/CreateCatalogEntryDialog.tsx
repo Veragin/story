@@ -14,7 +14,7 @@ import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEditor';
 import { FormTextInput } from '../../components/form/FormTextInput';
-import { typeContextOf } from '../../structure/structureContext';
+import { typeContextOf } from '../../domain/structure/structureContext';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
 import { failureOf } from '../../stores/writeResult';

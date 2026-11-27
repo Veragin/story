@@ -18,13 +18,13 @@ import { FormMaybeCodeTextInput } from '../features/valueEditors/maybeCode/FormM
 import { FormStructureEditor } from '../features/StructureEditor/FormStructureEditor';
 import { FormAutocompleteInput } from '../components/form/FormAutocompleteInput';
 import { FormFields } from '../components/form/FormFields';
-import { optionsOf } from '../structure/option';
-import { StructureContext } from '../structure/structureContext';
+import { optionsOf } from '../domain/structure/option';
+import { StructureContext } from '../domain/structure/structureContext';
 import {
     structureRows,
     type TNewLiteral,
     type TStructureRow,
-} from '../structure/structureRows';
+} from '../domain/structure/structureRows';
 import { OPTIONS, sampleStructure, STRUCTURE } from './sampleStructure';
 
 // untranslated: developer-only tool

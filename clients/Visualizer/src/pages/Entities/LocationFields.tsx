@@ -6,10 +6,10 @@ import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/Fo
 import {
     StructureContext,
     withoutRefOption,
-} from '../../structure/structureContext';
+} from '../../domain/structure/structureContext';
 import { HintText } from '../../components/feedback/HintText';
 import { router } from '../../shell';
-import { LOCAL_CHARACTER_TYPE } from '../../typeRefs';
+import { LOCAL_CHARACTER_TYPE } from '../../domain/structure/typeRefs';
 import { DataTypeField } from './DataTypeField';
 import type { TEntityFieldsProps } from './entityFormProps';
 import { ENTITY_TYPE_NAMES } from './entityFields';

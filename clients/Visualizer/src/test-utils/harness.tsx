@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import {
     StructureContext,
     type IStructureContext,
-} from '../structure/structureContext';
+} from '../domain/structure/structureContext';
 import { sampleStructure } from '../dev/sampleStructure';
 
 export const InStructure = ({

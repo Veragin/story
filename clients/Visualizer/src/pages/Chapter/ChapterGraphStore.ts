@@ -12,8 +12,8 @@ import {
     type TSourceOwner,
 } from '@story/protocol';
 import { ApiError, displayText, errorMessage, extractEdges, type ApiEvents, type TVisualizerApi } from '../../api';
-import type { TOption } from '../../structure/option';
-import { getUiState, setUiState } from '../../ui-state';
+import type { TOption } from '../../domain/structure/option';
+import { getUiState, setUiState } from '../../core/uiState';
 import type { TSaveStatus } from '../../components/feedback/SaveStatus';
 import { BOX, GAP, placeMissing } from './graph/autoLayout';
 import { buildGraph, type TGraph } from './graph/buildGraph';

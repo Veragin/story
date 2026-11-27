@@ -14,7 +14,7 @@ import {
     nestedDiagnostics,
     type TDiagnosticsOf,
 } from '../../../components/inputs/inputTypes';
-import { useTypeContext } from '../../../structure/structureContext';
+import { useTypeContext } from '../../../domain/structure/structureContext';
 import { AddFieldRow } from './AddFieldRow';
 import { FormFields } from '../../../components/form/FormFields';
 

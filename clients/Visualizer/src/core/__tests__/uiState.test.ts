@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getUiState, setUiState, UI_STATE_PREFIX } from '../../ui-state';
+import { getUiState, setUiState, UI_STATE_PREFIX } from '../uiState';
 
-describe('ui-state', () => {
+describe('uiState', () => {
     afterEach(() => {
         vi.restoreAllMocks();
         sessionStorage.clear();

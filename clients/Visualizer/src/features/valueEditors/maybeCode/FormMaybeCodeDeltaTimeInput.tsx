@@ -1,4 +1,4 @@
-import { DEFAULT_DELTA_TIME } from '../../../values/deltaTime';
+import { DEFAULT_DELTA_TIME } from '../../../domain/values/deltaTime';
 import { createFormInput } from '../../../components/form/createFormInput';
 import { MaybeCodeDeltaTimeInput } from './MaybeCodeDeltaTimeInput';
 

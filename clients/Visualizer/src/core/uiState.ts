@@ -1,4 +1,4 @@
-import { STORY_ID } from './api/story';
+import { STORY_ID } from '../api/story';
 
 // Every access is try/catch: storage can be missing, full, blocked or hold garbage
 export const UI_STATE_PREFIX = `visualizer:${STORY_ID}:`;

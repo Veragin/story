@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { styled } from '@mui/material';
-import { getUiState, setUiState } from '../../ui-state';
+import { getUiState, setUiState } from '../../core/uiState';
 import { SplitterHandle } from './SplitterHandle';
 import { useDragResize } from './useDragResize';
 

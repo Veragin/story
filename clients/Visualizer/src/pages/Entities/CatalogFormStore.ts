@@ -4,7 +4,7 @@ import { ApiError, errorMessage, type ApiEvents } from '../../api';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import { writeResult } from '../../stores/writeResult';
-import { deepEqual } from '../../deepEqual';
+import { deepEqual } from '../../utils/deepEqual';
 
 type TCatalogFormStoreOptions = {
     entities: EntityStore;

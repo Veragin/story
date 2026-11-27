@@ -1,4 +1,4 @@
-import { deepEqual } from '../../deepEqual';
+import { deepEqual } from '../../utils/deepEqual';
 import {
     isValueRecord,
     type TCreateEntityBody,

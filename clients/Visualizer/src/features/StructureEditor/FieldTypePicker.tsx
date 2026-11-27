@@ -7,9 +7,9 @@ import {
     structNameError,
     type TTypeRef,
 } from '@story/protocol';
-import type { TOption } from '../../structure/option';
+import type { TOption } from '../../domain/structure/option';
 import { AutocompleteInput } from '../../components/inputs/AutocompleteInput';
-import { useStructureContext } from '../../structure/structureContext';
+import { useStructureContext } from '../../domain/structure/structureContext';
 import { NewLiteralEditor } from './NewLiteralEditor';
 import { StructureEditor } from './StructureEditor';
 import {
@@ -17,7 +17,7 @@ import {
     structNameMessage,
     structureRows,
     type TLiteralDraft,
-} from '../../structure/structureRows';
+} from '../../domain/structure/structureRows';
 
 type TTypeKind = TTypeRef['t'];
 

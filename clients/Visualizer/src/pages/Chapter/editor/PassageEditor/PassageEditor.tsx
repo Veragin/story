@@ -11,7 +11,7 @@ import { SaveControls } from '../../../../features/resourceEditor/SaveControls';
 import { Sidebar } from '../../../../components/layout/Sidebar';
 import { SidebarMeta } from '../../../../components/layout/SidebarMeta';
 import { SidebarToolbar } from '../../../../components/layout/SidebarToolbar';
-import type { TOption } from '../../../../structure/option';
+import type { TOption } from '../../../../domain/structure/option';
 import type { TVisualizerApi } from '../../../../api';
 import type { PassageEditorStore } from '../PassageEditorStore';
 import { PassageAlerts } from './PassageAlerts';

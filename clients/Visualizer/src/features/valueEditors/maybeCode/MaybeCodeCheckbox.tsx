@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { isBoolean, parseAs } from '../../../values/valueSource';
+import { isBoolean, parseAs } from '../../../domain/values/valueSource';
 import { Checkbox } from '../../../components/inputs/Checkbox';
 import { CodeFallback } from './CodeFallback';
 import type { TMaybeCodeOf } from './maybeCodeProps';

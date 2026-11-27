@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { isNumber, parseAs } from '../../../values/valueSource';
+import { isNumber, parseAs } from '../../../domain/values/valueSource';
 import { NumberInput } from '../../../components/inputs/NumberInput';
 import { CodeFallback } from './CodeFallback';
 import type { TMaybeCodeOf } from './maybeCodeProps';

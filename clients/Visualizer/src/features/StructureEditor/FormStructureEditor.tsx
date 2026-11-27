@@ -3,7 +3,7 @@ import { StructureEditor } from './StructureEditor';
 import type {
     TLiteralDraft,
     TStructureRow,
-} from '../../structure/structureRows';
+} from '../../domain/structure/structureRows';
 import { FormField } from '../../components/form/FormField';
 import {
     splitFormProps,

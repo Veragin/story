@@ -11,8 +11,8 @@ import {
     type TFormInputProps,
 } from '../../components/form/formProps';
 import type { TDiagnosticsOf } from '../../components/inputs/inputTypes';
-import { useTypeContext } from '../../structure/structureContext';
-import { toMaybeCode } from '../../values/valueSource';
+import { useTypeContext } from '../../domain/structure/structureContext';
+import { toMaybeCode } from '../../domain/values/valueSource';
 import { useViewToggle } from './ObjectEditor/useViewToggle';
 import { ValueEditor } from './ValueEditor';
 

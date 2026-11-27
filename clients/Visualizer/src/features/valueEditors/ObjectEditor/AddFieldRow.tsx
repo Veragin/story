@@ -3,7 +3,7 @@ import { styled, TextField } from '@mui/material';
 import { AddButton } from '../../../components/buttons/AddButton';
 import { spacingCss } from '@story/ui';
 import type { TTypeRef } from '@story/protocol';
-import { fieldKeyError } from '../../../structure/fieldKey';
+import { fieldKeyError } from '../../../domain/structure/fieldKey';
 import { FieldTypePicker } from '../../StructureEditor/FieldTypePicker';
 
 type TProps = {

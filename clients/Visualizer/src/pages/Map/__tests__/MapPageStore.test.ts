@@ -2,7 +2,7 @@ import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, ApiEvents, createMockApi, createMockSeed, type TMockApi } from '../../../api';
 import { MapPageStore, type TMapPageStoreOptions } from '../MapPageStore';
-import { getUiState } from '../../../ui-state';
+import { getUiState } from '../../../core/uiState';
 
 type TSetup = { api: TMockApi; events: ApiEvents; store: MapPageStore; confirm: ReturnType<typeof vi.fn> };
 

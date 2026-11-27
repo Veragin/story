@@ -8,12 +8,12 @@ import {
     type TMaybeCode,
     type TValueRecord,
 } from '@story/protocol';
-import { valueToSource } from '../../../values/valueSource';
+import { valueToSource } from '../../../domain/values/valueSource';
 import { ViewToggle } from '../../../components/buttons/ViewToggle';
 import {
     parseObjectSource,
     type TObjectParse,
-} from '../../../values/objectValidation';
+} from '../../../domain/values/objectValidation';
 
 export type TObjectViewToggleProps = {
     value: TMaybeCode<TValueRecord>;

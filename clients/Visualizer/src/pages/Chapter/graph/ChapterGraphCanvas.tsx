@@ -14,7 +14,7 @@ import {
 import type { AiStore } from '../../../ai/AiStore';
 import { aiStore } from '../../../context';
 import { router } from '../../../shell';
-import { getUiState, setUiState } from '../../../ui-state';
+import { getUiState, setUiState } from '../../../core/uiState';
 import { uiKeys, type ChapterGraphStore } from '../ChapterGraphStore';
 import { BOX } from './autoLayout';
 import {
@@ -108,7 +108,8 @@ export const ChapterGraphCanvas = ({ store, ai = aiStore }: TProps) => {
             onClick: (e) => {
                 const data = boxData(e.hit);
                 if (data?.kind !== 'passage') return false;
-                if (ai.suggest.awaitingPassage) ai.insertMention('passage', data.node.id);
+                if (ai.suggest.awaitingPassage)
+                    ai.insertMention('passage', data.node.id);
                 else store.openEditor(data.node.id);
                 return false;
             },

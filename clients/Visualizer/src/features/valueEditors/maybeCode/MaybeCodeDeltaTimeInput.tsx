@@ -1,5 +1,8 @@
 import type { ComponentProps } from 'react';
-import { DEFAULT_DELTA_TIME, parseDelta } from '../../../values/deltaTime';
+import {
+    DEFAULT_DELTA_TIME,
+    parseDelta,
+} from '../../../domain/values/deltaTime';
 import { DeltaTimeInput } from '../time/DeltaTimeInput';
 import { CodeFallback } from './CodeFallback';
 import type { TMaybeCodeOf } from './maybeCodeProps';

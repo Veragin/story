@@ -3,7 +3,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TFieldDesc, TStructureDto } from '@story/protocol';
 import { STRUCTURE } from '../../../dev/sampleStructure';
-import { staticStructureContext } from '../../../structure/structureContext';
+import { staticStructureContext } from '../../../domain/structure/structureContext';
 import { StructureEditor } from '../StructureEditor';
 import {
     rowFields,
@@ -11,7 +11,7 @@ import {
     structureRows,
     type TNewLiteral,
     type TStructureRow,
-} from '../../../structure/structureRows';
+} from '../../../domain/structure/structureRows';
 import {
     $,
     $$,

@@ -3,7 +3,7 @@ import type { TChapterDto, TDiagnosticDto, TUpdateChapterBody } from '@story/pro
 import { ApiError, errorMessage, type TVisualizerApi } from '../../../api';
 import { NO_DIAGNOSTICS } from '../../../api/diagnostics';
 import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
-import { getUiState, removeUiState, setUiState } from '../../../ui-state';
+import { getUiState, removeUiState, setUiState } from '../../../core/uiState';
 import { mapDiagnostics, type TDiagnosticIndex } from '../editor/diagnostics';
 import { CHAPTER_INFO_FIELDS, chapterFieldPaths, chapterInfoOf, type TChapterInfoValue } from './chapterInfo';
 

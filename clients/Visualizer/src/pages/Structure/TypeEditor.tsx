@@ -15,7 +15,7 @@ import { CatalogLink } from './CatalogLink';
 import { PrivateMembers } from './PrivateMembers';
 import type { StructureEditorStore } from './StructureEditorStore';
 import { usagesOf } from './structureText';
-import { privateOwnerOf } from '../../structure/structureContext';
+import { privateOwnerOf } from '../../domain/structure/structureContext';
 
 type TProps = {
     editor: StructureEditorStore;

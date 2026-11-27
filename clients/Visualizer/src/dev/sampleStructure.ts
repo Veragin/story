@@ -1,5 +1,5 @@
 import type { TStructureDto } from '@story/protocol';
-import { staticStructureContext, type IStructureContext } from '../structure/structureContext';
+import { staticStructureContext, type IStructureContext } from '../domain/structure/structureContext';
 
 export const STRUCTURE: TStructureDto = {
     version: 'v1',

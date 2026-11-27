@@ -1,6 +1,6 @@
 import { reaction } from 'mobx';
 import { PolygonShape, SelectionController, VertexEditController, type Scene, type Shape } from '../../canvas';
-import { readableTextColor } from '../../color';
+import { readableTextColor } from '../../utils/color';
 import { locationColor, locationStyle, type MapPageStore } from './MapPageStore';
 
 export type TLocationShapeData = { locationId: string };

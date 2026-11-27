@@ -3,16 +3,16 @@ import { Checkbox, styled, TextField, Tooltip } from '@mui/material';
 import LockIcon from '@mui/icons-material/Lock';
 import { spacingCss } from '@story/ui';
 import type { TFieldDesc } from '@story/protocol';
-import { fieldKeyError } from '../../structure/fieldKey';
+import { fieldKeyError } from '../../domain/structure/fieldKey';
 import { RowActions } from '../../components/buttons/RowActions';
 import { DescriptionToggleButton } from './DescriptionToggleButton';
 import { FieldTypePicker } from './FieldTypePicker';
-import { withDescription } from '../../values/withDescription';
+import { withDescription } from '../../domain/values/withDescription';
 import { useBulletList } from '../../components/inputs/useBulletList';
 import type {
     TLiteralDraft,
     TStructureRow,
-} from '../../structure/structureRows';
+} from '../../domain/structure/structureRows';
 
 type TProps = {
     row: TStructureRow;

@@ -17,7 +17,7 @@ import { mapWorldBounds } from './tiles/MapEngine/utils';
 import { MapStore, type IMapHost } from './tiles/MapStore';
 import type { TMapDocument } from './tiles/types';
 import type { TConfirmOptions } from '../../shell/modals';
-import { getUiState, setUiState } from '../../ui-state';
+import { getUiState, setUiState } from '../../core/uiState';
 import type { TSaveStatus } from '../../components/feedback/SaveStatus';
 import { mergeMaps, sameMap, toMapDocument } from './mergeMap';
 import { descendantLocationIds, isOnMap, locationIdPrefix, mapAncestors, parentLocationId } from './locationTree';

@@ -17,9 +17,9 @@ import {
     type TDiagnosticsOf,
     type TInputProps,
 } from '../../components/inputs/inputTypes';
-import { useTypeContext } from '../../structure/structureContext';
-import { useRowList } from '../../hooks/useRowList';
-import { isValueArray, parseAs } from '../../values/valueSource';
+import { useTypeContext } from '../../domain/structure/structureContext';
+import { useRowList } from '../../components/list/useRowList';
+import { isValueArray, parseAs } from '../../domain/values/valueSource';
 import { RowActions } from '../../components/buttons/RowActions';
 import { ValueEditor } from './ValueEditor';
 import { InlineRow } from '../../components/layout/InlineRow';

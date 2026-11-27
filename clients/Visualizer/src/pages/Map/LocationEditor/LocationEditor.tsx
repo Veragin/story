@@ -8,7 +8,7 @@ import { FormDescriptionInput } from '../../../components/form/FormDescriptionIn
 import { FormFields } from '../../../components/form/FormFields';
 import { SidebarHeading } from '../../../components/layout/SidebarHeading';
 import { SidebarMeta } from '../../../components/layout/SidebarMeta';
-import { LOCAL_CHARACTER_TYPE } from '../../../typeRefs';
+import { LOCAL_CHARACTER_TYPE } from '../../../domain/structure/typeRefs';
 import { LocationDetails } from '../LocationDetails';
 import type { MapPageStore } from '../MapPageStore';
 import { toLocalCharacters } from './draft';

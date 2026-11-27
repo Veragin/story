@@ -8,8 +8,8 @@ import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInp
 import { FormRadioInput } from '../../components/form/FormRadioInput';
 import { FormStringListInput } from '../../components/form/FormStringListInput';
 import { FormTextInput } from '../../components/form/FormTextInput';
-import { optionsOf } from '../../structure/option';
-import { structNameMessage } from '../../structure/structureRows';
+import { optionsOf } from '../../domain/structure/option';
+import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureStore } from '../../stores/StructureStore';
 import { failureMessage } from '../../stores/writeResult';
 

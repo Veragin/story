@@ -1,5 +1,5 @@
 import { FormControlLabel, Radio, RadioGroup } from '@mui/material';
-import type { TOption } from '../../structure/option';
+import type { TOption } from '../../domain/structure/option';
 import { INPUT_SIZE } from './inputDefaults';
 import type { TInputProps } from './inputTypes';
 

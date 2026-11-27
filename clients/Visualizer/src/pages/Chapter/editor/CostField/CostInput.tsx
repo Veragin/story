@@ -13,8 +13,8 @@ import type {
 } from '../../../../components/inputs/inputTypes';
 import { InlineRow } from '../../../../components/layout/InlineRow';
 import { SelectInput } from '../../../../components/inputs/SelectInput';
-import type { TOption } from '../../../../structure/option';
-import { DEFAULT_DELTA_TIME } from '../../../../values/deltaTime';
+import type { TOption } from '../../../../domain/structure/option';
+import { DEFAULT_DELTA_TIME } from '../../../../domain/values/deltaTime';
 import { parseCost } from '../costCode';
 import { CostObjectFields } from './CostObjectFields';
 

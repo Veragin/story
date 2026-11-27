@@ -10,7 +10,7 @@ import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInp
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
-import { optionsOf } from '../../structure/option';
+import { optionsOf } from '../../domain/structure/option';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
 import {

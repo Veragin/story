@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { isCostItem, parseCost } from '../editor/costCode';
-import { parseDelta } from '../../../values/deltaTime';
+import { parseDelta } from '../../../domain/values/deltaTime';
 
 describe('parseDelta', () => {
     it('reads the DeltaTime factories', () => {

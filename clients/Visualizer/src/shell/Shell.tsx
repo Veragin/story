@@ -13,7 +13,7 @@ import { ChapterPage } from '../pages/Chapter/ChapterPage';
 import { EntitiesPage } from '../pages/Entities';
 import { StructurePage } from '../pages/Structure/StructurePage';
 import { StorySettingsPage } from '../pages/Settings/StorySettingsPage';
-import { StructureContext } from '../structure/structureContext';
+import { StructureContext } from '../domain/structure/structureContext';
 import { aiStore, structureStore } from '../context';
 import { AiSidebar } from '../ai/AiSidebar';
 

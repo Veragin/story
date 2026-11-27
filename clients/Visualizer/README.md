@@ -43,8 +43,10 @@ clients/
     src/pages/        Map, Timeline, Chapter, Entities, Structure
     src/stores/       shared stores: StructureStore (literals, classes, types), EntityStore (entity and catalog lists), DraftResource
     src/pages/Map/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
-    src/components/   shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (code-aware wrappers, SourceEditorDialog), editors/, buttons/, dialog/, feedback/, layout/
-    src/values/, src/structure/, src/hooks/  non-UI value logic, StructureContext, useRowList
+    src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/
+    src/components/   basic shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (CodeEditor), list/, buttons/, dialog/, feedback/, layout/
+    src/domain/       non-UI story logic: values/ (value logic), structure/ (StructureContext, typeRefs)
+    src/core/, src/utils/, src/app/  uiState; generic helpers; the entry (main.tsx), AppProviders and theme
   LandingPage/ @story/visualizer-landing-page  the story list, React + MobX, Vite on :8153
     src/api.ts        typed client over GLOBAL_ROUTES (+ a story's /info)
     src/StoriesStore.ts  the list, the unlocked flags, requireUnlocked → the password prompt
@@ -124,7 +126,7 @@ The page never reloads because the story changed. `data/` is not in Vite's modul
 1. For each loaded story, the server watches its `data/` and `types/` with chokidar, batches changes over about 150 ms, maps them to resources and sends them on that story's `GET /api/stories/:storyId/events` (SSE). Its own writes send exactly one event per operation.
 2. `clients/Visualizer/src/api/events.ts` (`apiEvents.subscribe({ kind, id?, chapterId? }, cb)`) delivers them to the page stores. Events for the client's own saves (same `version`) are filtered out. After a reconnect, `onResync` tells stores to refetch what is on screen.
 3. Stores refetch only the changed resource and update it in place. A form with unsaved input for a resource that changed shows "Changed on disk: Reload / Keep mine". The map merges unsaved edits three-way instead.
-4. View state (tab, camera, selection, drafts) is kept in `sessionStorage` (`clients/Visualizer/src/ui-state.ts`), keyed by story, so a real reload (server restart in `yarn dev`, client code change) loses little.
+4. View state (tab, camera, selection, drafts) is kept in `sessionStorage` (`clients/Visualizer/src/core/uiState.ts`), keyed by story, so a real reload (server restart in `yarn dev`, client code change) loses little.
 5. The event stream needs the story's grant too. When the browser gives up on it (an `EventSource` cannot see the `401`), the client probes with `GET /info`, which asks for the password on a 401, and re-creates the stream right after the login.
 
 ## Known limitations

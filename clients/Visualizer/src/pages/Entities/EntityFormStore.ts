@@ -5,8 +5,8 @@ import type { TDiagnosticsOf } from '../../components/inputs/inputTypes';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import { writeResult } from '../../stores/writeResult';
-import { getUiState, setUiState } from '../../ui-state';
-import { deepEqual } from '../../deepEqual';
+import { getUiState, setUiState } from '../../core/uiState';
+import { deepEqual } from '../../utils/deepEqual';
 import { diffEditable, editableOf, withFields } from './entityFields';
 
 type TSavedDraft = { baseVersion: TVersion; draft: TEntityDto };

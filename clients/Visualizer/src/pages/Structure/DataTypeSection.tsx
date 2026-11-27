@@ -13,7 +13,7 @@ import {
     rowFields,
     rowRenames,
     structureRows,
-} from '../../structure/structureRows';
+} from '../../domain/structure/structureRows';
 
 type TProps = {
     value: TDataTypeDto | undefined;

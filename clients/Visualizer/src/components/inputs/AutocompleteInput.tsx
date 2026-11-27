@@ -1,6 +1,6 @@
 import { useState, type HTMLAttributes, type Key } from 'react';
 import { Autocomplete, createFilterOptions, TextField } from '@mui/material';
-import type { TOption } from '../../structure/option';
+import type { TOption } from '../../domain/structure/option';
 import { INPUT_DEFAULTS } from './inputDefaults';
 import { inputSlotProps } from './inputSlotProps';
 import type { TInputProps } from './inputTypes';
@@ -127,10 +127,16 @@ export const AutocompleteInput = ({
                 );
                 const input = state.inputValue.trim();
                 const createdId = input === '' ? null : createIdOf(input);
-                if (!onCreateOption || createdId === null || byId.has(createdId))
+                if (
+                    !onCreateOption ||
+                    createdId === null ||
+                    byId.has(createdId)
+                )
                     return shown;
                 const createRow = `${CREATE}${createdId}`;
-                return createFirst ? [createRow, ...shown] : [...shown, createRow];
+                return createFirst
+                    ? [createRow, ...shown]
+                    : [...shown, createRow];
             }}
             renderOption={(liProps: TLiProps, id) =>
                 isCreate(id) ? (

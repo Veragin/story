@@ -9,8 +9,8 @@ import {
     type TValue,
     type TValueRecord,
 } from '@story/protocol';
-import { parseDelta } from '../../../values/deltaTime';
-import { isString, parsePlainValue } from '../../../values/valueSource';
+import { parseDelta } from '../../../domain/values/deltaTime';
+import { isString, parsePlainValue } from '../../../domain/values/valueSource';
 
 export type TCostItem = { id: string; amount: number };
 

@@ -17,8 +17,8 @@ import type {
     TInputProps,
 } from '../../components/inputs/inputTypes';
 import { ObjectEditor } from './ObjectEditor/ObjectEditor';
-import { optionsOf } from '../../structure/option';
-import { useStructureContext } from '../../structure/structureContext';
+import { optionsOf } from '../../domain/structure/option';
+import { useStructureContext } from '../../domain/structure/structureContext';
 import {
     functionToValue,
     isBoolean,
@@ -29,7 +29,7 @@ import {
     toFunctionDto,
     toMaybeCode,
     valueToSource,
-} from '../../values/valueSource';
+} from '../../domain/values/valueSource';
 
 type TProps = TInputProps<TValue> & {
     type: TTypeRef;

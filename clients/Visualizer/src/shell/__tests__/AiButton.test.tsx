@@ -6,7 +6,7 @@ import { createMockApi } from '../../api';
 import { $, get, mountAsync, unmount } from '../../test-utils/dom';
 import { AI_OPEN_KEY, AiStore } from '../../ai/AiStore';
 import { settle } from '../../stores/__tests__/mockStores';
-import { removeUiState } from '../../ui-state';
+import { removeUiState } from '../../core/uiState';
 import { AiButton } from '../AiButton';
 
 describe('AiButton', () => {

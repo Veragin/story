@@ -8,7 +8,7 @@ import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { ConflictAlert } from '../../features/resourceEditor/ConflictAlert';
-import { deepEqual } from '../../deepEqual';
+import { deepEqual } from '../../utils/deepEqual';
 import type { TimelineStore } from './store/TimelineStore';
 
 type TProps = {

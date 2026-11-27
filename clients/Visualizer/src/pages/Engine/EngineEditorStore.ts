@@ -10,7 +10,7 @@ import {
 import { errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
 import { DraftResource } from '../../stores/DraftResource';
 import { writeResult } from '../../stores/writeResult';
-import { deepEqual } from '../../deepEqual';
+import { deepEqual } from '../../utils/deepEqual';
 import { ENGINE_SECTION_INFO } from './engineSections';
 
 export type TEngineDraft = { description: string; code: string };

@@ -7,7 +7,7 @@ import { CodeTextArea } from '../../components/code/CodeTextArea';
 import type { TInputProps } from '../../components/inputs/inputTypes';
 import { useBulletList } from '../../components/inputs/useBulletList';
 import { ViewToggle } from '../../components/buttons/ViewToggle';
-import { withDescription } from '../../values/withDescription';
+import { withDescription } from '../../domain/values/withDescription';
 import { InlineRow } from '../../components/layout/InlineRow';
 
 type TProps = TInputProps<TFunctionDto> & {

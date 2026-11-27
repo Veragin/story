@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { codeToText } from '../../../values/codeLiterals';
+import { codeToText } from '../../../domain/values/codeLiterals';
 import { TextInput } from '../../../components/inputs/TextInput';
 import { CodeFallback } from './CodeFallback';
 import type { TMaybeCodeOf } from './maybeCodeProps';
