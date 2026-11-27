@@ -5,11 +5,9 @@ import type { TEngineSectionDto } from '@story/protocol';
 import { spacingCss } from '@story/ui';
 import { CodeEditor } from '../../components/code/CodeEditor';
 import { EditorHeader } from '../../features/resourceEditor/EditorHeader';
-import {
-    FormCenter,
-    FormMeta,
-    FormPage,
-} from '../../components/layout/formLayout';
+import { FormCenter } from '../../components/layout/FormCenter';
+import { FormMeta } from '../../components/layout/FormMeta';
+import { FormPage } from '../../components/layout/FormPage';
 import { FormFields } from '../../components/form/FormFields';
 import { FormSection } from '../../components/form/FormSection';
 import { FormTextInput } from '../../components/form/FormTextInput';

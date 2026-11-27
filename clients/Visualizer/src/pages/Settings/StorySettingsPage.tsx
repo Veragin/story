@@ -3,7 +3,7 @@ import { Alert, Typography } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { api as defaultApi, auth, type TVisualizerApi } from '../../api';
 import type { AiStore } from '../../ai/AiStore';
-import { FormPage } from '../../components/layout/formLayout';
+import { FormPage } from '../../components/layout/FormPage';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import {
     SideMenu,

@@ -34,6 +34,18 @@ const packagesExcept = (...allowed) =>
 const services = (list = SERVICES) => list.map(tree);
 const servicesAndProtocol = () => [...services(), tree(PROTOCOL)];
 
+const VISUALIZER_SRC = 'clients/Visualizer/src';
+
+const visualizerLayer = (layer, allowed) => ({
+    ...zone(
+        tree(`${VISUALIZER_SRC}/${layer}`),
+        tree(VISUALIZER_SRC),
+        `${VISUALIZER_SRC}/${layer}/ may import only ${allowed.map((l) => `${l}/`).join(', ')} from the Visualizer.`
+    ),
+    // matched against absolute import paths, unlike `target` and `from`
+    except: [layer, ...allowed].map((l) => `**/${VISUALIZER_SRC}/${l}/**`),
+});
+
 const boundaryZones = [
     zone(
         pkg('shared'),
@@ -130,6 +142,9 @@ const boundaryZones = [
         [pkg('data'), pkg('core'), pkg('ui')],
         `${SERVER} reads data/ as source and must not import @story/data, @story/core or @story/ui.`
     ),
+
+    visualizerLayer('canvas', ['utils']),
+    visualizerLayer('domain', ['utils']),
 ];
 
 // the template lies under the server but is a story, so it gets a story's zones

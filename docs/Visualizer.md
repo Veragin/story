@@ -134,7 +134,7 @@ components/ the basic shared UI, one-way: pages → features → components (no 
             inputs/ (pure controls), form/ (labeled fields), code/ (CodeEditor, CodeTextArea), buttons/,
             dialog/ (AppDialog, DialogButtons, useDialogSubmit, ConfirmDialog, …),
             feedback/ (ErrorAlert, LoadingState, SaveStatus, HintText, …),
-            layout/ (MasterDetailPage, SideMenu, UnsavedIndicator, Panel, ActionRow, InlineRow, formLayout, ResizableSplitter)
+            layout/ (MasterDetailPage, SideMenu, UnsavedIndicator, Panel, ActionRow, InlineRow, FormPage, FormMeta, FormCenter, ResizableSplitter)
 domain/     pure story-domain logic: values/ (valueSource, codeLiterals, objectValidation, withDescription),
             structure/ (structureContext, structureRows, fieldKey, typeRefs)
 core/       infrastructure: uiState.ts, sessionStorage view state (getUiState / setUiState / useUiState),

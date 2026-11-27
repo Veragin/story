@@ -2,11 +2,9 @@ import { Alert, Button } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { refIdTypeName, type TStructTypeDto } from '@story/protocol';
 import { EditorHeader } from '../../features/resourceEditor/EditorHeader';
-import {
-    FormCenter,
-    FormMeta,
-    FormPage,
-} from '../../components/layout/formLayout';
+import { FormCenter } from '../../components/layout/FormCenter';
+import { FormMeta } from '../../components/layout/FormMeta';
+import { FormPage } from '../../components/layout/FormPage';
 import { FormFields } from '../../components/form/FormFields';
 import { StructureEditor } from '../../features/StructureEditor/StructureEditor';
 import { Notices } from '../../features/resourceEditor/Notices';
