@@ -8,7 +8,8 @@ import { LoadErrorState } from '../../components/feedback/LoadErrorState';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { Tooltip } from '../../components/Tooltip/Tooltip';
 import type { TimelineStore } from './TimelineStore';
-import { TimelineView, type TTimelineTooltip } from './canvas/TimelineView';
+import { TimelineView } from './canvas/TimelineView';
+import type { TTimelineTooltip } from './canvas/timelineTooltips';
 import { ChapterSidebar } from './ChapterSidebar';
 import { openTrigger } from './timelineDialogs';
 

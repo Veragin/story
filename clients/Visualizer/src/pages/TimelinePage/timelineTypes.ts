@@ -46,6 +46,8 @@ export interface ITimelineEditsHost {
 }
 
 export const CHAPTER_HEIGHT = 50;
+export const STRIP_HEIGHT = 96;
+export const TRIGGER_DOT_OFFSET = 34;
 export const DEFAULT_ROW_HEIGHT = 70;
 export const CAMERA_SAVE_MS = 200;
 export const LAYOUT_STALE_RETRIES = 1;

@@ -1,9 +1,8 @@
 import { Time, type TimeManager } from '@story/shared';
 import { geometry, Shape, type TPoint, type TRect, type TSize } from '../../../canvas';
+import { STRIP_HEIGHT } from '../timelineTypes';
 import { labelStep, xToTime } from './timeScale';
 
-export const STRIP_HEIGHT = 96;
-export const TRIGGER_DOT_OFFSET = 34;
 const BAR_TOP = 52;
 const BAR_HEIGHT = 10;
 const TICK_TOP = 48;
@@ -15,7 +14,7 @@ const BAR_COLOR = '#61666F';
 const LABEL_COLOR = '#ffffff';
 const MARKER_COLOR = '#ff3b30';
 
-export type TStripOptions = {
+type TStripOptions = {
     getViewport: () => TSize;
     getPps: () => number;
     timeManager: TimeManager;

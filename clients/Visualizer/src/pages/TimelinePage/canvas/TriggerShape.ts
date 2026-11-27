@@ -1,10 +1,10 @@
 import { geometry, measureTextWidth, Shape, type TPoint, type TRect, type TShapeProps } from '../../../canvas';
 
-export const TRIGGER_RADIUS = 7;
+const TRIGGER_RADIUS = 7;
 const NAME_FONT_SIZE = 12;
 const NAME_GAP = 4;
 
-export type TTriggerShapeProps<TData> = TShapeProps<TData> & {
+type TTriggerShapeProps<TData> = TShapeProps<TData> & {
     x: number;
     name: string;
     // a getter so the dot stays pinned above the strip

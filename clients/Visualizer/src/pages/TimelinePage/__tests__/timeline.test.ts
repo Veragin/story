@@ -14,7 +14,7 @@ import {
     uninstallFrames,
 } from '../../../canvas/__tests__/helpers';
 import { TimelineView } from '../canvas/TimelineView';
-import { STRIP_HEIGHT } from '../canvas/TimeStripShape';
+import { STRIP_HEIGHT } from '../timelineTypes';
 import { TimelineStore } from '../TimelineStore';
 import type { TStoreUi } from '../../../shell/storeUi';
 import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
