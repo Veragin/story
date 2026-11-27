@@ -1,21 +1,12 @@
-import type { TChangeEvent, TEngineSection, TEngineSectionDto, TRouteName, TVersion } from '@story/protocol';
-import { invalid } from './mockHelpers';
+import type { TEngineSection, TEngineSectionDto } from '@story/protocol';
+import type { TMockContext, TMockPart } from '../core/mock/mockContext';
+import { invalid } from '../core/mock/mockHelpers';
+import type { TMockSeed } from './mockData';
 import type { TVisualizerApi } from './types';
-
-type TMockEngineContext = {
-    nextVersion: () => TVersion;
-    emit: (event: TChangeEvent) => void;
-    reply: <T>(fn: () => T) => Promise<T>;
-    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
-    checkVersion: (current: { version: TVersion } | undefined, version: TVersion) => void;
-};
 
 type TSectionFile = { file: string; exportName: string; stub: string };
 
-export type TMockEngineApi = {
-    routes: Pick<TVisualizerApi, 'getEngineSection' | 'updateEngineSection'>;
-    load: () => void;
-};
+export type TMockEngineApi = TMockPart<Pick<TVisualizerApi, 'getEngineSection' | 'updateEngineSection'>, TMockSeed>;
 
 const SECTION_FILES: Record<TEngineSection, TSectionFile> = {
     onLinkClick: {
@@ -59,7 +50,7 @@ const missing = (section: TEngineSection): TEngineSectionDto => ({
 const exportsPrimary = (section: TEngineSection, code: string) =>
     new RegExp(`export\\s+(const|function)\\s+${SECTION_FILES[section].exportName}\\b`).test(code);
 
-export const createMockEngineApi = (ctx: TMockEngineContext): TMockEngineApi => {
+export const createMockEngineApi = (ctx: TMockContext): TMockEngineApi => {
     let sections = new Map<TEngineSection, TEngineSectionDto>();
 
     const sectionOf = (section: TEngineSection) => sections.get(section) ?? missing(section);

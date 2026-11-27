@@ -20,7 +20,6 @@ import {
     type TNpcDto,
     type TPassageDto,
     type TProjectDto,
-    type TRouteName,
     type TSourceDto,
     type TSourceOwner,
     type TTimelineLayoutDto,
@@ -29,8 +28,8 @@ import {
     type TVersion,
 } from '@story/protocol';
 import { displayText, extractEdges } from '../domain/passageText';
-import { clone, fail, notFound } from './mockHelpers';
-import { applyRouteEffect } from '../core/http/request';
+import { clone, fail, notFound } from '../core/mock/mockHelpers';
+import { createMockContext } from '../core/mock/mockContext';
 import type { ApiEvents } from './events';
 import { createMockSeed, type TMockSeed } from './mockData';
 import type { TMockHolder } from './mockInstances';
@@ -91,8 +90,8 @@ export const createMockApi = ({
     aiStepMs = 600,
     aiImageGeneration = true,
 }: TMockApiOptions = {}): TMockApi => {
-    let counter = 0;
-    const nextVersion = (): TVersion => `mock-${++counter}`;
+    const ctx = createMockContext({ events, latencyMs });
+    const { nextVersion, lastVersion, emit, reply, write, checkVersion } = ctx;
 
     let chapters = new Map<string, TChapterDto>();
     let passages = new Map<string, TPassageDto>();
@@ -124,8 +123,7 @@ export const createMockApi = ({
         images = new Map();
         sources = new Map();
         story = clone(MOCK_STORY);
-        structureApi.load(s);
-        engineApi.load();
+        for (const part of [structureApi, engineApi, git, ai]) part.load(s);
         refreshDerived();
     };
 
@@ -142,47 +140,10 @@ export const createMockApi = ({
         }
     };
 
-    const emit = (event: TChangeEvent) => {
-        git.touch(event);
-        if (events) setTimeout(() => events.dispatch(event), 0);
-    };
-
-    const delay = async () => {
-        if (latencyMs > 0) await new Promise((r) => setTimeout(r, latencyMs));
-    };
-    // deep copy so callers never alias state
-    const reply = async <T>(fn: () => T): Promise<T> => {
-        await delay();
-        return clone(fn());
-    };
-
-    const write = async <T>(route: TRouteName, fn: () => T): Promise<T> => {
-        const result = await reply(fn);
-        if (events) {
-            applyRouteEffect(route, result, {
-                onSaved: (version) => events.markSaved(version),
-                onStoryWrite: () => events.notifyWrite(),
-            });
-        }
-        return result;
-    };
-
-    const checkVersion = (current: { version: TVersion } | undefined, version: TVersion) => {
-        const actual = current?.version ?? '';
-        if (actual !== version) fail(409, { error: 'stale', message: 'Changed on disk', current: current ?? null });
-    };
-
-    const git = createMockGitApi({
+    const git = createMockGitApi(ctx, {
         storyId: MOCK_STORY.id,
         storyAuthor: MOCK_STORY.author,
         available: gitAvailable,
-        nextVersion,
-        reply,
-        write,
-        checkVersion,
-        emitStory: () => {
-            if (events) setTimeout(() => events.storyChanged(), 0);
-        },
     });
 
     const removeLocationFromMaps = (locationId: string) => {
@@ -239,14 +200,12 @@ export const createMockApi = ({
         return next;
     };
 
-    const ai = createMockAiApi({
+    const ai = createMockAiApi(ctx, {
         available: aiAvailable,
         imageGeneration: aiImageGeneration,
         enabled: () => story.aiFeature,
         credits: aiCredits,
         stepMs: aiStepMs,
-        reply,
-        write,
         storeImage,
     });
 
@@ -335,18 +294,13 @@ export const createMockApi = ({
         ...[...chapters.values()].map(chapterHolder),
     ];
 
-    const structureApi = createMockStructureApi({
-        nextVersion,
-        emit,
-        reply,
-        write,
-        checkVersion,
+    const structureApi = createMockStructureApi(ctx, {
         holders,
         builtInIds: (target) =>
             target.source === 'chapters' ? [...chapters.keys()] : [...entities[target.kind].keys()],
     });
 
-    const engineApi = createMockEngineApi({ nextVersion, emit, reply, write, checkVersion });
+    const engineApi = createMockEngineApi(ctx);
 
     const deletePlan = (kind: TEntityKind, id: string) => {
         const remaining = [...entities[kind].keys()].filter((key) => key !== id);
@@ -391,7 +345,7 @@ export const createMockApi = ({
         getProject: () =>
             reply(
                 (): TProjectDto => ({
-                    version: `mock-project-${counter}`,
+                    version: `project-${lastVersion()}`,
                     chapters: [...chapters.values()].map((c) => ({
                         id: c.chapterId,
                         name: displayText(c.title, c.chapterId),
@@ -816,15 +770,11 @@ export const createMockApi = ({
                           ? bump(entities[entityKind]?.get(entityId) as TEntityDto | undefined)
                           : kind === 'map'
                             ? bump(maps.get(id))
-                            : `mock-${++counter}`;
-            if (events) setTimeout(() => events.dispatch({ kind, id, version, op: 'updated' }), 0);
+                            : nextVersion();
+            ctx.broadcast({ kind, id, version, op: 'updated' });
         },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
-        reset: () => {
-            git.reset();
-            ai.reset();
-            load(seed ?? createMockSeed());
-        },
+        reset: () => load(seed ?? createMockSeed()),
     };
     return api;
 };

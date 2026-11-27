@@ -14,7 +14,6 @@ import {
     type TLiteralDto,
     type TRefTarget,
     type TReferenceDto,
-    type TRouteName,
     type TStructKind,
     type TStructNameError,
     type TStructTypeDto,
@@ -34,16 +33,12 @@ import {
     type TMockHolder,
     type TMockTypeChange,
 } from './mockInstances';
-import { clone, fail, invalid, notFound } from './mockHelpers';
+import type { TMockContext, TMockPart } from '../core/mock/mockContext';
+import { clone, fail, invalid, notFound } from '../core/mock/mockHelpers';
 import type { TMockSeed } from './mockData';
 import type { TVisualizerApi } from './types';
 
-type TMockStructureContext = {
-    nextVersion: () => TVersion;
-    emit: (event: TChangeEvent) => void;
-    reply: <T>(fn: () => T) => Promise<T>;
-    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
-    checkVersion: (current: { version: TVersion } | undefined, version: TVersion) => void;
+type TMockStructureOptions = {
     holders: () => TMockHolder[];
     builtInIds: (target: Exclude<TRefTarget, { source: 'catalog' }>) => string[];
 };
@@ -66,9 +61,7 @@ type TStructureRoutes =
 
 type TReferencesPlan = ReturnType<typeof clearReferences>;
 
-export type TMockStructureApi = {
-    routes: Pick<TVisualizerApi, TStructureRoutes>;
-    load: (seed: Pick<TMockSeed, 'structure' | 'catalogEntries'>) => void;
+export type TMockStructureApi = TMockPart<Pick<TVisualizerApi, TStructureRoutes>, TMockSeed> & {
     referencesTo: (refName: string, id: string, remaining: readonly string[], owner: string) => TReferencesPlan;
     userDefaults: (typeName: string) => TValueRecord;
 };
@@ -96,7 +89,7 @@ const NAME_MESSAGES: Record<TStructNameError, string> = {
 const forbidden = (message: string) => fail(403, { error: 'forbidden', message });
 const badRequest = (message: string) => fail(400, { error: 'bad_request', message });
 
-export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructureApi => {
+export const createMockStructureApi = (ctx: TMockContext, options: TMockStructureOptions): TMockStructureApi => {
     let structure: TStructureDto = { version: '', literals: [], types: [] };
     let catalogs = new Map<string, Map<string, TCatalogEntryDto>>();
 
@@ -114,7 +107,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
         const target = refTarget(refName, structure);
         if (!target) return [];
         if (target.source === 'catalog') return [...(catalogs.get(target.catalog)?.keys() ?? [])];
-        return ctx.builtInIds(target);
+        return options.builtInIds(target);
     };
     const typeContext = (): TTypeDefaultContext => typeDefaultContext(structure, idsOfRef);
 
@@ -142,7 +135,7 @@ export const createMockStructureApi = (ctx: TMockStructureContext): TMockStructu
             }))
         );
 
-    const holders = () => [...ctx.holders(), ...catalogHolders()];
+    const holders = () => [...options.holders(), ...catalogHolders()];
 
     const bump = (change: Partial<Pick<TStructureDto, 'literals' | 'types'>>) => {
         structure = { ...structure, ...change, version: ctx.nextVersion() };

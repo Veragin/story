@@ -9,22 +9,17 @@ import {
     type TGitConfigDto,
     type TGitDto,
     type TGitStatusDto,
-    type TRouteName,
-    type TVersion,
 } from '@story/protocol';
 import { ApiError } from '../core/http/ApiError';
-import { fail, notFound } from './mockHelpers';
+import type { TMockContext, TMockPart } from '../core/mock/mockContext';
+import { fail, notFound } from '../core/mock/mockHelpers';
+import type { TMockSeed } from './mockData';
 import type { TVisualizerApi } from './types';
 
-type TMockGitContext = {
+type TMockGitOptions = {
     storyId: string;
     storyAuthor: string;
     available: boolean;
-    nextVersion: () => TVersion;
-    reply: <T>(fn: () => T) => Promise<T>;
-    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
-    checkVersion: (current: { version: TVersion } | undefined, version: TVersion) => void;
-    emitStory: () => void;
 };
 
 type TGitRoutes =
@@ -55,6 +50,11 @@ type TRepo = {
 
 export type TMockRemoteCommit = { branch?: string; subject?: string; conflict?: string[] };
 
+export type TMockGitApi = TMockPart<Pick<TVisualizerApi, TGitRoutes>, TMockSeed> & {
+    setAuthorEmail: (email: string) => void;
+    simulateRemoteCommit: (commit?: TMockRemoteCommit) => void;
+};
+
 const copyBranches = (branches: TBranches): TBranches => new Map([...branches].map(([b, list]) => [b, [...list]]));
 
 const tipOf = (list: TGitCommitDto[] | undefined) => list?.[0] ?? null;
@@ -82,7 +82,7 @@ const remoteUrlError = (value: string): string | null => {
 
 const badRequest = (message: string) => fail(400, { error: 'bad_request', message });
 
-export const createMockGitApi = (ctx: TMockGitContext) => {
+export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): TMockGitApi => {
     let config: TGitConfigDto | null = null;
     let repo: TRepo | null = null;
     let origin: TBranches = new Map();
@@ -95,7 +95,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
     };
 
     const requireRepo = (): { config: TGitConfigDto; repo: TRepo } => {
-        if (!ctx.available) return fail(503, { error: 'git_unavailable', message: 'mock: git is off' });
+        if (!options.available) return fail(503, { error: 'git_unavailable', message: 'mock: git is off' });
         if (!config || !repo) return fail(409, { error: 'git_not_configured', message: 'No git config' });
         return { config, repo };
     };
@@ -127,9 +127,9 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
     };
 
     const dto = (): TGitDto => ({
-        available: ctx.available,
-        config: ctx.available ? config : null,
-        status: ctx.available && config && repo ? statusOf(repo) : null,
+        available: options.available,
+        config: options.available ? config : null,
+        status: options.available && config && repo ? statusOf(repo) : null,
     });
 
     const fetchOrigin = (r: TRepo) => {
@@ -158,7 +158,9 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
         else repo.changes.delete(path);
     };
 
-    const reset = () => {
+    ctx.onEmit(touch);
+
+    const load = () => {
         config = null;
         repo = null;
         origin = new Map();
@@ -181,12 +183,12 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
 
         setupGit: ({ remoteUrl, branch, token, authorName, authorEmail, initial }) =>
             ctx.write('setupGit', () => {
-                if (!ctx.available) return fail(503, { error: 'git_unavailable', message: 'mock: git is off' });
+                if (!options.available) return fail(503, { error: 'git_unavailable', message: 'mock: git is off' });
                 if (config) return fail(409, { error: 'exists', message: 'Git is already set up' });
                 const urlError = remoteUrlError(remoteUrl);
                 if (urlError) badRequest(urlError);
                 validateBranch(branch);
-                const name = authorName || ctx.storyAuthor || ctx.storyId;
+                const name = authorName || options.storyAuthor || options.storyId;
                 const next: TRepo = {
                     branch,
                     local: new Map(),
@@ -213,7 +215,7 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
                     branch,
                     hasToken: Boolean(token),
                     authorName: name,
-                    authorEmail: authorEmail || `${ctx.storyId}@story.local`,
+                    authorEmail: authorEmail || `${options.storyId}@story.local`,
                     version: ctx.nextVersion(),
                 };
                 return dto();
@@ -373,5 +375,5 @@ export const createMockGitApi = (ctx: TMockGitContext) => {
             }),
     };
 
-    return { routes, touch, reset, setAuthorEmail, simulateRemoteCommit };
+    return { routes, load, setAuthorEmail, simulateRemoteCommit };
 };

@@ -6,23 +6,22 @@ import {
     type TAiStatus,
     type TImageDto,
     type TImageOwner,
-    type TRouteName,
     type TVersion,
 } from '@story/protocol';
 import { imageLinkPath } from '@story/shared';
 import { commandHelp } from '../ai/aiCommands';
 import type { TAiEventListener } from './aiEvents';
-import { clone, fail, notFound } from './mockHelpers';
+import type { TMockContext, TMockPart } from '../core/mock/mockContext';
+import { clone, fail, notFound } from '../core/mock/mockHelpers';
+import type { TMockSeed } from './mockData';
 import type { TVisualizerApi } from './types';
 
-type TMockAiContext = {
+type TMockAiOptions = {
     available: boolean;
     imageGeneration: boolean;
     enabled: () => boolean;
     credits: number;
     stepMs: number;
-    reply: <T>(fn: () => T) => Promise<T>;
-    write: <T>(route: TRouteName, fn: () => T) => Promise<T>;
     storeImage: (owner: TImageOwner, id: string, version: TVersion, data: string) => TImageDto;
 };
 
@@ -35,6 +34,8 @@ type TAiRoutes =
     | 'resumeAi'
     | 'clearAi'
     | 'generateImage';
+
+export type TMockAiApi = TMockPart<Pick<TVisualizerApi, TAiRoutes>, TMockSeed>;
 
 type TMockSession = TAiSessionDto & { messages: TAiMessageDto[] };
 
@@ -55,8 +56,8 @@ const sessionIdOf = (n: number) => {
     return `${hex}-0000-4000-8000-${hex.padStart(12, '0')}`;
 };
 
-export const createMockAiApi = (ctx: TMockAiContext) => {
-    let credits = ctx.credits;
+export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMockAiApi => {
+    let credits = options.credits;
     let status: TAiStatus = 'stopped';
     let sessionId: string | null = null;
     let messages: TAiMessageDto[] = [];
@@ -69,8 +70,8 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
     const generating = new Set<string>();
 
     const currentStatus = (): TAiStatus => {
-        if (!ctx.available) return 'unavailable';
-        if (!ctx.enabled()) return 'disabled';
+        if (!options.available) return 'unavailable';
+        if (!options.enabled()) return 'disabled';
         if (credits <= 0 && status !== 'busy') return 'no_credits';
         return status;
     };
@@ -97,7 +98,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
     };
 
     const later = (steps: number, fn: () => void) => {
-        timers.push(setTimeout(fn, ctx.stepMs * steps));
+        timers.push(setTimeout(fn, options.stepMs * steps));
     };
 
     const cancelTurn = () => {
@@ -216,13 +217,13 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
     };
 
     const requireAgent = () => {
-        if (!ctx.available) fail(503, { error: 'ai_unavailable' });
-        if (!ctx.enabled()) fail(403, { error: 'ai_disabled' });
+        if (!options.available) fail(503, { error: 'ai_unavailable' });
+        if (!options.enabled()) fail(403, { error: 'ai_disabled' });
     };
 
     const startImage = (owner: TImageOwner, id: string, prompt: string) => {
-        if (!ctx.imageGeneration) fail(503, { error: 'ai_unavailable' });
-        if (!ctx.enabled()) fail(403, { error: 'ai_disabled' });
+        if (!options.imageGeneration) fail(503, { error: 'ai_unavailable' });
+        if (!options.enabled()) fail(403, { error: 'ai_disabled' });
         if (credits <= 0) fail(402, { error: 'ai_no_credits' });
         if (owner === 'story') fail(400, { error: 'bad_request', message: 'The landing image is not generated' });
         if (prompt.trim() === '') fail(400, { error: 'bad_request', message: 'The prompt is empty' });
@@ -238,9 +239,9 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
     const routes: Pick<TVisualizerApi, TAiRoutes> = {
         getAi: () =>
             ctx.reply(() => ({
-                available: ctx.available,
-                imageGeneration: ctx.imageGeneration,
-                enabled: ctx.enabled(),
+                available: options.available,
+                imageGeneration: options.imageGeneration,
+                enabled: options.enabled(),
                 credits,
                 status: currentStatus(),
                 sessionId,
@@ -248,7 +249,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
 
         aiEvents: (onEvent) => {
             listeners.add(onEvent);
-            const startable = ctx.available && ctx.enabled() && credits > 0;
+            const startable = options.available && options.enabled() && credits > 0;
             if (status === 'stopped' && startable) {
                 status = 'starting';
                 later(1, () => setStatus('ready'));
@@ -321,7 +322,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
         generateImage: async (owner, id, { prompt, version }) => {
             const key = await ctx.reply(() => startImage(owner, id, prompt));
             try {
-                await new Promise((resolve) => setTimeout(resolve, ctx.stepMs));
+                await new Promise((resolve) => setTimeout(resolve, options.stepMs));
                 return await ctx.write('generateImage', () => {
                     if (IMAGE_FAILURE.test(prompt)) {
                         fail(502, { error: 'ai_image_failed', message: 'The mock fails a prompt with "fail"' });
@@ -329,7 +330,7 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
                     credits -= AI_IMAGE_CREDITS;
                     emit({ type: 'credits', credits });
                     // charged before the version check: like the server, a stale result was still generated
-                    return { ...ctx.storeImage(owner, id, version, PLACEHOLDER_WEBP), credits };
+                    return { ...options.storeImage(owner, id, version, PLACEHOLDER_WEBP), credits };
                 });
             } finally {
                 generating.delete(key);
@@ -337,10 +338,10 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
         },
     };
 
-    const reset = () => {
+    const load = () => {
         timers.forEach(clearTimeout);
         timers = [];
-        credits = ctx.credits;
+        credits = options.credits;
         status = 'stopped';
         sessionId = null;
         messages = [];
@@ -350,5 +351,5 @@ export const createMockAiApi = (ctx: TMockAiContext) => {
         generating.clear();
     };
 
-    return { routes, reset };
+    return { routes, load };
 };
