@@ -10,6 +10,7 @@ import {
 import { ApiError } from '../../core/http/ApiError';
 import { Subscriptions } from '../../core/events/Subscriptions';
 import { getUiState, setUiState } from '../../core/uiState';
+import type { AuthModule } from '../AuthModule/AuthModule';
 import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
 import type { TAiApi } from './aiApi';
 import { aiErrorMessage } from './aiErrors';
@@ -22,7 +23,7 @@ import type { TPassageIndex } from './PassageIndex';
 type TAiModuleOptions = {
     api: TAiApi;
     passages: TPassageIndex;
-    auth?: { onLogin: (listener: () => void) => () => void };
+    auth?: Pick<AuthModule, 'onLogin'>;
     entities?: Pick<EntitiesModule, 'project' | 'start'>;
 };
 

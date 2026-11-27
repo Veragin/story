@@ -1,24 +1,21 @@
 import {
-    isCode,
     LANDING_IMAGE_FILE,
     STORY_LANDING_IMAGE_ID,
     type TChangeEvent,
     type TChapterDto,
     type TChapterLayoutDto,
     type TChapterPassagesDto,
-    type TEditStoryInfoDto,
     type TImageDto,
     type TImageOwner,
     type TMapDto,
     type TPassageDto,
-    type TProjectDto,
     type TSourceDto,
     type TSourceOwner,
     type TTimelineLayoutDto,
     type TTriggerDto,
     type TVersion,
 } from '@story/protocol';
-import { displayText, extractEdges } from '../domain/passageText';
+import { extractEdges } from '../domain/passageText';
 import { clone, fail, notFound } from '../core/mock/mockHelpers';
 import { createMockContext } from '../core/mock/mockContext';
 import { createMockSeed, type TMockSeed } from './mockData';
@@ -31,6 +28,9 @@ import type { TModuleApis } from '../app/modules';
 import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitMock';
 import { createEntitiesMock } from '../modules/EntitiesModule/entitiesMock';
 import { createAiMock } from '../modules/AiModule/aiMock';
+import { createAuthMock } from '../modules/AuthModule/authMock';
+import type { TAuthApi } from '../modules/AuthModule/authApi';
+import { createStoryMock, MOCK_STORY } from '../modules/StoryModule/storyMock';
 
 // base64 of `RIFF`, how a webp starts
 const WEBP_BASE64_PREFIX = 'UklGR';
@@ -47,24 +47,10 @@ export type TMockApiOptions = {
 };
 
 export type TMockApi = TVisualizerApi & {
-    apis: TModuleApis;
+    apis: TModuleApis & { auth: TAuthApi };
     simulateExternalChange(kind: TChangeEvent['kind'], id: string): void;
     simulateRemoteGitCommit(commit?: TMockRemoteCommit): void;
     reset(): void;
-};
-
-const MOCK_STORY: TEditStoryInfoDto = {
-    access: 'edit',
-    id: 'example',
-    name: 'Example (mock)',
-    author: '',
-    description: 'The in-memory sample story of the mock api.',
-    mapSize: { width: 40, height: 30 },
-    public: true,
-    version: 'mock-story',
-    hasLandingImage: false,
-    email: '',
-    aiFeature: true,
 };
 
 export const createMockApi = ({
@@ -78,7 +64,7 @@ export const createMockApi = ({
     aiImageGeneration = true,
 }: TMockApiOptions = {}): TMockApi => {
     const ctx = createMockContext({ events, latencyMs });
-    const { nextVersion, lastVersion, emit, reply, write, checkVersion } = ctx;
+    const { nextVersion, emit, reply, write, checkVersion } = ctx;
 
     let chapters = new Map<string, TChapterDto>();
     let passages = new Map<string, TPassageDto>();
@@ -88,7 +74,6 @@ export const createMockApi = ({
     let chapterLayouts = new Map<string, TChapterLayoutDto>();
     let images = new Map<string, TImageDto>();
     let sources = new Map<string, TSourceDto>();
-    let story = clone(MOCK_STORY);
 
     const load = (s: TMockSeed) => {
         const withVersion = <T>(x: T) => ({ ...clone(x), version: nextVersion() });
@@ -102,7 +87,7 @@ export const createMockApi = ({
         );
         images = new Map();
         sources = new Map();
-        story = clone(MOCK_STORY);
+        storyMock.load();
         for (const part of [structureMock, entitiesMock, engineApi]) part.load(s);
         git.load();
         ai.load();
@@ -136,11 +121,6 @@ export const createMockApi = ({
             maps.set(mapId, { ...m, locations, version: nextVersion() });
         }
     };
-
-    const storyInfo = (): TEditStoryInfoDto => ({
-        ...story,
-        hasLandingImage: images.has(`story/${STORY_LANDING_IMAGE_ID}`),
-    });
 
     const get = <T>(map: Map<string, T>, id: string, what: string): T => map.get(id) ?? notFound(`${what} "${id}"`);
 
@@ -185,7 +165,7 @@ export const createMockApi = ({
     const ai = createAiMock(ctx, {
         available: aiAvailable,
         imageGeneration: aiImageGeneration,
-        enabled: () => story.aiFeature,
+        enabled: () => storyMock.aiFeature(),
         credits: aiCredits,
         stepMs: aiStepMs,
         storeImage,
@@ -228,79 +208,19 @@ export const createMockApi = ({
 
     const engineApi = createMockEngineApi(ctx);
 
+    const storyMock = createStoryMock(ctx, {
+        hasLandingImage: () => images.has(`story/${STORY_LANDING_IMAGE_ID}`),
+        git,
+        entities: entitiesMock,
+        chapters: () => [...chapters.values()],
+        triggers: () => [...triggers.values()],
+    });
+
+    const auth = createAuthMock(ctx, { gitAvailable, listItem: storyMock.listItem });
+
     load(seed ?? createMockSeed());
 
     const api: TMockApi = {
-        health: () =>
-            reply(() => ({
-                ok: true as const,
-                service: '@story/server' as const,
-                storiesRoot: '(mock)',
-                watching: false,
-                database: 'up' as const,
-                git: gitAvailable ? ('up' as const) : ('unavailable' as const),
-            })),
-        login: () => write('login', () => undefined),
-        getStoryInfo: () => reply(storyInfo),
-        updateStoryInfo: (body) =>
-            write('updateStoryInfo', () => {
-                if (body.version !== story.version) {
-                    fail(409, { error: 'stale', message: 'Changed meanwhile', current: storyInfo() });
-                }
-                const email = body.email?.trim() ?? story.email;
-                if (email !== story.email && email !== '') git.setAuthorEmail(email);
-                story = {
-                    ...story,
-                    name: body.name ?? story.name,
-                    author: body.author ?? story.author,
-                    description: body.description ?? story.description,
-                    public: body.public ?? story.public,
-                    email,
-                    version: nextVersion(),
-                };
-                return storyInfo();
-            }),
-        requestPasswordReset: () => write('requestPasswordReset', () => undefined),
-        getStoryAccess: () => reply(() => ({ canEdit: true, canPlay: true })),
-
-        getProject: () =>
-            reply(
-                (): TProjectDto => ({
-                    version: `project-${lastVersion()}`,
-                    chapters: [...chapters.values()].map((c) => ({
-                        id: c.chapterId,
-                        name: displayText(c.title, c.chapterId),
-                        timeRange: c.timeRange,
-                        characterIds: c.characters.map((ch) => ch.characterId),
-                        childIds: isCode(c.children)
-                            ? []
-                            : c.children.flatMap((child) =>
-                                  typeof child.chapterId === 'string' ? [child.chapterId] : []
-                              ),
-                        triggerIds: c.triggerIds.filter((t): t is string => typeof t === 'string'),
-                    })),
-                    characters: entitiesMock.list('characters').map((e) => ({
-                        id: e.id,
-                        name: displayText(e.name, e.id),
-                    })),
-                    npcs: entitiesMock.list('npcs').map((e) => ({ id: e.id, name: displayText(e.name, e.id) })),
-                    locations: entitiesMock.list('locations').map((e) => ({
-                        id: e.id,
-                        name: displayText(e.name, e.id),
-                    })),
-                    items: entitiesMock.list('items').map((e) => ({
-                        id: e.id,
-                        name: displayText(e.name, e.id),
-                        type: e.type,
-                    })),
-                    triggers: [...triggers.values()].map((t) => ({
-                        id: t.triggerId,
-                        name: displayText(t.name, t.triggerId),
-                        chapterId: t.chapterId,
-                    })),
-                })
-            ),
-
         createChapter: (body) =>
             write('createChapter', () => {
                 if (chapters.has(body.chapterId))
@@ -617,7 +537,14 @@ export const createMockApi = ({
                             : nextVersion();
             ctx.broadcast({ kind, id, version, op: 'updated' });
         },
-        apis: { git: git.routes, structure: structureMock.routes, entities: entitiesMock.routes, ai: ai.routes },
+        apis: {
+            auth: auth.routes,
+            story: storyMock.routes,
+            git: git.routes,
+            structure: structureMock.routes,
+            entities: entitiesMock.routes,
+            ai: ai.routes,
+        },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),
     };

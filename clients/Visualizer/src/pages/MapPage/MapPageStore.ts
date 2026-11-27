@@ -261,8 +261,9 @@ export class MapPageStore implements IMapHost {
             if (!(e instanceof ApiError && e.isNotFound)) throw e;
             if (!this.isGlobal) throw new MissingMapError();
             // the server answers an empty map itself; the mock 404s
-            const info = await this.api.getStoryInfo().catch(() => null);
-            this.emptySize = info?.access === 'edit' ? info.mapSize : null;
+            const { story } = this.modules;
+            await story.load();
+            this.emptySize = story.info?.access === 'edit' ? story.info.mapSize : null;
             this.applyRemote(null, 'replace');
         }
     };

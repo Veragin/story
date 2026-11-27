@@ -2,6 +2,7 @@ import '@story/shared'; // installs the global `_`
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TPassageDto, TScreenPassageDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { mockProjectReads } from '../../../test-utils/mockModules';
 import { ApiError } from '../../../core/http/ApiError';
 import { ChapterGraphStore, ReferencedError } from '../ChapterGraphStore';
 import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';
@@ -13,7 +14,7 @@ import { StoryEvents } from '../../../core/events/StoryEvents';
 const setup = async (chapterId = 'village', saveDelayMs = 500) => {
     const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
-    const store = new ChapterGraphStore({ chapterId, api, events, saveDelayMs });
+    const store = new ChapterGraphStore({ chapterId, api, story: mockProjectReads(api), events, saveDelayMs });
     const release = store.start();
     await vi.waitFor(() => expect(store.status).not.toBe('loading'));
     return { api, events, store, release };

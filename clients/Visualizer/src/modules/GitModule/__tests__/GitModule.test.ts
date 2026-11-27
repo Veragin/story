@@ -24,7 +24,10 @@ describe('GitModule', () => {
         now = 1_000_000;
         store = new GitModule({
             api: mock.routes,
-            storyAccess: (): Promise<TStoryAccessDto> => Promise.resolve({ canEdit, canPlay: true }),
+            auth: {
+                getStoryAccess: (): Promise<TStoryAccessDto> => Promise.resolve({ canEdit, canPlay: true }),
+                onLogin: () => () => {},
+            },
             events,
             refreshDelayMs: 0,
             now: () => now,

@@ -22,17 +22,18 @@ import { errorMessage } from '../../core/http/errorMessage';
 import type { TOption } from '../../domain/structure/option';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import type { StoryModule } from '../StoryModule/StoryModule';
 import type { TEntitiesApi } from './entitiesApi';
 
-// the project and chapters come from other domains, read through the flat API until they are modules
-type TStoryReads = {
-    getProject: () => Promise<TProjectDto>;
+// the chapters come from another domain, read through the flat API until it is a module
+type TChapterReads = {
     getChapter: (chapterId: string) => Promise<TChapterDto>;
 };
 
 type TEntitiesModuleOptions = {
     api: TEntitiesApi;
-    story: TStoryReads;
+    story: Pick<StoryModule, 'getProject'>;
+    chapters: TChapterReads;
     events?: StoryEvents;
 };
 
@@ -57,13 +58,15 @@ export class EntitiesModule {
     catalogs: Record<string, TCatalogEntryDto[]> = {};
 
     private readonly api: TEntitiesApi;
-    private readonly story: TStoryReads;
+    private readonly story: Pick<StoryModule, 'getProject'>;
+    private readonly chapters: TChapterReads;
     private readonly subscriptions: Subscriptions;
     private listTokens: Partial<Record<TEntityKind, number>> = {};
 
-    constructor({ api, story, events }: TEntitiesModuleOptions) {
+    constructor({ api, story, chapters, events }: TEntitiesModuleOptions) {
         this.api = api;
         this.story = story;
+        this.chapters = chapters;
         this.subscriptions = new Subscriptions({
             events,
             subscribe: (events) => [
@@ -74,11 +77,12 @@ export class EntitiesModule {
             resync: () => void this.refreshAll(),
             onStart: () => void (this.project ? this.refreshAll() : this.loadProject()),
         });
-        makeAutoObservable<EntitiesModule, 'api' | 'story'>(
+        makeAutoObservable<EntitiesModule, 'api' | 'story' | 'chapters'>(
             this,
             {
                 api: false,
                 story: false,
+                chapters: false,
                 // Replaced, never mutated: plain objects stay plain (the api deep-clones bodies).
                 lists: observable.ref,
                 project: observable.ref,
@@ -247,7 +251,7 @@ export class EntitiesModule {
 
     async passageIdsOf(characterId: string): Promise<string[]> {
         const chapters = (this.project?.chapters ?? []).filter((c) => c.characterIds.includes(characterId));
-        const results = await Promise.all(chapters.map((c) => this.story.getChapter(c.id).catch(() => null)));
+        const results = await Promise.all(chapters.map((c) => this.chapters.getChapter(c.id).catch(() => null)));
         return results.flatMap((ch) => ch?.characters.find((c) => c.characterId === characterId)?.passageIds ?? []);
     }
 

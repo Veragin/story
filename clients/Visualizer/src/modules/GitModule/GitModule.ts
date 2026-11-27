@@ -8,12 +8,12 @@ import type {
     TGitPullResultDto,
     TGitStatusDto,
     TSetupGitBody,
-    TStoryAccessDto,
     TUpdateGitConfigBody,
 } from '@story/protocol';
 import { ApiError } from '../../core/http/ApiError';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import type { AuthModule } from '../AuthModule/AuthModule';
 import type { TGitApi } from './gitApi';
 import { gitBodyMessage, gitErrorMessage } from './gitErrors';
 
@@ -24,9 +24,8 @@ export type TGitConfigPatch = Omit<TUpdateGitConfigBody, 'version'>;
 
 type TGitModuleOptions = {
     api: TGitApi;
-    storyAccess: () => Promise<TStoryAccessDto>;
+    auth: Pick<AuthModule, 'getStoryAccess' | 'onLogin'>;
     events?: StoryEvents;
-    auth?: { onLogin: (listener: () => void) => () => void };
     fetchThrottleMs?: number;
     refreshDelayMs?: number;
     now?: () => number;
@@ -59,7 +58,7 @@ export class GitModule {
     lastError: string | null = null;
 
     private readonly api: TGitApi;
-    private readonly storyAccess: () => Promise<TStoryAccessDto>;
+    private readonly auth: Pick<AuthModule, 'getStoryAccess' | 'onLogin'>;
     private readonly fetchThrottleMs: number;
     private readonly refreshDelayMs: number;
     private readonly now: () => number;
@@ -71,15 +70,14 @@ export class GitModule {
 
     constructor({
         api,
-        storyAccess,
-        events,
         auth,
+        events,
         fetchThrottleMs = GIT_FETCH_THROTTLE_MS,
         refreshDelayMs = REFRESH_DELAY_MS,
         now = Date.now,
     }: TGitModuleOptions) {
         this.api = api;
-        this.storyAccess = storyAccess;
+        this.auth = auth;
         this.fetchThrottleMs = fetchThrottleMs;
         this.refreshDelayMs = refreshDelayMs;
         this.now = now;
@@ -87,14 +85,14 @@ export class GitModule {
             events,
             subscribe: (events) => [events.onWrite(this.scheduleRefresh), events.subscribe('*', this.scheduleRefresh)],
             resync: () => void this.load(),
-            acquire: () => [() => this.cancelRefresh(), ...(auth ? [auth.onLogin(() => void this.load())] : [])],
+            acquire: () => [() => this.cancelRefresh(), auth.onLogin(() => void this.load())],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<GitModule, 'api' | 'storyAccess' | 'now' | 'refreshTimer'>(
+        makeAutoObservable<GitModule, 'api' | 'auth' | 'now' | 'refreshTimer'>(
             this,
             {
                 api: false,
-                storyAccess: false,
+                auth: false,
                 now: false,
                 refreshTimer: false,
                 dto: observable.ref,
@@ -149,7 +147,7 @@ export class GitModule {
     load = async (): Promise<void> => {
         const token = ++this.loadToken;
         try {
-            const access = await this.storyAccess();
+            const access = await this.auth.getStoryAccess();
             const dto = access.canEdit ? await this.api.getGit({}) : null;
             if (token !== this.loadToken) return;
             runInAction(() => {

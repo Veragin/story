@@ -26,6 +26,7 @@ import {
     xToTime,
 } from './canvas/timeScale';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
 export type TTimelineSelection = { kind: 'chapter' | 'trigger'; id: string } | null;
@@ -83,7 +84,8 @@ export class TimelineStore {
     constructor(
         readonly api: TVisualizerApi,
         readonly events: StoryEvents,
-        readonly deps: TTimelineDeps
+        readonly deps: TTimelineDeps,
+        private readonly story: Pick<StoryModule, 'getProject'>
     ) {
         this.subscriptions = new Subscriptions({
             events,
@@ -107,12 +109,13 @@ export class TimelineStore {
         this.savedCamera =
             camera && Number.isFinite(camera.x) && Number.isFinite(camera.y) ? { x: camera.x, y: camera.y } : null;
 
-        makeAutoObservable<TimelineStore, 'queues' | 'cameraTimer'>(
+        makeAutoObservable<TimelineStore, 'queues' | 'cameraTimer' | 'story'>(
             this,
             {
                 api: false,
                 events: false,
                 deps: false,
+                story: false,
                 queues: false,
                 cameraTimer: false,
                 // replaced, never mutated; plain objects go straight into request bodies
@@ -239,7 +242,7 @@ export class TimelineStore {
             if (this.status !== 'ready') this.status = 'loading';
         });
         try {
-            const [project, layout] = await Promise.all([this.api.getProject(), this.api.getTimelineLayout()]);
+            const [project, layout] = await Promise.all([this.story.getProject(), this.api.getTimelineLayout()]);
             // one unloadable chapter / trigger (e.g. 422) must not fail the whole timeline
             const [chapters, triggers] = await Promise.all([
                 Promise.all(project.chapters.map((c) => this.api.getChapter(c.id).catch(() => null))),
@@ -331,7 +334,7 @@ export class TimelineStore {
     reconcileProject = async () => {
         let project: TProjectDto;
         try {
-            project = await this.api.getProject();
+            project = await this.story.getProject();
         } catch {
             return;
         }

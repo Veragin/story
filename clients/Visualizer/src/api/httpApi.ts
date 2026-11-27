@@ -9,15 +9,6 @@ export type THttpApiOptions = TRequestOptions;
 export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => {
     const request = createRequest(options);
     return {
-        health: () => request('health', {}),
-        login: (password) => request('login', { storyId: options.storyId ?? STORY_ID }, { password }),
-        getStoryInfo: () => request('getStoryInfo', {}),
-        updateStoryInfo: (body) => request('updateStoryInfo', {}, body),
-        requestPasswordReset: (email) =>
-            request('requestPasswordReset', { storyId: options.storyId ?? STORY_ID }, { email }),
-        getStoryAccess: () => request('getStoryAccess', { storyId: options.storyId ?? STORY_ID }),
-        getProject: () => request('getProject', {}),
-
         createChapter: (body) => request('createChapter', {}, body),
         getChapter: (chapterId) => request('getChapter', { chapterId }),
         updateChapter: (chapterId, body) => request('updateChapter', { chapterId }, body),

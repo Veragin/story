@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi } from '../../../api/mockApi';
+import { mockProjectReads } from '../../../test-utils/mockModules';
 import {
     click,
     get,
@@ -15,12 +16,18 @@ import { StoryEvents } from '../../../core/events/StoryEvents';
 describe('AddTimelineItemDialog', () => {
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
-        const store = new TimelineStore(createMockApi({ events }), events, {
-            confirm: () => Promise.resolve(true),
-            showReferences: vi.fn(),
-            notify: vi.fn(),
-            openChapter: vi.fn(),
-        });
+        const api = createMockApi({ events });
+        const store = new TimelineStore(
+            api,
+            events,
+            {
+                confirm: () => Promise.resolve(true),
+                showReferences: vi.fn(),
+                notify: vi.fn(),
+                openChapter: vi.fn(),
+            },
+            mockProjectReads(api)
+        );
         await store.load();
         await mountAsync(
             <AddTimelineItemDialog store={store} time={0} onClose={vi.fn()} />

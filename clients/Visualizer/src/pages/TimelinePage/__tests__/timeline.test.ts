@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_S, HOUR_S, TimeManager } from '@story/shared';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { mockProjectReads } from '../../../test-utils/mockModules';
 import { ApiError } from '../../../core/http/ApiError';
 import {
     click,
@@ -73,7 +74,7 @@ const setup = async (): Promise<TSetup> => {
         notify: vi.fn(),
         openChapter: vi.fn(),
     };
-    const store = new TimelineStore(api, events, deps as unknown as TTimelineDeps);
+    const store = new TimelineStore(api, events, deps as unknown as TTimelineDeps, mockProjectReads(api));
     const release = store.start();
     await vi.waitFor(() => expect(store.status).toBe('ready'));
     return { api, events, store, deps, release };

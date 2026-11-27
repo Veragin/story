@@ -25,10 +25,12 @@ import { buildGraph, type TGraph } from './canvas/buildGraph';
 import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 
 type TChapterGraphOptions = {
     chapterId: string;
     api: TVisualizerApi;
+    story: Pick<StoryModule, 'getProject'>;
     events: StoryEvents;
     saveDelayMs?: number;
 };
@@ -81,6 +83,7 @@ const coalesce = (fn: () => Promise<void>) => {
 export class ChapterGraphStore {
     readonly chapterId: string;
     readonly api: TVisualizerApi;
+    private readonly story: Pick<StoryModule, 'getProject'>;
     private readonly saveDelayMs: number;
     private readonly subscriptions: Subscriptions;
 
@@ -106,9 +109,10 @@ export class ChapterGraphStore {
     private saving: Promise<void> | null = null;
     private pendingEditorId: string | null;
 
-    constructor({ chapterId, api, events, saveDelayMs = 500 }: TChapterGraphOptions) {
+    constructor({ chapterId, api, story, events, saveDelayMs = 500 }: TChapterGraphOptions) {
         this.chapterId = chapterId;
         this.api = api;
+        this.story = story;
         this.subscriptions = new Subscriptions({
             events,
             subscribe: (events) => this.subscribe(events),
@@ -120,10 +124,11 @@ export class ChapterGraphStore {
         this.selectedId = getUiState<string | null>(uiKeys.selected(chapterId), null);
         this.pendingEditorId = getUiState<string | null>(uiKeys.editor(chapterId), null);
 
-        makeAutoObservable<ChapterGraphStore, 'pendingMoves' | 'saveTimer' | 'saving' | 'pendingEditorId'>(
+        makeAutoObservable<ChapterGraphStore, 'story' | 'pendingMoves' | 'saveTimer' | 'saving' | 'pendingEditorId'>(
             this,
             {
                 api: false,
+                story: false,
                 pendingMoves: false,
                 saveTimer: false,
                 saving: false,
@@ -212,7 +217,7 @@ export class ChapterGraphStore {
                 this.api.getChapter(this.chapterId),
                 this.api.listChapterPassages(this.chapterId),
                 this.api.getChapterLayout(this.chapterId),
-                this.api.getProject().catch(() => null),
+                this.story.getProject().catch(() => null),
             ]);
             runInAction(() => {
                 this.chapter = chapter;
@@ -279,7 +284,7 @@ export class ChapterGraphStore {
     });
 
     refetchProject = coalesce(async () => {
-        const project = await this.api.getProject().catch(() => null);
+        const project = await this.story.getProject().catch(() => null);
         if (project) runInAction(() => (this.project = project));
     });
 

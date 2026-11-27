@@ -37,11 +37,11 @@ The server's variables are in [`docs/Server.md`](../../docs/Server.md#environmen
 ```
 clients/
   Visualizer/  @story/visualizer-client    React + MobX, Vite on :8151
-    src/api/          typed client (httpApi), mockApi, ApiError, live events (events.ts), the story id (story.ts), login (auth.ts)
+    src/api/          the flat API of the domains that are not modules yet (httpApi, mockApi)
     src/canvas/       the Canvas library: Scene, Camera, shapes, selection / vertex / line controllers (#/_canvas playground)
     src/shell/        top bar, hash router, control-bar slot, modals, keyboard helper
     src/pages/        MapPage, TimelinePage, ChapterPage, EntitiesPage, StructurePage, EnginePage, SettingsPage
-    src/modules/      typed server agents: GitModule, StructureModule (literals, classes, types), EntitiesModule (entity and catalog lists), AiModule (agent, mentions, passage index)
+    src/modules/      typed server agents: AuthModule (login prompt, story access), StoryModule (story info, project), GitModule, StructureModule (literals, classes, types), EntitiesModule (entity and catalog lists), AiModule (agent, mentions, passage index)
     src/stores/       DraftResource
     src/pages/MapPage/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
     src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/, ChapterInfoForm/, git/, AiSidebar/

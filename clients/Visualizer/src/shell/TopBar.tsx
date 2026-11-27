@@ -9,11 +9,12 @@ import { AiButton } from './AiButton';
 import { GitButton } from './GitButton';
 import { router, TPage, TRoute } from './router';
 import { shell } from './shellStore';
-import { storyInfo } from './storyInfoStore';
+import { useModules } from '../app/useModules';
+import type { StoryModule } from '../modules/StoryModule/StoryModule';
 
 type TTab = {
     value: string;
-    label: () => string;
+    label: (story: StoryModule) => string;
     route?: TRoute;
     pages: TPage[];
 };
@@ -21,7 +22,7 @@ type TTab = {
 const TABS: TTab[] = [
     {
         value: 'settings',
-        label: () => storyInfo.info?.name ?? STORY_ID,
+        label: (story) => story.info?.name ?? STORY_ID,
         route: { page: 'settings' },
         pages: ['settings'],
     },
@@ -60,10 +61,11 @@ const TABS: TTab[] = [
 const TOP_BAR_HEIGHT = 48;
 
 export const TopBar = observer(() => {
+    const { story } = useModules();
     const active =
         TABS.find((t) => t.pages.includes(router.route.page))?.value ?? false;
 
-    useEffect(() => void storyInfo.load(), []);
+    useEffect(() => void story.load(), [story]);
 
     return (
         <SBar>
@@ -79,7 +81,7 @@ export const TopBar = observer(() => {
                     <STab
                         key={tab.value}
                         value={tab.value}
-                        label={tab.label()}
+                        label={tab.label(story)}
                         disabled={!tab.route}
                         {...(tab.route ? { href: router.href(tab.route) } : {})}
                     />

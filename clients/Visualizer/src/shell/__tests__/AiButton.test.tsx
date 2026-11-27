@@ -1,5 +1,6 @@
 import '@story/shared';
 import { act } from 'react';
+import { runInAction } from 'mobx';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TStoryInfoDto } from '@story/protocol';
 import { ModulesContext } from '../../app/useModules';
@@ -16,13 +17,15 @@ describe('AiButton', () => {
     });
 
     const render = async ({ aiFeature = true, aiAvailable = true } = {}) => {
-        const { api, modules } = createMockModules({ aiAvailable });
-        const story = await api.getStoryInfo();
-        const info: TStoryInfoDto =
-            story.access === 'edit' ? { ...story, aiFeature } : story;
+        const { modules } = createMockModules({ aiAvailable });
+        await modules.story.load();
+        const story = modules.story.info;
+        const info: TStoryInfoDto | null =
+            story?.access === 'edit' ? { ...story, aiFeature } : story;
+        runInAction(() => (modules.story.info = info));
         await mountAsync(
             <ModulesContext.Provider value={modules}>
-                <AiButton info={{ info }} />
+                <AiButton />
             </ModulesContext.Provider>
         );
         await act(settle);
@@ -56,19 +59,19 @@ describe('AiButton', () => {
 
     it('is hidden for a public (view-only) story info', async () => {
         const { modules } = createMockModules();
+        runInAction(
+            () =>
+                (modules.story.info = {
+                    access: 'public',
+                    id: 'x',
+                    name: 'X',
+                    author: '',
+                    description: '',
+                })
+        );
         await mountAsync(
             <ModulesContext.Provider value={modules}>
-                <AiButton
-                    info={{
-                        info: {
-                            access: 'public',
-                            id: 'x',
-                            name: 'X',
-                            author: '',
-                            description: '',
-                        },
-                    }}
-                />
+                <AiButton />
             </ModulesContext.Provider>
         );
         await act(settle);

@@ -8,17 +8,17 @@ import { LoadingState } from '../../components/feedback/LoadingState';
 import { ImageEditor } from '../../features/ImageEditor/ImageEditor';
 import { FormField } from '../../components/form/FormField';
 import { FormFields } from '../../components/form/FormFields';
-import type { StoryInfoStore } from '../../shell/storyInfoStore';
+import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 import { StorySettingsFields } from './StorySettingsFields';
 import type { SettingsStore } from './SettingsStore';
 
 type TProps = {
     store: SettingsStore;
     api: TVisualizerApi;
-    storyInfo: Pick<StoryInfoStore, 'reload'>;
+    story: Pick<StoryModule, 'reload'>;
 };
 
-export const GeneralSettings = observer(({ store, api, storyInfo }: TProps) => {
+export const GeneralSettings = observer(({ store, api, story }: TProps) => {
     const save = async () => {
         if (await store.save()) {
             showToast(_('Story settings saved'), { variant: 'success' });
@@ -53,7 +53,7 @@ export const GeneralSettings = observer(({ store, api, storyInfo }: TProps) => {
                     id={STORY_LANDING_IMAGE_ID}
                     api={api}
                     ariaLabel={_('Landing image')}
-                    onImageChange={() => void storyInfo.reload()}
+                    onImageChange={() => void story.reload()}
                 />
             </FormField>
             <SActions>

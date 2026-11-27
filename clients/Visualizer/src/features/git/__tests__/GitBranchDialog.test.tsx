@@ -13,7 +13,7 @@ import {
 import { visualizerStoreContext } from '../../../context';
 import { ModalHost } from '../../../shell/ModalHost';
 import { modals } from '../../../shell/modals';
-import { settle } from '../../../test-utils/mockModules';
+import { createMockAuth, settle } from '../../../test-utils/mockModules';
 import { GitBranchDialog } from '../GitBranchDialog';
 import { GitModule } from '../../../modules/GitModule/GitModule';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -63,7 +63,7 @@ describe('GitBranchDialog', () => {
         api = createMockApi({ events });
         store = new GitModule({
             api: api.apis.git,
-            storyAccess: api.getStoryAccess,
+            auth: createMockAuth(api),
             events,
             refreshDelayMs: 0,
         });

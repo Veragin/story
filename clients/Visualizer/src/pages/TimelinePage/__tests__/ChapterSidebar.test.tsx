@@ -9,6 +9,7 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import {
+    mockProjectReads,
     startMockModules,
     settle,
     type TStartedMockModules,
@@ -28,12 +29,17 @@ describe('ChapterSidebar', () => {
         sessionStorage.clear();
         stores = startMockModules();
         openChapter = vi.fn();
-        store = new TimelineStore(stores.api, stores.events, {
-            confirm: () => Promise.resolve(true),
-            showReferences: vi.fn(),
-            notify: vi.fn(),
-            openChapter,
-        });
+        store = new TimelineStore(
+            stores.api,
+            stores.events,
+            {
+                confirm: () => Promise.resolve(true),
+                showReferences: vi.fn(),
+                notify: vi.fn(),
+                openChapter,
+            },
+            mockProjectReads(stores.api)
+        );
         await store.load();
         store.select({ kind: 'chapter', id: CHAPTER });
         await mountAsync(

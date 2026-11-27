@@ -12,7 +12,7 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { settle } from '../../../test-utils/mockModules';
+import { mockProjectReads, settle } from '../../../test-utils/mockModules';
 import { TimelineStore } from '../TimelineStore';
 import { TriggerDialog } from '../TriggerDialog';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -32,12 +32,17 @@ describe('TriggerDialog', () => {
         }));
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, seed });
-        store = new TimelineStore(api, events, {
-            confirm: () => Promise.resolve(true),
-            showReferences: vi.fn(),
-            notify: vi.fn(),
-            openChapter: vi.fn(),
-        });
+        store = new TimelineStore(
+            api,
+            events,
+            {
+                confirm: () => Promise.resolve(true),
+                showReferences: vi.fn(),
+                notify: vi.fn(),
+                openChapter: vi.fn(),
+            },
+            mockProjectReads(api)
+        );
         await store.load();
         close = vi.fn();
         await mountAsync(

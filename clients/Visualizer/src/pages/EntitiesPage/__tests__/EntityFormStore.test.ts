@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TEntityDto, TItemDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
+import { mockProjectReads } from '../../../test-utils/mockModules';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { EntityFormStore } from '../EntityFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -22,7 +23,7 @@ describe('EntityFormStore', () => {
         sessionStorage.clear();
         events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        entities = new EntitiesModule({ api: api.apis.entities, story: api, events });
+        entities = new EntitiesModule({ api: api.apis.entities, story: mockProjectReads(api), chapters: api, events });
         store = new EntityFormStore({ entities, events });
         release = store.start();
     });

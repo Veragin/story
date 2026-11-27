@@ -9,17 +9,13 @@ import {
     type TStoryFormValue,
 } from '@story/ui';
 import { deepEqual } from '@story/shared';
-import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { isStaleError } from '../../core/http/staleConflict';
-import type { AuthStore } from '../../api/auth';
 import type { GitModule } from '../../modules/GitModule/GitModule';
-import type { StoryInfoStore } from '../../shell/storyInfoStore';
+import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 
 type TSettingsStoreOptions = {
-    api: TVisualizerApi;
-    auth: Pick<AuthStore, 'requireLogin'>;
-    storyInfo: Pick<StoryInfoStore, 'reload'>;
+    story: Pick<StoryModule, 'loadEditInfo' | 'updateInfo'>;
     git: Pick<GitModule, 'refresh'>;
 };
 
@@ -60,7 +56,7 @@ export class SettingsStore {
 
     load = async (): Promise<void> => {
         try {
-            this.applyInfo(await this.fetchEditInfo());
+            this.applyInfo(await this.options.story.loadEditInfo());
         } catch (e) {
             this.fail(e);
         }
@@ -76,9 +72,9 @@ export class SettingsStore {
             this.error = null;
         });
         try {
-            this.applyInfo(await this.options.api.updateStoryInfo(toUpdateBody(value, info.version)));
+            this.applyInfo(await this.options.story.updateInfo(toUpdateBody(value, info.version)));
             // the git author email follows a changed story email
-            await Promise.all([this.options.storyInfo.reload(), this.options.git.refresh()]);
+            await this.options.git.refresh();
             return true;
         } catch (e) {
             const current = isStaleError(e, isEditInfo) ? e.current : null;
@@ -102,15 +98,6 @@ export class SettingsStore {
         if (!this.conflict) return;
         this.info = this.conflict;
         this.conflict = null;
-    };
-
-    private fetchEditInfo = async (): Promise<TEditStoryInfoDto> => {
-        const info = await this.options.api.getStoryInfo();
-        if (info.access === 'edit') return info;
-        await this.options.auth.requireLogin();
-        const unlocked = await this.options.api.getStoryInfo();
-        if (unlocked.access === 'edit') return unlocked;
-        throw new Error(_('The story settings need the story password.'));
     };
 
     private applyInfo(info: TEditStoryInfoDto) {

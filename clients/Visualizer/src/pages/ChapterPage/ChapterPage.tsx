@@ -32,9 +32,9 @@ type TProps = {
 
 export const ChapterPage = observer(
     ({ chapterId, api = defaultApi, events = storyEvents }: TProps) => {
-        const { ai } = useModules();
+        const { ai, story } = useModules();
         const [store] = useState(
-            () => new ChapterGraphStore({ chapterId, api, events })
+            () => new ChapterGraphStore({ chapterId, api, story, events })
         );
 
         useEffect(() => store.start(), [store]);

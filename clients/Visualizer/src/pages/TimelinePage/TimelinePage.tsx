@@ -6,6 +6,8 @@ import AlarmIcon from '@mui/icons-material/Alarm';
 import { spacingCss } from '@story/ui';
 import { api, storyEvents } from '../../api';
 import { useVisualizerStore } from '../../context';
+import { useModules } from '../../app/useModules';
+import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 import { AddButton } from '../../components/buttons/AddButton';
 import { HelpButton } from '../../components/buttons/HelpButton';
 import { HintText } from '../../components/feedback/HintText';
@@ -25,21 +27,27 @@ import {
 
 const ALL = '__all__';
 
-const createStore = () =>
-    new TimelineStore(api, storyEvents, {
-        confirm: (o) => modals.confirm(o),
-        showReferences: showUndeletedReferences,
-        notify: toastNotify,
-        openChapter: (chapterId) =>
-            router.navigate({
-                page: 'chapter',
-                chapterId,
-            }),
-    });
+const createStore = (story: StoryModule) =>
+    new TimelineStore(
+        api,
+        storyEvents,
+        {
+            confirm: (o) => modals.confirm(o),
+            showReferences: showUndeletedReferences,
+            notify: toastNotify,
+            openChapter: (chapterId) =>
+                router.navigate({
+                    page: 'chapter',
+                    chapterId,
+                }),
+        },
+        story
+    );
 
 export const TimelinePage = observer(() => {
     const { timeManager } = useVisualizerStore();
-    const [store] = useState(createStore);
+    const { story } = useModules();
+    const [store] = useState(() => createStore(story));
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const viewRef = useRef<TimelineView | null>(null);
     const [tooltip, setTooltip] = useState<TTimelineTooltip>(null);

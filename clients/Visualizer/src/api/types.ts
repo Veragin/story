@@ -7,22 +7,17 @@ import type {
     TCreatePassageBody,
     TCreateTriggerBody,
     TDeleteMapBody,
-    TEditStoryInfoDto,
     TEngineSection,
     TEngineSectionDto,
     TGenerateImageBody,
     TGenerateImageResult,
-    THealthDto,
     TImageDto,
     TImageOwner,
     TMapDto,
     TOkDto,
     TPassageDto,
-    TProjectDto,
     TSourceDto,
     TSourceOwner,
-    TStoryAccessDto,
-    TStoryInfoDto,
     TTimelineLayoutDto,
     TTriggerDto,
     TUpdateChapterBody,
@@ -31,7 +26,6 @@ import type {
     TUpdateMapBody,
     TUpdatePassageBody,
     TUpdateSourceBody,
-    TUpdateStoryBody,
     TUpdateTimelineLayoutBody,
     TUpdateTriggerBody,
     TUploadImageBody,
@@ -45,14 +39,6 @@ export type TStoryImageFile = {
 };
 
 export type TVisualizerApi = {
-    health(): Promise<THealthDto>;
-    login(password: string): Promise<void>;
-    getStoryInfo(): Promise<TStoryInfoDto>;
-    updateStoryInfo(body: TUpdateStoryBody): Promise<TEditStoryInfoDto>;
-    requestPasswordReset(email: string): Promise<void>;
-    getStoryAccess(): Promise<TStoryAccessDto>;
-    getProject(): Promise<TProjectDto>;
-
     createChapter(body: TCreateChapterBody): Promise<TChapterDto>;
     getChapter(chapterId: string): Promise<TChapterDto>;
     updateChapter(chapterId: string, body: TUpdateChapterBody): Promise<TChapterDto>;

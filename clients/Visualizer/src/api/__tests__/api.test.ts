@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TChangeEvent } from '@story/protocol';
 import { ApiError } from '../../core/http/ApiError';
-import { AuthStore } from '../auth';
+import { createAuthApi } from '../../modules/AuthModule/authApi';
 import { matchesFilter } from '../../core/events/eventFilter';
 import { createHttpApi } from '../httpApi';
 import { createRequest, routeEffect } from '../../core/http/request';
@@ -268,41 +268,6 @@ describe('two tabs on one story', () => {
     });
 });
 
-describe('AuthStore', () => {
-    it('opens one prompt for every waiting request, and settles them all on login', async () => {
-        const login = vi.fn((password: string) =>
-            password === 'right' ? Promise.resolve() : Promise.reject(new ApiError(401, { error: 'unauthorized' }))
-        );
-        const auth = new AuthStore('example', { login, storyName: () => Promise.resolve('Example') });
-        const onLogin = vi.fn();
-        auth.onLogin(onLogin);
-        const a = auth.requireLogin();
-        const b = auth.requireLogin();
-        expect(auth.prompt).toEqual({ storyName: 'example' });
-        await Promise.resolve();
-        await Promise.resolve();
-        expect(auth.prompt).toEqual({ storyName: 'Example' });
-
-        await expect(auth.submit('wrong')).rejects.toMatchObject({ status: 401 });
-        expect(auth.prompt).not.toBeNull();
-        await auth.submit('right');
-        await expect(Promise.all([a, b])).resolves.toEqual([undefined, undefined]);
-        expect(auth.prompt).toBeNull();
-        expect(onLogin).toHaveBeenCalledTimes(1);
-    });
-
-    it('rejects the waiting requests with their reason on cancel', async () => {
-        const onCancel = vi.fn();
-        const auth = new AuthStore('example', { login: () => Promise.resolve(), onCancel });
-        const reason = new ApiError(401, { error: 'unauthorized' });
-        const wait = auth.requireLogin(reason);
-        auth.cancel();
-        await expect(wait).rejects.toBe(reason);
-        expect(onCancel).toHaveBeenCalled();
-        expect(auth.prompt).toBeNull();
-    });
-});
-
 describe('httpApi', () => {
     it('builds URLs from the protocol and throws ApiError with the body', async () => {
         const fetch = vi.fn((url: string, init?: RequestInit) => {
@@ -469,8 +434,8 @@ describe('httpApi', () => {
 
     it('reports an unreachable server', async () => {
         const fetch = vi.fn(() => Promise.resolve(new Response('Bad gateway', { status: 502 })));
-        const api = createHttpApi({ fetch: fetch as unknown as typeof globalThis.fetch });
-        const error = (await api.health().catch((e: unknown) => e)) as ApiError;
+        const auth = createAuthApi(createRequest({ fetch: fetch as unknown as typeof globalThis.fetch }));
+        const error = (await auth.health({}).catch((e: unknown) => e)) as ApiError;
         expect(error.status).toBe(502);
         expect(error.body.message).toMatch(/unreachable/);
     });
@@ -494,7 +459,7 @@ describe('story events over SSE', () => {
 describe('mockApi', () => {
     it('serves the sample story with versions and edges', async () => {
         const api = createMockApi();
-        const project = await api.getProject();
+        const project = await api.apis.story.getProject({});
         expect(project.chapters.map((c) => c.id)).toEqual(['village', 'kingdom', 'wedding']);
         expect(project.chapters.find((c) => c.id === 'wedding')?.name).toBe('Wedding Chapter');
         const { passages, edges } = await api.listChapterPassages('village');
@@ -557,7 +522,7 @@ describe('mockApi', () => {
         expect(writes).toHaveBeenCalledTimes(2);
         expect(seen).toMatchObject([{ kind: 'passage', id: 'village-thomas-intro' }]);
 
-        await api.login('secret');
+        await api.apis.auth.login({ storyId: 'example' }, { password: 'secret' });
         expect(writes).toHaveBeenCalledTimes(2);
     });
 
@@ -640,10 +605,10 @@ describe('mockApi images', () => {
         expect(await api.getImage('story', 'landing')).toMatchObject({ file: 'data/assets/landing.png', url: null });
         await expect(api.getImage('story', 'cover')).rejects.toBeInstanceOf(ApiError);
         const up = await api.uploadImage('story', 'landing', { version: '', data: 'iVBORw0KGgo=' });
-        expect(await api.getStoryInfo()).toMatchObject({ hasLandingImage: true });
+        expect(await api.apis.story.getStoryInfo({})).toMatchObject({ hasLandingImage: true });
         await expect(api.deleteImage('story', 'landing', { version: '' })).rejects.toMatchObject({ isStale: true });
         expect(await api.deleteImage('story', 'landing', { version: up.version })).toMatchObject({ url: null });
-        expect(await api.getStoryInfo()).toMatchObject({ hasLandingImage: false });
+        expect(await api.apis.story.getStoryInfo({})).toMatchObject({ hasLandingImage: false });
     });
 });
 

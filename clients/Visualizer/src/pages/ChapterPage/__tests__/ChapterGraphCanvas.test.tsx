@@ -30,7 +30,12 @@ describe('ChapterGraphCanvas', () => {
     beforeEach(async () => {
         sessionStorage.clear();
         const { api, events, modules } = createMockModules();
-        store = new ChapterGraphStore({ chapterId: 'kingdom', api, events });
+        store = new ChapterGraphStore({
+            chapterId: 'kingdom',
+            api,
+            story: modules.story,
+            events,
+        });
         release = store.start();
         await vi.waitFor(() => expect(store.status).not.toBe('loading'));
         ai = modules.ai;

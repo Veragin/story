@@ -53,7 +53,8 @@ describe('EntityForm', () => {
         api = mock.api;
         entities = new EntitiesModule({
             api: api.apis.entities,
-            story: api,
+            story: mock.modules.story,
+            chapters: api,
             events,
         });
         structure = new StructureModule({

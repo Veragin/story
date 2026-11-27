@@ -23,10 +23,7 @@ import { errorMessage } from '../../core/http/errorMessage';
 import { useModules } from '../../app/useModules';
 import { aiErrorMessage } from '../../modules/AiModule/aiErrors';
 import { modals } from '../../shell/modals';
-import {
-    storyInfo as defaultStoryInfo,
-    type StoryInfoStore,
-} from '../../shell/storyInfoStore';
+import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 import {
     mentionNameOf,
     type TMentionStores,
@@ -63,7 +60,7 @@ type TProps = Omit<
     // the owner's source file; with it the description may link another image with `@<path relative to it>`
     linkFrom?: string;
     api?: TVisualizerApi;
-    info?: Pick<StoryInfoStore, 'info'>;
+    info?: Pick<StoryModule, 'info'>;
     mentions?: TMentionStores;
 };
 
@@ -92,10 +89,11 @@ export const ImageEditor = observer(
         dataField,
         linkFrom,
         api = defaultApi,
-        info = defaultStoryInfo,
+        info: infoOverride,
         mentions: mentionsOverride,
     }: TProps) => {
-        const { ai, entities } = useModules();
+        const { ai, entities, story } = useModules();
+        const info = infoOverride ?? story;
         const mentions = mentionsOverride ?? {
             entities,
             passages: ai.passages,

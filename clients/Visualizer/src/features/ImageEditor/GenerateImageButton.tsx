@@ -1,7 +1,7 @@
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { observer } from 'mobx-react-lite';
 import type { AiModule } from '../../modules/AiModule/AiModule';
-import type { StoryInfoStore } from '../../shell/storyInfoStore';
+import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 
 type TImageGenerationAi = Pick<
@@ -11,7 +11,7 @@ type TImageGenerationAi = Pick<
 
 type TProps = {
     ai: TImageGenerationAi;
-    info: Pick<StoryInfoStore, 'info'>;
+    info: Pick<StoryModule, 'info'>;
     busy: boolean;
     disabled?: boolean;
     onClick: () => void;

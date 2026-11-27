@@ -11,7 +11,7 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { settle } from '../../../test-utils/mockModules';
+import { createMockAuth, settle } from '../../../test-utils/mockModules';
 import { GitCommitDialog } from '../GitCommitDialog';
 import { GitModule } from '../../../modules/GitModule/GitModule';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -28,7 +28,7 @@ describe('GitCommitDialog', () => {
         api = createMockApi({ events });
         store = new GitModule({
             api: api.apis.git,
-            storyAccess: api.getStoryAccess,
+            auth: createMockAuth(api),
             events,
             refreshDelayMs: 0,
         });

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Typography } from '@mui/material';
 import { observer } from 'mobx-react-lite';
-import { api as defaultApi, auth, type TVisualizerApi } from '../../api';
+import { api as defaultApi, type TVisualizerApi } from '../../api';
 import { FormPage } from '../../components/layout/FormPage';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import {
@@ -15,10 +15,6 @@ import {
     SETTINGS_SECTIONS,
     type TSettingsSection,
 } from '../../shell';
-import {
-    storyInfo as defaultStoryInfo,
-    type StoryInfoStore,
-} from '../../shell/storyInfoStore';
 import { AiSettings } from './AiSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { GitSettings } from './GitSettings';
@@ -35,19 +31,12 @@ const SECTION_TITLES: Record<TSettingsSection, () => string> = {
 type TProps = {
     section?: TSettingsSection;
     api?: TVisualizerApi;
-    storyInfo?: StoryInfoStore;
 };
 
 export const SettingsPage = observer(
-    ({
-        section = DEFAULT_SECTION,
-        api = defaultApi,
-        storyInfo = defaultStoryInfo,
-    }: TProps) => {
-        const { git, ai } = useModules();
-        const [store] = useState(
-            () => new SettingsStore({ api, auth, storyInfo, git })
-        );
+    ({ section = DEFAULT_SECTION, api = defaultApi }: TProps) => {
+        const { git, ai, story } = useModules();
+        const [store] = useState(() => new SettingsStore({ story, git }));
 
         useEffect(() => void store.load(), [store]);
         useEffect(() => git.start(), [git]);
@@ -71,7 +60,7 @@ export const SettingsPage = observer(
                         <GeneralSettings
                             store={store}
                             api={api}
-                            storyInfo={storyInfo}
+                            story={story}
                         />
                     );
                 case 'ai':

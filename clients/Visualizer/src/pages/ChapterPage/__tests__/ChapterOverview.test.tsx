@@ -3,6 +3,7 @@ import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import { mockProjectReads } from '../../../test-utils/mockModules';
 import {
     $,
     click,
@@ -31,7 +32,12 @@ describe('ChapterOverview', () => {
         sessionStorage.clear();
         events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        store = new ChapterGraphStore({ chapterId: 'village', api, events });
+        store = new ChapterGraphStore({
+            chapterId: 'village',
+            api,
+            story: mockProjectReads(api),
+            events,
+        });
         release = store.start();
         await vi.waitFor(() => expect(store.status).not.toBe('loading'));
         onEditInfo = vi.fn();

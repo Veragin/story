@@ -440,7 +440,7 @@ describe('ImageEditor generation', () => {
         }));
         const ai = modules.ai;
         await ai.load();
-        const info = { info: await api.getStoryInfo() };
+        const info = { info: await api.apis.story.getStoryInfo({}) };
         return { ai, info };
     };
 

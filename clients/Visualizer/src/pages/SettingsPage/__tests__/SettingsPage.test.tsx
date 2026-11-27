@@ -20,7 +20,7 @@ import { GitModule } from '../../../modules/GitModule/GitModule';
 import { ModalHost } from '../../../shell/ModalHost';
 import { modals } from '../../../shell/modals';
 import type { TSettingsSection } from '../../../shell/router';
-import { StoryInfoStore } from '../../../shell/storyInfoStore';
+import type { StoryModule } from '../../../modules/StoryModule/StoryModule';
 import { settle } from '../../../test-utils/mockModules';
 import { SettingsPage } from '../SettingsPage';
 import type { StoryEvents } from '../../../core/events/StoryEvents';
@@ -29,7 +29,7 @@ describe('SettingsPage', () => {
     let api: TMockApi;
     let modules: TModules;
     let git: GitModule;
-    let info: StoryInfoStore;
+    let info: StoryModule;
     let release: () => void;
 
     beforeEach(async () => {
@@ -37,11 +37,11 @@ describe('SettingsPage', () => {
         ({ api, events, modules } = createMockModules({ aiCredits: 42 }));
         git = new GitModule({
             api: api.apis.git,
-            storyAccess: api.getStoryAccess,
+            auth: modules.auth,
             events,
             refreshDelayMs: 0,
         });
-        info = new StoryInfoStore(api);
+        info = modules.story;
         release = git.start();
         await settle();
     });
@@ -59,7 +59,7 @@ describe('SettingsPage', () => {
         showSection = setSection;
         return (
             <ModulesContext.Provider value={{ ...modules, git }}>
-                <SettingsPage section={section} api={api} storyInfo={info} />
+                <SettingsPage section={section} api={api} />
             </ModulesContext.Provider>
         );
     };
@@ -122,7 +122,7 @@ describe('SettingsPage', () => {
             await settle();
         });
 
-        expect(await api.getStoryInfo()).toMatchObject({
+        expect(await api.apis.story.getStoryInfo({})).toMatchObject({
             name: 'Renamed',
             email: 'me@example.com',
         });

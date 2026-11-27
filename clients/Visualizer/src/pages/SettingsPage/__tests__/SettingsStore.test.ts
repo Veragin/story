@@ -2,7 +2,8 @@ import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { GitModule } from '../../../modules/GitModule/GitModule';
-import { settle } from '../../../test-utils/mockModules';
+import { StoryModule } from '../../../modules/StoryModule/StoryModule';
+import { createMockAuth, settle } from '../../../test-utils/mockModules';
 import { SettingsStore } from '../SettingsStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
@@ -11,18 +12,18 @@ describe('SettingsStore', () => {
     let git: GitModule;
     let release: () => void;
     let requireLogin: ReturnType<typeof vi.fn<() => Promise<void>>>;
-    let reloadInfo: ReturnType<typeof vi.fn<() => Promise<void>>>;
+    let story: StoryModule;
     let store: SettingsStore;
 
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        git = new GitModule({ api: api.apis.git, storyAccess: api.getStoryAccess, events, refreshDelayMs: 0 });
+        git = new GitModule({ api: api.apis.git, auth: createMockAuth(api), events, refreshDelayMs: 0 });
         release = git.start();
         await settle();
         requireLogin = vi.fn<() => Promise<void>>(() => Promise.resolve());
-        reloadInfo = vi.fn<() => Promise<void>>(() => Promise.resolve());
-        store = new SettingsStore({ api, auth: { requireLogin }, storyInfo: { reload: reloadInfo }, git });
+        story = new StoryModule({ api: api.apis.story, auth: { requireLogin } });
+        store = new SettingsStore({ story, git });
     });
 
     afterEach(() => release());
@@ -43,7 +44,7 @@ describe('SettingsStore', () => {
 
     it('asks for the password when the story info is public, then loads again', async () => {
         const getStoryInfo = vi
-            .spyOn(api, 'getStoryInfo')
+            .spyOn(api.apis.story, 'getStoryInfo')
             .mockResolvedValueOnce({ access: 'public', id: 'example', name: 'Example', author: '', description: '' });
         await store.load();
         expect(requireLogin).toHaveBeenCalledOnce();
@@ -51,7 +52,7 @@ describe('SettingsStore', () => {
         expect(store.info?.access).toBe('edit');
     });
 
-    it('saves, reloads the story info and keeps the form on the saved values', async () => {
+    it('saves, updates the story info and keeps the form on the saved values', async () => {
         await store.load();
         edit({ name: 'Renamed', email: ' me@example.com ' });
         expect(await store.save()).toBe(true);
@@ -59,12 +60,12 @@ describe('SettingsStore', () => {
         expect(store.info?.version).not.toBe('mock-story');
         expect(store.value?.email).toBe('me@example.com');
         expect(store.submitted).toBe(false);
-        expect(reloadInfo).toHaveBeenCalledOnce();
+        expect(story.info).toMatchObject({ name: 'Renamed' });
     });
 
     it('does not save an invalid form and blocks the submit', async () => {
         await store.load();
-        const update = vi.spyOn(api, 'updateStoryInfo');
+        const update = vi.spyOn(api.apis.story, 'updateStoryInfo');
         edit({ email: 'nope' });
         expect(await store.save()).toBe(false);
         expect(store.errors.email).toBeDefined();
@@ -76,7 +77,7 @@ describe('SettingsStore', () => {
         await store.load();
         const loaded = store.info;
         if (!loaded) throw new Error('Not loaded');
-        await api.updateStoryInfo({ version: loaded.version, name: 'Theirs' });
+        await api.apis.story.updateStoryInfo({}, { version: loaded.version, name: 'Theirs' });
 
         edit({ name: 'Mine' });
         expect(await store.save()).toBe(false);
@@ -91,7 +92,7 @@ describe('SettingsStore', () => {
 
         const saved = store.info;
         if (!saved) throw new Error('Not saved');
-        await api.updateStoryInfo({ version: saved.version, name: 'Theirs again' });
+        await api.apis.story.updateStoryInfo({}, { version: saved.version, name: 'Theirs again' });
         edit({ name: 'Mine again' });
         await store.save();
         store.reload();
