@@ -28,8 +28,8 @@ import {
     type TVisibilityScope,
 } from '../domain/structure/structureContext';
 import type { EntityStore } from './EntityStore';
-import { RefCountedSubscription } from './RefCountedSubscription';
 import type { StoryEvents } from '../core/events/StoryEvents';
+import { Subscriptions } from '../core/events/Subscriptions';
 
 export type TPrivateMembers = {
     types: readonly TStructTypeDto[];
@@ -58,23 +58,25 @@ export class StructureStore implements IStructureContext {
     writeError: string | null = null;
 
     private readonly api: TVisualizerApi;
-    private readonly events?: StoryEvents;
     private readonly entities: EntityStore;
-    private readonly subscription: RefCountedSubscription;
+    private readonly subscriptions: Subscriptions;
     private loadToken = 0;
 
     constructor({ api, events, entities }: TStructureStoreOptions) {
         this.api = api;
-        this.events = events;
         this.entities = entities;
-        this.subscription = new RefCountedSubscription(() => this.subscribe());
-        makeAutoObservable<StructureStore, 'api' | 'events' | 'entities' | 'subscription' | 'loadToken'>(
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.subscribe('structure', () => void this.load())],
+            resync: () => void this.load(),
+            onStart: () => void this.load(),
+        });
+        makeAutoObservable<StructureStore, 'api' | 'entities' | 'subscriptions' | 'loadToken'>(
             this,
             {
                 api: false,
-                events: false,
                 entities: false,
-                subscription: false,
+                subscriptions: false,
                 loadToken: false,
                 structure: observable.ref,
             },
@@ -184,12 +186,8 @@ export class StructureStore implements IStructureContext {
         return target ? this.entities.optionsOf(target) : [];
     }
 
-    // Returns the release; the subscription stays while any page holds it.
     start(): () => void {
-        const fresh = !this.subscription.active;
-        const release = this.subscription.acquire();
-        if (fresh) void this.load();
-        return release;
+        return this.subscriptions.start();
     }
 
     async load() {
@@ -288,10 +286,5 @@ export class StructureStore implements IStructureContext {
 
     private patch(change: Partial<Pick<TStructureDto, 'literals' | 'types'>>) {
         if (this.structure) this.structure = { ...this.structure, ...change };
-    }
-
-    private subscribe() {
-        if (!this.events) return [];
-        return [this.events.subscribe('structure', () => void this.load()), this.events.onResync(this.load)];
     }
 }

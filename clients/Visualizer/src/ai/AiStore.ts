@@ -13,7 +13,7 @@ import { ApiError } from '../core/http/ApiError';
 import type { TAiEventsConnection } from '../api/aiEvents';
 import type { AuthStore } from '../api/auth';
 import type { EntityStore } from '../stores/EntityStore';
-import { RefCountedSubscription } from '../stores/RefCountedSubscription';
+import { Subscriptions } from '../core/events/Subscriptions';
 import { getUiState, setUiState } from '../core/uiState';
 import { formatMention, type TMentionClass } from './aiMentions';
 import { AiSuggestStore } from './AiSuggestStore';
@@ -56,20 +56,24 @@ export class AiStore {
     readonly passages: TPassageIndex;
 
     private readonly api: TVisualizerApi;
-    private readonly auth?: Pick<AuthStore, 'onLogin'>;
-    private readonly entities?: Pick<EntityStore, 'project' | 'start'>;
-    private readonly subscription: RefCountedSubscription;
+    private readonly subscriptions: Subscriptions;
     private connection: TAiEventsConnection | null = null;
     private localCounter = 0;
     private loadToken = 0;
 
     constructor({ api, auth, entities, passages }: TAiStoreOptions) {
         this.api = api;
-        this.auth = auth;
-        this.entities = entities;
         this.passages = passages ?? new PassageIndex({ api, entities });
         this.open = getUiState<unknown>(AI_OPEN_KEY, false) === true;
-        this.subscription = new RefCountedSubscription(() => this.subscribe());
+        this.subscriptions = new Subscriptions({
+            acquire: () => [
+                () => runInAction(() => this.disconnect()),
+                this.passages.start(),
+                ...(entities ? [entities.start()] : []),
+                ...(auth ? [auth.onLogin(() => void this.load())] : []),
+            ],
+            onStart: () => void this.load(),
+        });
         makeObservable<AiStore, 'applyDto' | 'syncConnection'>(this, {
             open: observable,
             available: observable,
@@ -126,7 +130,7 @@ export class AiStore {
         return !this.locked && length > 0 && length <= AI_MESSAGE_MAX_LENGTH;
     }
 
-    start = (): (() => void) => this.subscription.acquire();
+    start = (): (() => void) => this.subscriptions.start();
 
     setOpen = (open: boolean) => {
         this.open = open;
@@ -292,9 +296,9 @@ export class AiStore {
     }
 
     private syncConnection() {
-        if (this.visible && this.subscription.active && !this.connection) {
+        if (this.visible && this.subscriptions.active && !this.connection) {
             this.connection = this.api.aiEvents((event) => this.applyEvent(event));
-        } else if (!(this.visible && this.subscription.active) && this.connection) {
+        } else if (!(this.visible && this.subscriptions.active) && this.connection) {
             this.disconnect();
         }
     }
@@ -303,19 +307,5 @@ export class AiStore {
         this.connection?.close();
         this.connection = null;
         this.touchedFiles = [];
-    }
-
-    private subscribe() {
-        void this.load();
-        const offs = [() => runInAction(() => this.disconnect())];
-        if (this.entities) offs.push(this.entities.start());
-        if (this.auth) {
-            offs.push(
-                this.auth.onLogin(() => {
-                    void this.load();
-                })
-            );
-        }
-        return offs;
     }
 }

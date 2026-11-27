@@ -5,6 +5,7 @@ import { displayText } from '../domain/passageText';
 import type { EntityStore } from '../stores/EntityStore';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
 import type { StoryEvents } from '../core/events/StoryEvents';
+import { Subscriptions } from '../core/events/Subscriptions';
 
 export type TChapterPassages = {
     readonly passages: readonly TPassageDto[];
@@ -33,16 +34,23 @@ export class PassageIndex implements TPassageIndex {
     private cache: TPassageEntry[] | null = null;
     private stale = false;
     private generation = 0;
-    private subscribed = false;
 
     private readonly api: TVisualizerApi;
-    private readonly events?: StoryEvents;
     private readonly entities?: Pick<EntityStore, 'project'>;
+    private readonly subscriptions: Subscriptions;
 
     constructor({ api, events, entities }: TPassageIndexOptions) {
         this.api = api;
-        this.events = events;
         this.entities = entities;
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [
+                events.subscribe('passage', () => this.invalidate()),
+                events.subscribe('chapter', () => this.invalidate()),
+                events.onWrite(() => this.invalidate()),
+            ],
+            resync: () => this.invalidate(),
+        });
         makeObservable<PassageIndex, 'attached' | 'cache' | 'invalidate'>(this, {
             fetching: observable,
             attached: observable.ref,
@@ -75,9 +83,10 @@ export class PassageIndex implements TPassageIndex {
         });
     };
 
+    start = (): (() => void) => this.subscriptions.start();
+
     load = () => {
-        if (this.attached || this.fetching || (this.cache && !this.stale)) return;
-        this.subscribe();
+        if (this.attached || this.fetching || (this.cache && !this.stale && this.subscriptions.active)) return;
         void this.fetchAll();
     };
 
@@ -105,13 +114,4 @@ export class PassageIndex implements TPassageIndex {
         this.generation++;
         this.stale = true;
     };
-
-    private subscribe() {
-        if (this.subscribed || !this.events) return;
-        this.subscribed = true;
-        this.events.subscribe('passage', this.invalidate);
-        this.events.subscribe('chapter', this.invalidate);
-        this.events.onResync(this.invalidate);
-        this.events.onWrite(this.invalidate);
-    }
 }

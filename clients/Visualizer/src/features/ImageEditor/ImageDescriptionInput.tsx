@@ -134,10 +134,15 @@ export const ImageDescriptionInput = observer(
 
         if (token && !mentioned) setMentioned(true);
 
-        useEffect(
-            () => (mentioned ? mentions.entities.start() : undefined),
-            [mentioned, mentions.entities]
-        );
+        useEffect(() => {
+            if (!mentioned) return undefined;
+            const releaseEntities = mentions.entities.start();
+            const releasePassages = mentions.passages.start();
+            return () => {
+                releaseEntities();
+                releasePassages();
+            };
+        }, [mentioned, mentions.entities, mentions.passages]);
 
         useEffect(() => {
             if (wantsPassages) passages.load();

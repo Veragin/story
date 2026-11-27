@@ -19,8 +19,8 @@ import {
 import type { TVisualizerApi } from '../api';
 import { errorMessage } from '../core/http/errorMessage';
 import type { TOption } from '../domain/structure/option';
-import { RefCountedSubscription } from './RefCountedSubscription';
 import type { StoryEvents } from '../core/events/StoryEvents';
+import { Subscriptions } from '../core/events/Subscriptions';
 
 type TEntityStoreOptions = {
     api: TVisualizerApi;
@@ -40,20 +40,26 @@ export class EntityStore {
     catalogs: Record<string, TCatalogEntryDto[]> = {};
 
     readonly api: TVisualizerApi;
-    private readonly events?: StoryEvents;
-    private readonly subscription: RefCountedSubscription;
+    private readonly subscriptions: Subscriptions;
     private listTokens: Partial<Record<TEntityKind, number>> = {};
 
     constructor({ api, events }: TEntityStoreOptions) {
         this.api = api;
-        this.events = events;
-        this.subscription = new RefCountedSubscription(() => this.subscribe());
-        makeAutoObservable<EntityStore, 'events' | 'subscription' | 'listTokens'>(
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [
+                events.subscribe('entity', this.onEntityEvent),
+                events.subscribe('project', this.onProjectEvent),
+                events.subscribe('catalog', this.onCatalogEvent),
+            ],
+            resync: () => void this.refreshAll(),
+            onStart: () => void (this.project ? this.refreshAll() : this.loadProject()),
+        });
+        makeAutoObservable<EntityStore, 'subscriptions' | 'listTokens'>(
             this,
             {
                 api: false,
-                events: false,
-                subscription: false,
+                subscriptions: false,
                 listTokens: false,
                 // Replaced, never mutated: plain objects stay plain (the api deep-clones bodies).
                 lists: observable.ref,
@@ -88,12 +94,8 @@ export class EntityStore {
         }
     }
 
-    // Returns the release; the subscription stays while any page holds it.
     start(): () => void {
-        const fresh = !this.subscription.active;
-        const release = this.subscription.acquire();
-        if (fresh) void (this.project ? this.refreshAll() : this.loadProject());
-        return release;
+        return this.subscriptions.start();
     }
 
     async loadList(kind: TEntityKind) {
@@ -224,16 +226,6 @@ export class EntityStore {
         const chapters = (this.project?.chapters ?? []).filter((c) => c.characterIds.includes(characterId));
         const results = await Promise.all(chapters.map((c) => this.api.getChapter(c.id).catch(() => null)));
         return results.flatMap((ch) => ch?.characters.find((c) => c.characterId === characterId)?.passageIds ?? []);
-    }
-
-    private subscribe() {
-        if (!this.events) return [];
-        return [
-            this.events.subscribe('entity', this.onEntityEvent),
-            this.events.subscribe('project', this.onProjectEvent),
-            this.events.subscribe('catalog', this.onCatalogEvent),
-            this.events.onResync(this.refreshAll),
-        ];
     }
 
     private onEntityEvent(event: TChangeEvent) {

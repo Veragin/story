@@ -69,6 +69,7 @@ describe('AiInput', () => {
             loading: false,
             inChapter: false,
             load: () => {},
+            start: () => () => {},
             attachChapter: () => () => {},
             ...overrides,
         };

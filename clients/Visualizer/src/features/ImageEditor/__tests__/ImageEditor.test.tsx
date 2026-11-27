@@ -61,6 +61,7 @@ const testMentions = (): TMentionStores => ({
         loading: false,
         inChapter: false,
         load: vi.fn(),
+        start: vi.fn(() => () => {}),
     },
 });
 

@@ -10,6 +10,7 @@ describe('PassageIndex', () => {
     let api: TMockApi;
     let events: StoryEvents;
     let index: PassageIndex;
+    let stop: () => void;
 
     const ids = () => index.passages.map((p) => p.id);
 
@@ -18,6 +19,7 @@ describe('PassageIndex', () => {
         api = createMockApi({ events });
         const project = await api.getProject();
         index = new PassageIndex({ api, events, entities: { project } });
+        stop = index.start();
     });
 
     it("uses the attached chapter's passages without calling the api", async () => {
@@ -69,6 +71,17 @@ describe('PassageIndex', () => {
         index.load();
         expect(list).not.toHaveBeenCalled();
 
+        events.dispatch({ kind: 'passage', id: 'village-thomas-intro', version: null, chapterId: 'village' });
+        index.load();
+        await settle();
+        expect(list).toHaveBeenCalled();
+    });
+
+    it('stops listening when released and refetches on the next load', async () => {
+        index.load();
+        await settle();
+        stop();
+        const list = vi.spyOn(api, 'listChapterPassages');
         events.dispatch({ kind: 'passage', id: 'village-thomas-intro', version: null, chapterId: 'village' });
         index.load();
         await settle();

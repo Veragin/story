@@ -14,8 +14,8 @@ import type { TVisualizerApi } from '../api';
 import { errorBodyMessage, errorMessage } from '../core/http/errorMessage';
 import { ApiError } from '../core/http/ApiError';
 import type { AuthStore } from '../api/auth';
-import { RefCountedSubscription } from '../stores/RefCountedSubscription';
 import type { StoryEvents } from '../core/events/StoryEvents';
+import { Subscriptions } from '../core/events/Subscriptions';
 
 export type TGitFailure = { ok: false; code: TApiErrorCode | null; message: string; files: string[] };
 export type TGitResult<T> = { ok: true; value: T } | TGitFailure;
@@ -58,12 +58,10 @@ export class GitStore {
     lastError: string | null = null;
 
     private readonly api: TVisualizerApi;
-    private readonly events?: StoryEvents;
-    private readonly auth?: Pick<AuthStore, 'onLogin'>;
     private readonly fetchThrottleMs: number;
     private readonly refreshDelayMs: number;
     private readonly now: () => number;
-    private readonly subscription: RefCountedSubscription;
+    private readonly subscriptions: Subscriptions;
     private lastFetchAt: number | null = null;
     private refreshTimer: ReturnType<typeof setTimeout> | null = null;
     private loadToken = 0;
@@ -78,12 +76,16 @@ export class GitStore {
         now = Date.now,
     }: TGitStoreOptions) {
         this.api = api;
-        this.events = events;
-        this.auth = auth;
         this.fetchThrottleMs = fetchThrottleMs;
         this.refreshDelayMs = refreshDelayMs;
         this.now = now;
-        this.subscription = new RefCountedSubscription(() => this.subscribe());
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.onWrite(this.scheduleRefresh), events.subscribe('*', this.scheduleRefresh)],
+            resync: () => void this.load(),
+            acquire: () => [() => this.cancelRefresh(), ...(auth ? [auth.onLogin(() => void this.load())] : [])],
+            onStart: () => void this.load(),
+        });
         makeObservable<GitStore, 'setStatus'>(this, {
             canEdit: observable,
             dto: observable.ref,
@@ -139,7 +141,7 @@ export class GitStore {
         return JSON.stringify([branch, head?.hash, localBranches, remoteBranches, lastFetchedAt]);
     }
 
-    start = (): (() => void) => this.subscription.acquire();
+    start = (): (() => void) => this.subscriptions.start();
 
     clearError = () => {
         this.lastError = null;
@@ -310,19 +312,5 @@ export class GitStore {
     private cancelRefresh() {
         if (this.refreshTimer) clearTimeout(this.refreshTimer);
         this.refreshTimer = null;
-    }
-
-    private subscribe() {
-        void this.load();
-        const offs = [() => this.cancelRefresh()];
-        if (this.events) {
-            offs.push(
-                this.events.onResync(() => void this.load()),
-                this.events.onWrite(this.scheduleRefresh),
-                this.events.subscribe('*', this.scheduleRefresh)
-            );
-        }
-        if (this.auth) offs.push(this.auth.onLogin(() => void this.load()));
-        return offs;
     }
 }

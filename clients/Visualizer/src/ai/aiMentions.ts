@@ -29,6 +29,7 @@ export type TPassageSource = {
     readonly loading: boolean;
     readonly inChapter: boolean;
     load: () => void;
+    start: () => () => void;
 };
 
 export type TMentionSources = {

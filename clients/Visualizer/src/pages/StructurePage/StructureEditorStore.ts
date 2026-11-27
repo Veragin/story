@@ -13,6 +13,7 @@ import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
 import type { TWriteResult } from '../../core/http/writeResult';
+import { Subscriptions } from '../../core/events/Subscriptions';
 import { privateOwnerOf } from '../../domain/structure/structureContext';
 import { touchedSummary } from './structureText';
 
@@ -48,10 +49,21 @@ export class StructureEditorStore {
     readonly type: DraftResource<TStructTypeDto, TTypeDraft>;
     readonly literal: DraftResource<TLiteralDto, TLiteralValueRow[]>;
     private resetIncompatible = false;
+    private readonly subscriptions: Subscriptions;
 
     constructor({ structure, entities }: { structure: StructureStore; entities: EntityStore }) {
         this.structure = structure;
         this.entities = entities;
+        this.subscriptions = new Subscriptions({
+            acquire: () => [
+                this.structure.start(),
+                reaction(
+                    () => [this.selectedType, this.selectedLiteral],
+                    () => this.sync(),
+                    { fireImmediately: true }
+                ),
+            ],
+        });
         this.type = new DraftResource<TStructTypeDto, TTypeDraft>({
             toDraft: (base) => ({ rows: structureRows(base.fields), newLiterals: [] }),
             sameDraft: deepEqual,
@@ -69,9 +81,16 @@ export class StructureEditorStore {
                     renames: literalRenames(rows),
                 }),
         });
-        makeAutoObservable<StructureEditorStore, 'resetIncompatible'>(
+        makeAutoObservable<StructureEditorStore, 'resetIncompatible' | 'subscriptions'>(
             this,
-            { structure: false, entities: false, type: false, literal: false, resetIncompatible: false },
+            {
+                structure: false,
+                entities: false,
+                type: false,
+                literal: false,
+                resetIncompatible: false,
+                subscriptions: false,
+            },
             { autoBind: true }
         );
     }
@@ -91,16 +110,7 @@ export class StructureEditorStore {
     }
 
     start(): () => void {
-        const release = this.structure.start();
-        const stop = reaction(
-            () => [this.selectedType, this.selectedLiteral],
-            () => this.sync(),
-            { fireImmediately: true }
-        );
-        return () => {
-            stop();
-            release();
-        };
+        return this.subscriptions.start();
     }
 
     show(section: TStructureSection, name?: string) {

@@ -39,6 +39,7 @@ describe('AiSuggestStore', () => {
             loading: false,
             inChapter: false,
             load: () => {},
+            start: () => () => {},
             attachChapter: () => () => {},
         });
         store = new AiStore({ api: createMockApi(), entities, passages });
