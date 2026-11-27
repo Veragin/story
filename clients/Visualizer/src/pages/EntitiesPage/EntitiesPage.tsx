@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { styled, Tab, Tabs } from '@mui/material';
 import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
 import type { TEntityKind } from '@story/protocol';
 import { useModules } from '../../app/useModules';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
-import { PageContainer, router } from '../../shell';
+import { PageContainer, router, usePageStore } from '../../shell';
 import { CatalogEntryForm } from './CatalogEntryForm';
 import { CatalogFormStore } from './CatalogFormStore';
 import { CatalogList } from './CatalogList';
@@ -30,21 +30,14 @@ const catalogTab = (catalog: string) => `catalog:${catalog}`;
 
 export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
     const { structure, entities, events } = useModules();
-    const [s] = useState(() => new EntityFormStore({ entities, events }));
-    const [c] = useState(() => new CatalogFormStore({ entities, events }));
+    useEffect(() => structure.start(), [structure]);
+    const s = usePageStore(() => new EntityFormStore({ entities, events }));
+    const c = usePageStore(() => new CatalogFormStore({ entities, events }));
 
     useEffect(() => {
-        const releaseStructure = structure.start();
-        const dispose = s.start();
-        const disposeCatalogs = c.start();
         void s.refreshSelected();
         void c.refreshSelected();
-        return () => {
-            disposeCatalogs();
-            dispose();
-            releaseStructure();
-        };
-    }, [s, c, structure]);
+    }, [s, c]);
 
     useEffect(() => {
         if (catalog) {

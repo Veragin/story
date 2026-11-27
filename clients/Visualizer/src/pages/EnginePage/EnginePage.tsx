@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import {
     ENGINE_SECTIONS,
@@ -11,7 +11,7 @@ import {
     type TSideMenuEntry,
 } from '../../components/layout/SideMenu';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
-import { PageContainer, router } from '../../shell';
+import { PageContainer, router, usePageStore } from '../../shell';
 import { EngineEditorStore } from './EngineEditorStore';
 import { EngineSectionEditor } from './EngineSectionEditor';
 import { ENGINE_SECTION_INFO } from './engineSections';
@@ -30,12 +30,11 @@ const secondaryOf = (dto: TEngineSectionDto | undefined) => {
 export const EnginePage = observer(
     ({ section, editor: editorOverride }: TProps) => {
         const modules = useModules();
-        const [editor] = useState(
+        const editor = usePageStore(
             () =>
                 editorOverride ??
                 new EngineEditorStore({ modules, events: modules.events })
         );
-        useEffect(() => editor.start(), [editor]);
 
         useEffect(() => {
             if (!section) {
