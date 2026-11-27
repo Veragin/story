@@ -26,11 +26,11 @@ import { TextInput } from '../../components/inputs/TextInput';
 import { InlineRow } from '../../components/layout/InlineRow';
 import { useVisualizerStore } from '../../context';
 import { askDeleteBranch, cleanBeforeSwitch } from './gitDialogs';
-import type { GitStore } from '../../git/GitStore';
+import type { GitModule } from '../../modules/GitModule/GitModule';
 import { relativeAge } from './relativeAge';
 
 type TProps = {
-    store: GitStore;
+    store: GitModule;
     onClose: () => void;
 };
 

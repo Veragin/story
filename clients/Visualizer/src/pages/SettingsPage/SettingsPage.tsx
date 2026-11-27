@@ -9,8 +9,8 @@ import {
     SideMenu,
     type TSideMenuEntry,
 } from '../../components/layout/SideMenu';
-import { aiStore, gitStore } from '../../context';
-import type { GitStore } from '../../git/GitStore';
+import { useModules } from '../../app/useModules';
+import { aiStore } from '../../context';
 import {
     PageContainer,
     router,
@@ -37,7 +37,6 @@ const SECTION_TITLES: Record<TSettingsSection, () => string> = {
 type TProps = {
     section?: TSettingsSection;
     api?: TVisualizerApi;
-    git?: GitStore;
     ai?: AiStore;
     storyInfo?: StoryInfoStore;
 };
@@ -46,10 +45,10 @@ export const SettingsPage = observer(
     ({
         section = DEFAULT_SECTION,
         api = defaultApi,
-        git = gitStore,
         ai = aiStore,
         storyInfo = defaultStoryInfo,
     }: TProps) => {
+        const { git } = useModules();
         const [store] = useState(
             () => new SettingsStore({ api, auth, storyInfo, git })
         );

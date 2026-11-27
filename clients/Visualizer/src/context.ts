@@ -4,7 +4,6 @@ import type { TMentionStores } from './ai/aiMentions';
 import { AiStore } from './ai/AiStore';
 import { PassageIndex } from './ai/PassageIndex';
 import { api, storyEvents, auth } from './api';
-import { GitStore } from './git/GitStore';
 import { EntityStore } from './stores/EntityStore';
 import { StructureStore } from './stores/StructureStore';
 
@@ -18,8 +17,6 @@ export const [visualizerStoreContext, useVisualizerStore] =
 export const entityStore = new EntityStore({ api, events: storyEvents });
 
 export const structureStore = new StructureStore({ api, events: storyEvents, entities: entityStore });
-
-export const gitStore = new GitStore({ api, events: storyEvents, auth });
 
 export const aiStore = new AiStore({
     api,

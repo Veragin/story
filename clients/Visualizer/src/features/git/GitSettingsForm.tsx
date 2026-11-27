@@ -18,10 +18,14 @@ import { ActionRow } from '../../components/layout/ActionRow';
 import { InlineRow } from '../../components/layout/InlineRow';
 import { modals } from '../../shell';
 import { GitDisconnectPanel } from './GitDisconnectPanel';
-import type { GitStore, TGitConfigPatch, TGitResult } from '../../git/GitStore';
+import type {
+    GitModule,
+    TGitConfigPatch,
+    TGitResult,
+} from '../../modules/GitModule/GitModule';
 
 type TProps = {
-    store: GitStore;
+    store: GitModule;
 };
 
 const setupMode = (value: string | undefined): TGitSetupMode =>

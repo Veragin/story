@@ -1,6 +1,5 @@
 import type { TGitBranchDto } from '@story/protocol';
 import { showToast } from '@story/ui';
-import { gitStore } from '../../context';
 import { modals, router } from '../../shell';
 import { GitBranchDialog } from './GitBranchDialog';
 import { GitCommitDialog } from './GitCommitDialog';
@@ -12,9 +11,9 @@ import {
     GitDirtySwitchDialog,
     type TDirtySwitchChoice,
 } from './GitDirtySwitchDialog';
-import type { GitStore } from '../../git/GitStore';
+import type { GitModule } from '../../modules/GitModule/GitModule';
 
-const commitChanges = (store: GitStore): Promise<boolean> =>
+const commitChanges = (store: GitModule): Promise<boolean> =>
     modals.ask<boolean>(
         (answer) => (
             <GitCommitDialog
@@ -26,7 +25,7 @@ const commitChanges = (store: GitStore): Promise<boolean> =>
         false
     );
 
-export const forcePush = async (store: GitStore): Promise<void> => {
+export const forcePush = async (store: GitModule): Promise<void> => {
     const confirmed = await modals.confirm({
         title: _('Force push?'),
         message: _(
@@ -41,7 +40,7 @@ export const forcePush = async (store: GitStore): Promise<void> => {
     if (result.ok) showToast(_('Force pushed'), { variant: 'success' });
 };
 
-export const discardChanges = async (store: GitStore): Promise<void> => {
+export const discardChanges = async (store: GitModule): Promise<void> => {
     const confirmed = await modals.confirm({
         title: _('Discard changes?'),
         message: _(
@@ -71,7 +70,7 @@ export const askDeleteBranch = (
     );
 
 const askDirtySwitch = (
-    store: GitStore,
+    store: GitModule,
     branch: string
 ): Promise<TDirtySwitchChoice | null> =>
     modals.ask<TDirtySwitchChoice | null>(
@@ -87,7 +86,7 @@ const askDirtySwitch = (
     );
 
 export const cleanBeforeSwitch = async (
-    store: GitStore,
+    store: GitModule,
     branch: string
 ): Promise<boolean> => {
     if (!store.dirty) return true;
@@ -97,12 +96,10 @@ export const cleanBeforeSwitch = async (
     return false;
 };
 
-export const openGitCommitDialog = () => commitChanges(gitStore);
+export const openGitCommitDialog = (store: GitModule) => commitChanges(store);
 
-export const openGitBranchDialog = () =>
-    modals.open((close) => (
-        <GitBranchDialog store={gitStore} onClose={close} />
-    ));
+export const openGitBranchDialog = (store: GitModule) =>
+    modals.open((close) => <GitBranchDialog store={store} onClose={close} />);
 
 export const openGitSettings = () =>
     router.navigate({ page: 'settings', section: 'git' });

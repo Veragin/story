@@ -8,24 +8,25 @@ import type {
     TGitPullResultDto,
     TGitStatusDto,
     TSetupGitBody,
+    TStoryAccessDto,
     TUpdateGitConfigBody,
 } from '@story/protocol';
-import type { TVisualizerApi } from '../api';
-import { errorBodyMessage, errorMessage } from '../core/http/errorMessage';
-import { ApiError } from '../core/http/ApiError';
-import type { AuthStore } from '../api/auth';
-import type { StoryEvents } from '../core/events/StoryEvents';
-import { Subscriptions } from '../core/events/Subscriptions';
+import { ApiError } from '../../core/http/ApiError';
+import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
+import type { TGitApi } from './gitApi';
+import { gitBodyMessage, gitErrorMessage } from './gitErrors';
 
 export type TGitFailure = { ok: false; code: TApiErrorCode | null; message: string; files: string[] };
 export type TGitResult<T> = { ok: true; value: T } | TGitFailure;
 
 export type TGitConfigPatch = Omit<TUpdateGitConfigBody, 'version'>;
 
-type TGitStoreOptions = {
-    api: TVisualizerApi;
+type TGitModuleOptions = {
+    api: TGitApi;
+    storyAccess: () => Promise<TStoryAccessDto>;
     events?: StoryEvents;
-    auth?: Pick<AuthStore, 'onLogin'>;
+    auth?: { onLogin: (listener: () => void) => () => void };
     fetchThrottleMs?: number;
     refreshDelayMs?: number;
     now?: () => number;
@@ -39,25 +40,26 @@ const UNAVAILABLE: TGitDto = { available: false, config: null, status: null };
 export const gitFailure = (e: unknown): TGitFailure => ({
     ok: false,
     code: e instanceof ApiError ? e.code : null,
-    message: errorMessage(e),
+    message: gitErrorMessage(e),
     files: e instanceof ApiError ? (e.body.files ?? []) : [],
 });
 
 const notConfigured = (): TGitFailure => ({
     ok: false,
     code: 'git_not_configured',
-    message: errorBodyMessage({ error: 'git_not_configured' }),
+    message: gitBodyMessage({ error: 'git_not_configured' }),
     files: [],
 });
 
-export class GitStore {
+export class GitModule {
     canEdit = false;
     dto: TGitDto | null = null;
     branches: TGitBranchDto[] | null = null;
     busy = false;
     lastError: string | null = null;
 
-    private readonly api: TVisualizerApi;
+    private readonly api: TGitApi;
+    private readonly storyAccess: () => Promise<TStoryAccessDto>;
     private readonly fetchThrottleMs: number;
     private readonly refreshDelayMs: number;
     private readonly now: () => number;
@@ -69,13 +71,15 @@ export class GitStore {
 
     constructor({
         api,
+        storyAccess,
         events,
         auth,
         fetchThrottleMs = GIT_FETCH_THROTTLE_MS,
         refreshDelayMs = REFRESH_DELAY_MS,
         now = Date.now,
-    }: TGitStoreOptions) {
+    }: TGitModuleOptions) {
         this.api = api;
+        this.storyAccess = storyAccess;
         this.fetchThrottleMs = fetchThrottleMs;
         this.refreshDelayMs = refreshDelayMs;
         this.now = now;
@@ -86,9 +90,16 @@ export class GitStore {
             acquire: () => [() => this.cancelRefresh(), ...(auth ? [auth.onLogin(() => void this.load())] : [])],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<GitStore, 'api' | 'now' | 'refreshTimer'>(
+        makeAutoObservable<GitModule, 'api' | 'storyAccess' | 'now' | 'refreshTimer'>(
             this,
-            { api: false, now: false, refreshTimer: false, dto: observable.ref, branches: observable.ref },
+            {
+                api: false,
+                storyAccess: false,
+                now: false,
+                refreshTimer: false,
+                dto: observable.ref,
+                branches: observable.ref,
+            },
             { autoBind: true }
         );
     }
@@ -138,8 +149,8 @@ export class GitStore {
     load = async (): Promise<void> => {
         const token = ++this.loadToken;
         try {
-            const access = await this.api.getStoryAccess();
-            const dto = access.canEdit ? await this.api.getGit() : null;
+            const access = await this.storyAccess();
+            const dto = access.canEdit ? await this.api.getGit({}) : null;
             if (token !== this.loadToken) return;
             runInAction(() => {
                 this.canEdit = access.canEdit;
@@ -149,7 +160,7 @@ export class GitStore {
             if (token !== this.loadToken) return;
             runInAction(() => {
                 if (e instanceof ApiError && e.code === 'git_unavailable') this.dto = UNAVAILABLE;
-                else this.lastError = errorMessage(e);
+                else this.lastError = gitErrorMessage(e);
             });
         }
     };
@@ -158,7 +169,7 @@ export class GitStore {
         if (!this.canEdit) return;
         const token = ++this.loadToken;
         try {
-            const dto = await this.api.getGit();
+            const dto = await this.api.getGit({});
             if (token === this.loadToken) runInAction(() => (this.dto = dto));
         } catch (e) {
             console.error('[git] could not refresh the status', e);
@@ -181,37 +192,37 @@ export class GitStore {
         if (!force && this.lastFetchAt !== null && now - this.lastFetchAt < this.fetchThrottleMs) return;
         this.lastFetchAt = now;
         try {
-            this.setStatus(await this.api.gitFetch());
+            this.setStatus(await this.api.gitFetch({}));
         } catch (e) {
-            runInAction(() => (this.lastError = errorMessage(e)));
+            runInAction(() => (this.lastError = gitErrorMessage(e)));
         }
     };
 
     commit = async (message: string, push: boolean, paths?: string[]): Promise<TGitResult<TGitCommitResultDto>> => {
         const result = await this.run(
-            () => this.api.gitCommit({ message, push, ...(paths && { paths }) }),
+            () => this.api.gitCommit({}, { message, push, ...(paths && { paths }) }),
             (value) => this.setStatus(value.status)
         );
         const pushError = result.ok ? result.value.pushError : undefined;
-        if (pushError) runInAction(() => (this.lastError = errorBodyMessage(pushError)));
+        if (pushError) runInAction(() => (this.lastError = gitBodyMessage(pushError)));
         return result;
     };
 
     push = (): Promise<TGitResult<TGitStatusDto>> =>
         this.run(
-            () => this.api.gitPush(),
+            () => this.api.gitPush({}),
             (status) => this.setStatus(status)
         );
 
     forcePush = (): Promise<TGitResult<TGitStatusDto>> =>
         this.run(
-            () => this.api.gitForcePush(),
+            () => this.api.gitForcePush({}),
             (status) => this.setStatus(status)
         );
 
     pull = (): Promise<TGitResult<TGitPullResultDto>> =>
         this.run(
-            () => this.api.gitPull(),
+            () => this.api.gitPull({}),
             (value) => this.setStatus(value.status)
         );
 
@@ -222,26 +233,26 @@ export class GitStore {
 
     checkout = (branch: string, create: boolean): Promise<TGitResult<TGitStatusDto>> =>
         this.run(
-            () => this.api.gitCheckout({ branch, create }),
+            () => this.api.gitCheckout({}, { branch, create }),
             (status) => this.setStatus(status)
         );
 
     discard = (): Promise<TGitResult<TGitStatusDto>> =>
         this.run(
-            () => this.api.gitDiscard(),
+            () => this.api.gitDiscard({}),
             (status) => this.setStatus(status)
         );
 
     deleteBranch = (branch: string, remote: boolean): Promise<TGitResult<TGitStatusDto>> =>
         this.run(
-            () => this.api.deleteGitBranch({ branch, remote }),
+            () => this.api.deleteGitBranch({}, { branch, remote }),
             (status) => this.setStatus(status)
         );
 
     loadBranches = async (): Promise<TGitResult<TGitBranchDto[]>> => {
         const request = ++this.branchesRequest;
         try {
-            const branches = await this.api.getGitBranches();
+            const branches = await this.api.getGitBranches({});
             if (request === this.branchesRequest) runInAction(() => (this.branches = branches));
             return { ok: true, value: branches };
         } catch (e) {
@@ -251,7 +262,7 @@ export class GitStore {
 
     setup = (body: TSetupGitBody): Promise<TGitResult<TGitDto>> =>
         this.run(
-            () => this.api.setupGit(body),
+            () => this.api.setupGit({}, body),
             (dto) => (this.dto = dto)
         );
 
@@ -259,7 +270,7 @@ export class GitStore {
         const version = this.config?.version;
         if (version === undefined) return Promise.resolve(notConfigured());
         return this.run(
-            () => this.api.updateGitConfig({ ...patch, version }),
+            () => this.api.updateGitConfig({}, { ...patch, version }),
             (dto) => (this.dto = dto)
         );
     };
@@ -268,7 +279,7 @@ export class GitStore {
         const version = this.config?.version;
         if (version === undefined) return Promise.resolve(notConfigured());
         return this.run(
-            () => this.api.deleteGitConfig({ version, removeRepo }),
+            () => this.api.deleteGitConfig({}, { version, removeRepo }),
             () => (this.dto = { available: true, config: null, status: null })
         );
     };

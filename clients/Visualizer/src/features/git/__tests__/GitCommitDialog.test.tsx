@@ -13,12 +13,12 @@ import {
 } from '../../../test-utils/dom';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { GitCommitDialog } from '../GitCommitDialog';
-import { GitStore } from '../../../git/GitStore';
+import { GitModule } from '../../../modules/GitModule/GitModule';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('GitCommitDialog', () => {
     let api: TMockApi;
-    let store: GitStore;
+    let store: GitModule;
     let release: () => void;
     let onClose: ReturnType<typeof vi.fn<() => void>>;
     let onCommitted: ReturnType<typeof vi.fn<() => void>>;
@@ -26,7 +26,12 @@ describe('GitCommitDialog', () => {
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        store = new GitStore({ api, events, refreshDelayMs: 0 });
+        store = new GitModule({
+            api: api.apis.git,
+            storyAccess: api.getStoryAccess,
+            events,
+            refreshDelayMs: 0,
+        });
         release = store.start();
         await settle();
         await store.setup({

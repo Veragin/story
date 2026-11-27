@@ -13,14 +13,14 @@ import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { isStaleError } from '../../core/http/staleConflict';
 import type { AuthStore } from '../../api/auth';
-import type { GitStore } from '../../git/GitStore';
+import type { GitModule } from '../../modules/GitModule/GitModule';
 import type { StoryInfoStore } from '../../shell/storyInfoStore';
 
 type TSettingsStoreOptions = {
     api: TVisualizerApi;
     auth: Pick<AuthStore, 'requireLogin'>;
     storyInfo: Pick<StoryInfoStore, 'reload'>;
-    git: Pick<GitStore, 'refresh'>;
+    git: Pick<GitModule, 'refresh'>;
 };
 
 const isEditInfo = (value: unknown): value is TEditStoryInfoDto =>

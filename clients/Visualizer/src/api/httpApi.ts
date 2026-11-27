@@ -100,20 +100,6 @@ export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => 
         getChapterLayout: (chapterId) => request('getChapterLayout', { chapterId }),
         updateChapterLayout: (chapterId, body) => request('updateChapterLayout', { chapterId }, body),
 
-        getGit: () => request('getGit', {}),
-        updateGitConfig: (body) => request('updateGitConfig', {}, body),
-        setupGit: (body) => request('setupGit', {}, body),
-        deleteGitConfig: (body) => request('deleteGitConfig', {}, body),
-        gitFetch: () => request('gitFetch', {}),
-        gitCommit: (body) => request('gitCommit', {}, body),
-        gitPush: () => request('gitPush', {}),
-        gitForcePush: () => request('gitForcePush', {}),
-        gitPull: () => request('gitPull', {}),
-        gitCheckout: (body) => request('gitCheckout', {}, body),
-        gitDiscard: () => request('gitDiscard', {}),
-        getGitBranches: () => request('getGitBranches', {}),
-        deleteGitBranch: (body) => request('deleteGitBranch', {}, body),
-
         getAi: () => request('getAi', {}),
         aiEvents: (onEvent) =>
             openAiEvents({

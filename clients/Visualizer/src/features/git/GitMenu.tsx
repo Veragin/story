@@ -16,10 +16,10 @@ import {
     openGitCommitDialog,
     openGitSettings,
 } from './gitDialogs';
-import type { GitStore } from '../../git/GitStore';
+import type { GitModule } from '../../modules/GitModule/GitModule';
 
 type TProps = {
-    store: GitStore;
+    store: GitModule;
     anchorEl: HTMLElement;
     onClose: () => void;
 };
@@ -63,7 +63,7 @@ export const GitMenu = observer(({ store, anchorEl, onClose }: TProps) => {
             {store.busy && <LinearProgress />}
             <MenuItem
                 disabled={store.busy}
-                onClick={closeThen(openGitBranchDialog)}
+                onClick={closeThen(() => openGitBranchDialog(store))}
             >
                 <ListItemText
                     primary={status?.branch}
@@ -85,7 +85,7 @@ export const GitMenu = observer(({ store, anchorEl, onClose }: TProps) => {
             <Divider />
             <MenuItem
                 disabled={store.busy || !store.dirty}
-                onClick={closeThen(openGitCommitDialog)}
+                onClick={closeThen(() => openGitCommitDialog(store))}
             >
                 <ListItemText
                     primary={_('Commit & push…')}

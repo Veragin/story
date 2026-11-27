@@ -19,8 +19,6 @@ import type {
     TCreatePassageBody,
     TCreateTriggerBody,
     TCreateTypeBody,
-    TDeleteGitBranchBody,
-    TDeleteGitConfigBody,
     TDeleteMapBody,
     TEditStoryInfoDto,
     TEngineSection,
@@ -30,13 +28,6 @@ import type {
     TEntityListDto,
     TGenerateImageBody,
     TGenerateImageResult,
-    TGitBranchDto,
-    TGitCheckoutBody,
-    TGitCommitBody,
-    TGitCommitResultDto,
-    TGitDto,
-    TGitPullResultDto,
-    TGitStatusDto,
     THealthDto,
     TLiteralDto,
     TImageDto,
@@ -45,7 +36,6 @@ import type {
     TOkDto,
     TPassageDto,
     TProjectDto,
-    TSetupGitBody,
     TSourceDto,
     TSourceOwner,
     TStoryAccessDto,
@@ -59,7 +49,6 @@ import type {
     TUpdateEngineSectionBody,
     TUpdateCatalogEntryBody,
     TUpdateEntityBody,
-    TUpdateGitConfigBody,
     TUpdateLiteralBody,
     TUpdateMapBody,
     TUpdatePassageBody,
@@ -150,20 +139,6 @@ export type TVisualizerApi = {
     updateTimelineLayout(body: TUpdateTimelineLayoutBody): Promise<TTimelineLayoutDto>;
     getChapterLayout(chapterId: string): Promise<TChapterLayoutDto>;
     updateChapterLayout(chapterId: string, body: TUpdateChapterLayoutBody): Promise<TChapterLayoutDto>;
-
-    getGit(): Promise<TGitDto>;
-    updateGitConfig(body: TUpdateGitConfigBody): Promise<TGitDto>;
-    setupGit(body: TSetupGitBody): Promise<TGitDto>;
-    deleteGitConfig(body: TDeleteGitConfigBody): Promise<void>;
-    gitFetch(): Promise<TGitStatusDto>;
-    gitCommit(body: TGitCommitBody): Promise<TGitCommitResultDto>;
-    gitPush(): Promise<TGitStatusDto>;
-    gitForcePush(): Promise<TGitStatusDto>;
-    gitPull(): Promise<TGitPullResultDto>;
-    gitCheckout(body: TGitCheckoutBody): Promise<TGitStatusDto>;
-    gitDiscard(): Promise<TGitStatusDto>;
-    getGitBranches(): Promise<TGitBranchDto[]>;
-    deleteGitBranch(body: TDeleteGitBranchBody): Promise<TGitStatusDto>;
 
     getAi(): Promise<TAiDto>;
     aiEvents(onEvent: TAiEventListener): TAiEventsConnection;

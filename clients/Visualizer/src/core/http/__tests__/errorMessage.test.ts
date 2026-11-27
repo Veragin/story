@@ -39,14 +39,6 @@ describe('errorMessage', () => {
 });
 
 describe('errorBodyMessage', () => {
-    it('uses the friendly git text', () => {
-        expect(errorBodyMessage({ error: 'git_dirty' })).toMatch(/uncommitted changes/);
-    });
-
-    it('adds the detail for git remote errors', () => {
-        expect(errorBodyMessage({ error: 'git_remote', message: 'timeout' })).toMatch(/\(timeout\)$/);
-    });
-
     it('omits the status when not given', () => {
         expect(errorBodyMessage({ error: 'internal' })).toBe('internal');
     });

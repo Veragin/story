@@ -146,6 +146,7 @@ const boundaryZones = [
     visualizerLayer('canvas', ['utils']),
     visualizerLayer('core', ['utils']),
     visualizerLayer('domain', ['utils']),
+    visualizerLayer('modules', ['core', 'domain', 'utils']),
 ];
 
 // the template lies under the server but is a story, so it gets a story's zones

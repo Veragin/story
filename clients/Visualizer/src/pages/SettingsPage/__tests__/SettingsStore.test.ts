@@ -1,14 +1,14 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { GitStore } from '../../../git/GitStore';
+import { GitModule } from '../../../modules/GitModule/GitModule';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { SettingsStore } from '../SettingsStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('SettingsStore', () => {
     let api: TMockApi;
-    let git: GitStore;
+    let git: GitModule;
     let release: () => void;
     let requireLogin: ReturnType<typeof vi.fn<() => Promise<void>>>;
     let reloadInfo: ReturnType<typeof vi.fn<() => Promise<void>>>;
@@ -17,7 +17,7 @@ describe('SettingsStore', () => {
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        git = new GitStore({ api, events, refreshDelayMs: 0 });
+        git = new GitModule({ api: api.apis.git, storyAccess: api.getStoryAccess, events, refreshDelayMs: 0 });
         release = git.start();
         await settle();
         requireLogin = vi.fn<() => Promise<void>>(() => Promise.resolve());

@@ -33,11 +33,12 @@ import { createMockContext } from '../core/mock/mockContext';
 import { createMockSeed, type TMockSeed } from './mockData';
 import type { TMockHolder } from './mockInstances';
 import { createMockAiApi } from './mockAiApi';
-import { createMockGitApi, type TMockRemoteCommit } from './mockGitApi';
 import { createMockEngineApi } from './mockEngineApi';
 import { createMockStructureApi } from './mockStructureApi';
 import type { TVisualizerApi } from './types';
 import type { StoryEvents } from '../core/events/StoryEvents';
+import type { TModuleApis } from '../app/modules';
+import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitMock';
 
 // base64 of `RIFF`, how a webp starts
 const WEBP_BASE64_PREFIX = 'UklGR';
@@ -54,6 +55,7 @@ export type TMockApiOptions = {
 };
 
 export type TMockApi = TVisualizerApi & {
+    apis: TModuleApis;
     simulateExternalChange(kind: TChangeEvent['kind'], id: string): void;
     simulateRemoteGitCommit(commit?: TMockRemoteCommit): void;
     reset(): void;
@@ -123,7 +125,8 @@ export const createMockApi = ({
         images = new Map();
         sources = new Map();
         story = clone(MOCK_STORY);
-        for (const part of [structureApi, engineApi, git, ai]) part.load(s);
+        for (const part of [structureApi, engineApi, ai]) part.load(s);
+        git.load();
         refreshDerived();
     };
 
@@ -140,7 +143,7 @@ export const createMockApi = ({
         }
     };
 
-    const git = createMockGitApi(ctx, {
+    const git = createGitMock(ctx, {
         storyId: MOCK_STORY.id,
         storyAuthor: MOCK_STORY.author,
         available: gitAvailable,
@@ -560,7 +563,6 @@ export const createMockApi = ({
 
         ...structureApi.routes,
         ...engineApi.routes,
-        ...git.routes,
         ...ai.routes,
 
         getSource: (owner, id) => reply(() => sourceOf(owner, id)),
@@ -773,6 +775,7 @@ export const createMockApi = ({
                             : nextVersion();
             ctx.broadcast({ kind, id, version, op: 'updated' });
         },
+        apis: { git: git.routes },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),
     };

@@ -8,17 +8,17 @@ import {
     type TGitChangeKind,
 } from '@story/protocol';
 import { showToast } from '@story/ui';
-import { errorBodyMessage } from '../../core/http/errorMessage';
+import { gitBodyMessage } from '../../modules/GitModule/gitErrors';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { FormCheckbox } from '../../components/form/FormCheckbox';
 import { FormSection } from '../../components/form/FormSection';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { GitChangeRow } from './GitChangeRow';
-import type { GitStore } from '../../git/GitStore';
+import type { GitModule } from '../../modules/GitModule/GitModule';
 
 type TProps = {
-    store: GitStore;
+    store: GitModule;
     onClose: () => void;
     onCommitted: () => void;
 };
@@ -122,7 +122,7 @@ export const GitCommitDialog = observer(
                     <SAlert severity="warning">
                         {_(
                             'Committed locally, but the push failed: %s',
-                            errorBodyMessage(pushError)
+                            gitBodyMessage(pushError)
                         )}
                     </SAlert>
                 ) : (

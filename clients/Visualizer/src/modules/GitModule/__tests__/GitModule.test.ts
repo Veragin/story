@@ -1,31 +1,43 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TSetupGitBody } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../api/mockApi';
-import { settle } from '../../stores/__tests__/mockStores';
-import { GitStore } from '../GitStore';
-import { StoryEvents } from '../../core/events/StoryEvents';
+import type { TSetupGitBody, TStoryAccessDto } from '@story/protocol';
+import { StoryEvents } from '../../../core/events/StoryEvents';
+import { createMockContext, type TMockContext } from '../../../core/mock/mockContext';
+import { settle } from '../../../core/mock/mockHelpers';
+import { GitModule } from '../GitModule';
+import { createGitMock, type TGitMock } from '../gitMock';
 
 const SETUP: TSetupGitBody = { remoteUrl: 'https://example.com/story.git', branch: 'main', initial: 'push' };
 
-describe('GitStore', () => {
+describe('GitModule', () => {
     let events: StoryEvents;
-    let api: TMockApi;
-    let store: GitStore;
+    let ctx: TMockContext;
+    let mock: TGitMock;
+    let store: GitModule;
     let now: number;
     let release: () => void;
 
-    const create = (overrides: Partial<TMockApi> = {}) => {
+    const create = ({ canEdit = true, available = true } = {}) => {
         events = new StoryEvents({ createEventSource: undefined });
-        api = { ...createMockApi({ events }), ...overrides };
+        ctx = createMockContext({ events });
+        mock = createGitMock(ctx, { storyId: 'example', storyAuthor: '', available });
         now = 1_000_000;
-        store = new GitStore({ api, events, refreshDelayMs: 0, now: () => now });
+        store = new GitModule({
+            api: mock.routes,
+            storyAccess: (): Promise<TStoryAccessDto> => Promise.resolve({ canEdit, canPlay: true }),
+            events,
+            refreshDelayMs: 0,
+            now: () => now,
+        });
         release = store.start();
     };
 
     const edit = async () => {
-        const layout = await api.getTimelineLayout();
-        await api.updateTimelineLayout({ ...layout, version: layout.version });
+        await ctx.write('updateTimelineLayout', () => {
+            const version = ctx.nextVersion();
+            ctx.emit({ kind: 'layout', id: 'timeline', version, op: 'updated' });
+            return { version };
+        });
         await settle();
     };
 
@@ -48,17 +60,14 @@ describe('GitStore', () => {
 
     it('hides itself without a write grant or when the server has no git', async () => {
         release();
-        create({ getStoryAccess: () => Promise.resolve({ canEdit: false, canPlay: true }) });
-        const getGit = vi.spyOn(api, 'getGit');
+        create({ canEdit: false });
+        const getGit = vi.spyOn(mock.routes, 'getGit');
         await settle();
         expect(store.available).toBe(false);
         expect(getGit).not.toHaveBeenCalled();
 
         release();
-        events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events, gitAvailable: false });
-        store = new GitStore({ api, events });
-        release = store.start();
+        create({ available: false });
         await settle();
         expect(store.available).toBe(false);
     });
@@ -81,7 +90,7 @@ describe('GitStore', () => {
 
     it('keeps a commit whose push was rejected, then pulls and pushes it', async () => {
         await store.setup(SETUP);
-        api.simulateRemoteGitCommit({ subject: 'From elsewhere' });
+        mock.simulateRemoteCommit({ subject: 'From elsewhere' });
         await edit();
 
         const result = await store.commit('Local work', true);
@@ -107,7 +116,7 @@ describe('GitStore', () => {
         expect(!checkout.ok && checkout.code).toBe('git_dirty');
 
         await store.commit('Local work', false);
-        api.simulateRemoteGitCommit({ conflict: ['data/layout/timeline.ts'] });
+        mock.simulateRemoteCommit({ conflict: ['data/layout/timeline.ts'] });
         const conflict = await store.pull();
         expect(!conflict.ok && conflict.files).toEqual(['data/layout/timeline.ts']);
         expect(store.lastError).toContain('data/layout/timeline.ts');
@@ -125,7 +134,7 @@ describe('GitStore', () => {
         await settle();
         expect(resync).toHaveBeenCalledTimes(1);
 
-        api.simulateRemoteGitCommit({ branch: 'theirs' });
+        mock.simulateRemoteCommit({ branch: 'theirs' });
         await store.fetch({ force: true });
         expect(store.status?.remoteBranches).toContain('theirs');
         expect((await store.checkout('theirs', false)).ok).toBe(true);
@@ -156,7 +165,7 @@ describe('GitStore', () => {
 
     it('force pushes over a remote that is ahead', async () => {
         await store.setup(SETUP);
-        api.simulateRemoteGitCommit({ subject: 'From elsewhere' });
+        mock.simulateRemoteCommit({ subject: 'From elsewhere' });
         await edit();
         await store.commit('Local work', false);
         const push = await store.push();
@@ -168,7 +177,7 @@ describe('GitStore', () => {
 
     it('lists the branches with their tips and deletes them', async () => {
         await store.setup(SETUP);
-        api.simulateRemoteGitCommit({ branch: 'theirs', subject: 'Their work' });
+        mock.simulateRemoteCommit({ branch: 'theirs', subject: 'Their work' });
         await store.fetch({ force: true });
         await store.checkout('mine', true);
         await store.checkout('main', false);
@@ -194,12 +203,12 @@ describe('GitStore', () => {
 
     it('throttles fetch to once per 30 s unless forced', async () => {
         await store.setup(SETUP);
-        const gitFetch = vi.spyOn(api, 'gitFetch');
+        const gitFetch = vi.spyOn(mock.routes, 'gitFetch');
         await store.fetch();
         await store.fetch();
         expect(gitFetch).toHaveBeenCalledTimes(1);
 
-        api.simulateRemoteGitCommit();
+        mock.simulateRemoteCommit();
         now += 30_000;
         await store.fetch();
         expect(gitFetch).toHaveBeenCalledTimes(2);

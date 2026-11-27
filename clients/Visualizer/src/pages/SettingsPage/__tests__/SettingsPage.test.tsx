@@ -3,6 +3,7 @@ import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RIFF_SIGNATURE, WEBP_SIGNATURE } from '@story/protocol';
 import { AiStore } from '../../../ai/AiStore';
+import { ModulesContext } from '../../../app/useModules';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import {
     $,
@@ -14,7 +15,7 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { GitStore } from '../../../git/GitStore';
+import { GitModule } from '../../../modules/GitModule/GitModule';
 import { ModalHost } from '../../../shell/ModalHost';
 import { modals } from '../../../shell/modals';
 import type { TSettingsSection } from '../../../shell/router';
@@ -25,7 +26,7 @@ import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('SettingsPage', () => {
     let api: TMockApi;
-    let git: GitStore;
+    let git: GitModule;
     let ai: AiStore;
     let info: StoryInfoStore;
     let release: () => void;
@@ -34,7 +35,12 @@ describe('SettingsPage', () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, aiCredits: 42 });
         ai = new AiStore({ api });
-        git = new GitStore({ api, events, refreshDelayMs: 0 });
+        git = new GitModule({
+            api: api.apis.git,
+            storyAccess: api.getStoryAccess,
+            events,
+            refreshDelayMs: 0,
+        });
         info = new StoryInfoStore(api);
         release = git.start();
         await settle();
@@ -52,13 +58,14 @@ describe('SettingsPage', () => {
         const [section, setSection] = useState(initial);
         showSection = setSection;
         return (
-            <SettingsPage
-                section={section}
-                api={api}
-                git={git}
-                ai={ai}
-                storyInfo={info}
-            />
+            <ModulesContext.Provider value={{ git }}>
+                <SettingsPage
+                    section={section}
+                    api={api}
+                    ai={ai}
+                    storyInfo={info}
+                />
+            </ModulesContext.Provider>
         );
     };
 

@@ -2,18 +2,19 @@ import { useEffect, useState } from 'react';
 import { Badge, IconButton, styled, Tooltip } from '@mui/material';
 import CallSplitIcon from '@mui/icons-material/CallSplit';
 import { observer } from 'mobx-react-lite';
-import { gitStore } from '../context';
+import { useModules } from '../app/useModules';
 import { GitMenu } from '../features/git/GitMenu';
 import { openGitSettings } from '../features/git/gitDialogs';
 
 export const GitButton = observer(() => {
+    const { git } = useModules();
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
-    useEffect(() => gitStore.start(), []);
+    useEffect(() => git.start(), [git]);
 
-    if (!gitStore.available) return null;
+    if (!git.available) return null;
 
-    const status = gitStore.status;
+    const status = git.status;
     if (!status) {
         return (
             <Tooltip title={_('Set up git')}>
@@ -29,7 +30,7 @@ export const GitButton = observer(() => {
         );
     }
 
-    const changes = gitStore.changeCount;
+    const changes = git.changeCount;
     const summary = [
         _('Branch %s', status.branch),
         changes > 0
@@ -48,7 +49,7 @@ export const GitButton = observer(() => {
                     aria-label={_('Git')}
                     onClick={(e) => {
                         setAnchor(e.currentTarget);
-                        void gitStore.fetch();
+                        void git.fetch();
                     }}
                 >
                     <Badge badgeContent={changes} color="warning" max={999}>
@@ -58,7 +59,7 @@ export const GitButton = observer(() => {
             </Tooltip>
             {anchor && (
                 <GitMenu
-                    store={gitStore}
+                    store={git}
                     anchorEl={anchor}
                     onClose={() => setAnchor(null)}
                 />

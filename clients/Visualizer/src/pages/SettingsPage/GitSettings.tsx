@@ -1,10 +1,10 @@
 import { observer } from 'mobx-react-lite';
 import { HintText } from '../../components/feedback/HintText';
 import { GitSettingsForm } from '../../features/git/GitSettingsForm';
-import type { GitStore } from '../../git/GitStore';
+import type { GitModule } from '../../modules/GitModule/GitModule';
 
 type TProps = {
-    git: GitStore;
+    git: GitModule;
 };
 
 export const GitSettings = observer(({ git }: TProps) =>

@@ -11,5 +11,5 @@ export type TMockModules = {
 export const createMockModules = (options: Omit<TMockApiOptions, 'events'> = {}): TMockModules => {
     const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ ...options, events });
-    return { api, events, modules: buildModules() };
+    return { api, events, modules: buildModules(api.apis, { events, storyAccess: api.getStoryAccess }) };
 };

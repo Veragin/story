@@ -10,3 +10,7 @@ export const notFound = (what: string) => fail(404, { error: 'not_found', messag
 export const invalid = (diagnostics: TDiagnosticDto[]) => fail(422, { error: 'invalid', diagnostics });
 
 export const clone = <T>(value: T): T => structuredClone(value);
+
+export const settle = async () => {
+    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
+};

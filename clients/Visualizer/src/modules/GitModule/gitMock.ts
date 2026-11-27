@@ -10,32 +10,16 @@ import {
     type TGitDto,
     type TGitStatusDto,
 } from '@story/protocol';
-import { ApiError } from '../core/http/ApiError';
-import type { TMockContext, TMockPart } from '../core/mock/mockContext';
-import { fail, notFound } from '../core/mock/mockHelpers';
-import type { TMockSeed } from './mockData';
-import type { TVisualizerApi } from './types';
+import { ApiError } from '../../core/http/ApiError';
+import type { TMockContext } from '../../core/mock/mockContext';
+import { fail, notFound } from '../../core/mock/mockHelpers';
+import type { TGitApi } from './gitApi';
 
 type TMockGitOptions = {
     storyId: string;
     storyAuthor: string;
     available: boolean;
 };
-
-type TGitRoutes =
-    | 'getGit'
-    | 'updateGitConfig'
-    | 'setupGit'
-    | 'deleteGitConfig'
-    | 'gitFetch'
-    | 'gitCommit'
-    | 'gitPush'
-    | 'gitForcePush'
-    | 'gitPull'
-    | 'gitCheckout'
-    | 'gitDiscard'
-    | 'getGitBranches'
-    | 'deleteGitBranch';
 
 type TBranches = Map<string, TGitCommitDto[]>;
 
@@ -50,7 +34,9 @@ type TRepo = {
 
 export type TMockRemoteCommit = { branch?: string; subject?: string; conflict?: string[] };
 
-export type TMockGitApi = TMockPart<Pick<TVisualizerApi, TGitRoutes>, TMockSeed> & {
+export type TGitMock = {
+    routes: TGitApi;
+    load: () => void;
     setAuthorEmail: (email: string) => void;
     simulateRemoteCommit: (commit?: TMockRemoteCommit) => void;
 };
@@ -82,7 +68,7 @@ const remoteUrlError = (value: string): string | null => {
 
 const badRequest = (message: string) => fail(400, { error: 'bad_request', message });
 
-export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): TMockGitApi => {
+export const createGitMock = (ctx: TMockContext, options: TMockGitOptions): TGitMock => {
     let config: TGitConfigDto | null = null;
     let repo: TRepo | null = null;
     let origin: TBranches = new Map();
@@ -178,10 +164,10 @@ export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): T
         if (conflict) conflicts.set(commit.hash, conflict);
     };
 
-    const routes: Pick<TVisualizerApi, TGitRoutes> = {
+    const routes: TGitApi = {
         getGit: () => ctx.reply(dto),
 
-        setupGit: ({ remoteUrl, branch, token, authorName, authorEmail, initial }) =>
+        setupGit: (_params, { remoteUrl, branch, token, authorName, authorEmail, initial }) =>
             ctx.write('setupGit', () => {
                 if (!options.available) return fail(503, { error: 'git_unavailable', message: 'mock: git is off' });
                 if (config) return fail(409, { error: 'exists', message: 'Git is already set up' });
@@ -221,7 +207,7 @@ export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): T
                 return dto();
             }),
 
-        updateGitConfig: ({ version, token, remoteUrl, branch, authorName, authorEmail }) =>
+        updateGitConfig: (_params, { version, token, remoteUrl, branch, authorName, authorEmail }) =>
             ctx.write('updateGitConfig', () => {
                 const current = requireRepo().config;
                 ctx.checkVersion(current, version);
@@ -239,7 +225,7 @@ export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): T
                 return dto();
             }),
 
-        deleteGitConfig: ({ version, removeRepo }) =>
+        deleteGitConfig: (_params, { version, removeRepo }) =>
             ctx.write('deleteGitConfig', () => {
                 ctx.checkVersion(requireRepo().config, version);
                 config = null;
@@ -254,7 +240,7 @@ export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): T
                 return statusOf(r);
             }),
 
-        gitCommit: ({ message, push, paths }) =>
+        gitCommit: (_params, { message, push, paths }) =>
             ctx.write('gitCommit', () => {
                 const { config: c, repo: r } = requireRepo();
                 const text = message.trim();
@@ -318,7 +304,7 @@ export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): T
                 return { updated: true, from, to: merged[0].hash, status: statusOf(r) };
             }),
 
-        gitCheckout: ({ branch, create }) =>
+        gitCheckout: (_params, { branch, create }) =>
             ctx.write('gitCheckout', () => {
                 const r = requireRepo().repo;
                 validateBranch(branch);
@@ -359,7 +345,7 @@ export const createMockGitApi = (ctx: TMockContext, options: TMockGitOptions): T
                     .sort((a, b) => b.commit.date.localeCompare(a.commit.date) || a.name.localeCompare(b.name));
             }),
 
-        deleteGitBranch: ({ branch, remote }) =>
+        deleteGitBranch: (_params, { branch, remote }) =>
             ctx.write('deleteGitBranch', () => {
                 const r = requireRepo().repo;
                 validateBranch(branch);
