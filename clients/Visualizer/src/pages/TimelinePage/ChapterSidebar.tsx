@@ -14,10 +14,10 @@ import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SidebarToolbar } from '../../components/layout/SidebarToolbar';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
-import { ChapterInfoAlerts } from '../Chapter/ChapterInfoForm/ChapterInfoAlerts';
-import { ChapterInfoEditorForm } from '../Chapter/ChapterInfoForm/ChapterInfoEditorForm';
-import { useChapterInfoEditor } from '../Chapter/ChapterInfoForm/useChapterInfoEditor';
-import { useStructureStores } from '../Chapter/ChapterInfoForm/useStructureStores';
+import { ChapterInfoAlerts } from '../ChapterPage/ChapterInfoForm/ChapterInfoAlerts';
+import { ChapterInfoEditorForm } from '../ChapterPage/ChapterInfoForm/ChapterInfoEditorForm';
+import { useChapterInfoEditor } from '../ChapterPage/ChapterInfoForm/useChapterInfoEditor';
+import { useStructureStores } from '../ChapterPage/ChapterInfoForm/useStructureStores';
 import type { TimelineStore } from './store/TimelineStore';
 import { ChapterParents } from './ChapterParents';
 

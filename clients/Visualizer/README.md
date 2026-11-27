@@ -40,9 +40,9 @@ clients/
     src/api/          typed client (httpApi), mockApi, ApiError, live events (events.ts), the story id (story.ts), login (auth.ts)
     src/canvas/       the Canvas library: Scene, Camera, shapes, selection / vertex / line controllers (#/_canvas playground)
     src/shell/        top bar, hash router, control-bar slot, modals, keyboard helper
-    src/pages/        Map, Timeline, Chapter, Entities, Structure
+    src/pages/        MapPage, TimelinePage, ChapterPage, EntitiesPage, StructurePage, EnginePage, SettingsPage
     src/stores/       shared stores: StructureStore (literals, classes, types), EntityStore (entity and catalog lists), DraftResource
-    src/pages/Map/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
+    src/pages/MapPage/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
     src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/
     src/components/   basic shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (CodeEditor), list/, buttons/, dialog/, feedback/, layout/
     src/domain/       non-UI story logic: values/ (value logic), structure/ (StructureContext, typeRefs)

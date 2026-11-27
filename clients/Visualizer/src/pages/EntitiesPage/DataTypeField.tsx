@@ -1,7 +1,7 @@
 import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
 import type { TDataTypeDto, TEntityDto } from '@story/protocol';
-import { DataTypeSection } from '../Structure/DataTypeSection';
+import { DataTypeSection } from '../StructurePage/DataTypeSection';
 import type { EntityFormStore } from './EntityFormStore';
 
 type TProps = {

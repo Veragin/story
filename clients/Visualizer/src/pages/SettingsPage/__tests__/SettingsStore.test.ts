@@ -3,15 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
 import { GitStore } from '../../../git/GitStore';
 import { settle } from '../../../stores/__tests__/mockStores';
-import { StorySettingsStore } from '../StorySettingsStore';
+import { SettingsStore } from '../SettingsStore';
 
-describe('StorySettingsStore', () => {
+describe('SettingsStore', () => {
     let api: TMockApi;
     let git: GitStore;
     let release: () => void;
     let requireLogin: ReturnType<typeof vi.fn<() => Promise<void>>>;
     let reloadInfo: ReturnType<typeof vi.fn<() => Promise<void>>>;
-    let store: StorySettingsStore;
+    let store: SettingsStore;
 
     beforeEach(async () => {
         const events = new ApiEvents({ createEventSource: undefined });
@@ -21,12 +21,12 @@ describe('StorySettingsStore', () => {
         await settle();
         requireLogin = vi.fn<() => Promise<void>>(() => Promise.resolve());
         reloadInfo = vi.fn<() => Promise<void>>(() => Promise.resolve());
-        store = new StorySettingsStore({ api, auth: { requireLogin }, storyInfo: { reload: reloadInfo }, git });
+        store = new SettingsStore({ api, auth: { requireLogin }, storyInfo: { reload: reloadInfo }, git });
     });
 
     afterEach(() => release());
 
-    const edit = (patch: Partial<NonNullable<StorySettingsStore['value']>>) => {
+    const edit = (patch: Partial<NonNullable<SettingsStore['value']>>) => {
         const value = store.value;
         if (!value) throw new Error('Not loaded');
         store.setValue({ ...value, ...patch });

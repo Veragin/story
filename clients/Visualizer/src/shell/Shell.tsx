@@ -7,19 +7,19 @@ import { TopBar } from './TopBar';
 import { ModalHost } from './ModalHost';
 import { LoginPrompt } from './LoginPrompt';
 import { LoadingState } from '../components/feedback/LoadingState';
-import { MapPage } from '../pages/Map';
-import { TimelinePage } from '../pages/Timeline';
-import { ChapterPage } from '../pages/Chapter/ChapterPage';
-import { EntitiesPage } from '../pages/Entities';
-import { StructurePage } from '../pages/Structure/StructurePage';
-import { StorySettingsPage } from '../pages/Settings/StorySettingsPage';
+import { MapPage } from '../pages/MapPage/MapPage';
+import { TimelinePage } from '../pages/TimelinePage/TimelinePage';
+import { ChapterPage } from '../pages/ChapterPage/ChapterPage';
+import { EntitiesPage } from '../pages/EntitiesPage/EntitiesPage';
+import { StructurePage } from '../pages/StructurePage/StructurePage';
+import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { StructureContext } from '../domain/structure/structureContext';
 import { aiStore, structureStore } from '../context';
 import { AiSidebar } from '../ai/AiSidebar';
 
 // CodeMirror stays out of the main bundle until the tab opens
 const EnginePage = lazy(async () => ({
-    default: (await import('../pages/Engine/EnginePage')).EnginePage,
+    default: (await import('../pages/EnginePage/EnginePage')).EnginePage,
 }));
 
 // dev-only, kept out of the main bundle
@@ -53,7 +53,7 @@ const renderPage = (route: TRoute) => {
         case 'engine':
             return <EnginePage section={route.section} />;
         case 'settings':
-            return <StorySettingsPage section={route.section} />;
+            return <SettingsPage section={route.section} />;
         case 'canvas':
             return <CanvasPlayground />;
         case 'inputs':

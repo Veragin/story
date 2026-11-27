@@ -10,7 +10,7 @@ import type {
 } from '@story/protocol';
 import { FormFields } from '../../../components/form/FormFields';
 import { FormArrayEditor } from '../../../features/valueEditors/FormArrayEditor';
-import { DataTypeSection } from '../../Structure/DataTypeSection';
+import { DataTypeSection } from '../../StructurePage/DataTypeSection';
 import { FormObjectEditor } from '../../../features/valueEditors/FormObjectEditor';
 import { FormMaybeCodeTimeRangeInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeTimeRangeInput';
 import { DescriptionInput } from '../../../components/inputs/DescriptionInput';

@@ -24,7 +24,7 @@ import {
 import { AiSettings } from './AiSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { GitSettings } from './GitSettings';
-import { StorySettingsStore } from './StorySettingsStore';
+import { SettingsStore } from './SettingsStore';
 
 const DEFAULT_SECTION: TSettingsSection = 'general';
 
@@ -42,7 +42,7 @@ type TProps = {
     storyInfo?: StoryInfoStore;
 };
 
-export const StorySettingsPage = observer(
+export const SettingsPage = observer(
     ({
         section = DEFAULT_SECTION,
         api = defaultApi,
@@ -51,7 +51,7 @@ export const StorySettingsPage = observer(
         storyInfo = defaultStoryInfo,
     }: TProps) => {
         const [store] = useState(
-            () => new StorySettingsStore({ api, auth, storyInfo, git })
+            () => new SettingsStore({ api, auth, storyInfo, git })
         );
 
         useEffect(() => void store.load(), [store]);

@@ -10,10 +10,10 @@ import { FormField } from '../../components/form/FormField';
 import { FormFields } from '../../components/form/FormFields';
 import type { StoryInfoStore } from '../../shell/storyInfoStore';
 import { StorySettingsFields } from './StorySettingsFields';
-import type { StorySettingsStore } from './StorySettingsStore';
+import type { SettingsStore } from './SettingsStore';
 
 type TProps = {
-    store: StorySettingsStore;
+    store: SettingsStore;
     api: TVisualizerApi;
     storyInfo: Pick<StoryInfoStore, 'reload'>;
 };

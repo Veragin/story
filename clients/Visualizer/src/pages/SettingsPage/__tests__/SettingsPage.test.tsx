@@ -20,9 +20,9 @@ import { modals } from '../../../shell/modals';
 import type { TSettingsSection } from '../../../shell/router';
 import { StoryInfoStore } from '../../../shell/storyInfoStore';
 import { settle } from '../../../stores/__tests__/mockStores';
-import { StorySettingsPage } from '../StorySettingsPage';
+import { SettingsPage } from '../SettingsPage';
 
-describe('StorySettingsPage', () => {
+describe('SettingsPage', () => {
     let api: TMockApi;
     let git: GitStore;
     let ai: AiStore;
@@ -51,7 +51,7 @@ describe('StorySettingsPage', () => {
         const [section, setSection] = useState(initial);
         showSection = setSection;
         return (
-            <StorySettingsPage
+            <SettingsPage
                 section={section}
                 api={api}
                 git={git}

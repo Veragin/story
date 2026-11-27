@@ -14,7 +14,7 @@ import type { AuthStore } from '../../api/auth';
 import type { GitStore } from '../../git/GitStore';
 import type { StoryInfoStore } from '../../shell/storyInfoStore';
 
-type TStorySettingsStoreOptions = {
+type TSettingsStoreOptions = {
     api: TVisualizerApi;
     auth: Pick<AuthStore, 'requireLogin'>;
     storyInfo: Pick<StoryInfoStore, 'reload'>;
@@ -24,7 +24,7 @@ type TStorySettingsStoreOptions = {
 const isEditInfo = (value: unknown): value is TEditStoryInfoDto =>
     typeof value === 'object' && value !== null && 'access' in value && value.access === 'edit';
 
-export class StorySettingsStore {
+export class SettingsStore {
     info: TEditStoryInfoDto | null = null;
     value: TStoryFormValue | null = null;
     submitted = false;
@@ -32,8 +32,8 @@ export class StorySettingsStore {
     error: string | null = null;
     conflict: TEditStoryInfoDto | null = null;
 
-    constructor(private readonly options: TStorySettingsStoreOptions) {
-        makeObservable<StorySettingsStore, 'applyInfo' | 'fail'>(this, {
+    constructor(private readonly options: TSettingsStoreOptions) {
+        makeObservable<SettingsStore, 'applyInfo' | 'fail'>(this, {
             info: observable.ref,
             value: observable.ref,
             submitted: observable,
