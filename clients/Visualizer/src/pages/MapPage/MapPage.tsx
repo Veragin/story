@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useModules } from '../../app/useModules';
-import { modals, PageContainer } from '../../shell';
+import { leaveGuard, modals, PageContainer } from '../../shell';
 import { MapPageStore } from './MapPageStore';
 import { MapPageContent } from './MapPageContent';
 import { askDeleteLocation } from './mapDialogs';
@@ -19,14 +19,17 @@ export const MapPage = ({ mapId }: { mapId?: string }) => {
         });
         setStore(s);
         const release = s.start();
-        const onBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (!s.hasUnsavedChanges) return;
-            void s.flush();
-            e.preventDefault();
-        };
-        window.addEventListener('beforeunload', onBeforeUnload);
+        const unregister = leaveGuard.register({
+            label: _('Map'),
+            isDirty: () => s.hasUnsavedChanges,
+            save: async () => {
+                await s.flush();
+                return !s.hasUnsavedChanges;
+            },
+            autosaves: true,
+        });
         return () => {
-            window.removeEventListener('beforeunload', onBeforeUnload);
+            unregister();
             release();
         };
     }, [mapId, modules]);

@@ -5,6 +5,8 @@ export type { TEngineSection } from '@story/protocol';
 export { ControlBar } from './ControlBar';
 export { shell } from './shellStore';
 export { modals } from './modals';
+export { leaveGuard } from './LeaveGuard';
+export type { TLeaveSource } from './LeaveGuard';
 export { ModalHost } from './ModalHost';
 export type { TConfirmOptions, TModalRender } from './modals';
 export { keyboard, useKey, isEditableTarget } from './keyboard';
