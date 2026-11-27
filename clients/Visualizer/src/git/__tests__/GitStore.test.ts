@@ -1,21 +1,22 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TSetupGitBody } from '@story/protocol';
-import { ApiEvents, createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api';
 import { settle } from '../../stores/__tests__/mockStores';
 import { GitStore } from '../GitStore';
+import { StoryEvents } from '../../core/events/StoryEvents';
 
 const SETUP: TSetupGitBody = { remoteUrl: 'https://example.com/story.git', branch: 'main', initial: 'push' };
 
 describe('GitStore', () => {
-    let events: ApiEvents;
+    let events: StoryEvents;
     let api: TMockApi;
     let store: GitStore;
     let now: number;
     let release: () => void;
 
     const create = (overrides: Partial<TMockApi> = {}) => {
-        events = new ApiEvents({ createEventSource: undefined });
+        events = new StoryEvents({ createEventSource: undefined });
         api = { ...createMockApi({ events }), ...overrides };
         now = 1_000_000;
         store = new GitStore({ api, events, refreshDelayMs: 0, now: () => now });
@@ -54,7 +55,7 @@ describe('GitStore', () => {
         expect(getGit).not.toHaveBeenCalled();
 
         release();
-        events = new ApiEvents({ createEventSource: undefined });
+        events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, gitAvailable: false });
         store = new GitStore({ api, events });
         release = store.start();

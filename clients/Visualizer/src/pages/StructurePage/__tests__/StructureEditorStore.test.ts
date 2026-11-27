@@ -2,10 +2,11 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TItemDto } from '@story/protocol';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import { EntityStore } from '../../../stores/EntityStore';
 import { StructureStore } from '../../../stores/StructureStore';
 import { StructureEditorStore } from '../StructureEditorStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const flush = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
@@ -19,7 +20,7 @@ describe('StructureEditorStore', () => {
     let stop: () => void;
 
     beforeEach(async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         entities = new EntityStore({ api, events });
         structure = new StructureStore({ api, events, entities });

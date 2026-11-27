@@ -1,24 +1,25 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TEntityDto, TItemDto } from '@story/protocol';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import { ApiError } from '../../../core/http/ApiError';
 import { EntityStore } from '../../../stores/EntityStore';
 import { EntityFormStore } from '../EntityFormStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const flush = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
 describe('EntityFormStore', () => {
-    let events: ApiEvents;
+    let events: StoryEvents;
     let api: TMockApi;
     let entities: EntityStore;
     let store: EntityFormStore;
 
     beforeEach(() => {
         sessionStorage.clear();
-        events = new ApiEvents({ createEventSource: undefined });
+        events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         entities = new EntityStore({ api, events });
         store = new EntityFormStore({ entities, events });

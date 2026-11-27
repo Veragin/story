@@ -1,19 +1,20 @@
 import '@story/shared';
 import { observable } from 'mobx';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiEvents, createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api';
 import { settle } from '../../stores/__tests__/mockStores';
 import { PassageIndex } from '../PassageIndex';
+import { StoryEvents } from '../../core/events/StoryEvents';
 
 describe('PassageIndex', () => {
     let api: TMockApi;
-    let events: ApiEvents;
+    let events: StoryEvents;
     let index: PassageIndex;
 
     const ids = () => index.passages.map((p) => p.id);
 
     beforeEach(async () => {
-        events = new ApiEvents({ createEventSource: null });
+        events = new StoryEvents({ createEventSource: null });
         api = createMockApi({ events });
         const project = await api.getProject();
         index = new PassageIndex({ api, events, entities: { project } });

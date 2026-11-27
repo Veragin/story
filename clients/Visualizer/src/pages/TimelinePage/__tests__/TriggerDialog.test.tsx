@@ -1,12 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-    ApiEvents,
-    createMockApi,
-    createMockSeed,
-    type TMockApi,
-} from '../../../api';
+import { createMockApi, createMockSeed, type TMockApi } from '../../../api';
 import {
     $,
     $$,
@@ -19,6 +14,7 @@ import {
 import { settle } from '../../../stores/__tests__/mockStores';
 import { TimelineStore } from '../TimelineStore';
 import { TriggerDialog } from '../TriggerDialog';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const TRIGGER = 'nobleHouseRobbery';
 
@@ -33,7 +29,7 @@ describe('TriggerDialog', () => {
             ...t,
             name: { code: "'Robbery'" },
         }));
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, seed });
         store = new TimelineStore(api, events, {
             confirm: () => Promise.resolve(true),

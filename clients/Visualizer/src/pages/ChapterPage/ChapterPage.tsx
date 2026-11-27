@@ -4,12 +4,7 @@ import { ButtonBase, styled, Tooltip } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
-import {
-    api as defaultApi,
-    apiEvents,
-    type ApiEvents,
-    type TVisualizerApi,
-} from '../../api';
+import { api as defaultApi, storyEvents, type TVisualizerApi } from '../../api';
 import type { AiStore } from '../../ai/AiStore';
 import { aiStore } from '../../context';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
@@ -28,11 +23,12 @@ import {
 import { PassageEditor } from './PassageEditor/PassageEditor';
 import { ChapterGraphCanvas } from './canvas/ChapterGraphCanvas';
 import { ChapterOverview } from './ChapterOverview';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TProps = {
     chapterId: string;
     api?: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
     ai?: Pick<AiStore, 'passages' | 'suggest' | 'insertMention'>;
 };
 
@@ -40,7 +36,7 @@ export const ChapterPage = observer(
     ({
         chapterId,
         api = defaultApi,
-        events = apiEvents,
+        events = storyEvents,
         ai = aiStore,
     }: TProps) => {
         const [store] = useState(

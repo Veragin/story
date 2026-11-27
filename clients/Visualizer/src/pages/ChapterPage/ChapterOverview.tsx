@@ -1,6 +1,5 @@
 import { observer } from 'mobx-react-lite';
 import EditIcon from '@mui/icons-material/Edit';
-import type { ApiEvents } from '../../api';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { FormSection } from '../../components/form/FormSection';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
@@ -16,10 +15,11 @@ import { ChapterCharacters } from './ChapterCharacters';
 import { ChapterHeading } from './ChapterHeading';
 import { ChapterInfoAlerts } from '../../features/ChapterInfoForm/ChapterInfoAlerts';
 import { useChapterInfoEditor } from '../../features/ChapterInfoForm/useChapterInfoEditor';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TProps = {
     store: ChapterGraphStore;
-    events: ApiEvents;
+    events: StoryEvents;
     onEditInfo: () => void;
 };
 

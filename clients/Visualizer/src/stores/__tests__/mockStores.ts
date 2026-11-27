@@ -1,17 +1,18 @@
-import { ApiEvents, createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api';
 import { EntityStore } from '../EntityStore';
 import { StructureStore } from '../StructureStore';
+import { StoryEvents } from '../../core/events/StoryEvents';
 
 export type TMockStores = {
     api: TMockApi;
-    events: ApiEvents;
+    events: StoryEvents;
     entities: EntityStore;
     structure: StructureStore;
     release: () => void;
 };
 
 export const createMockStores = (): TMockStores => {
-    const events = new ApiEvents({ createEventSource: undefined });
+    const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
     const entities = new EntityStore({ api, events });
     const structure = new StructureStore({ api, events, entities });

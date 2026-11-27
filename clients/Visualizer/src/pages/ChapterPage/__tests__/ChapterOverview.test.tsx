@@ -2,7 +2,7 @@
 import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import {
     $,
     click,
@@ -13,6 +13,7 @@ import {
 } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
 import { ChapterOverview } from '../ChapterOverview';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 // lets the mock's setTimeout(0) event dispatch and its refetches settle
 const settle = async () => {
@@ -21,13 +22,13 @@ const settle = async () => {
 
 describe('ChapterOverview', () => {
     let api: TMockApi;
-    let events: ApiEvents;
+    let events: StoryEvents;
     let store: ChapterGraphStore;
     let onEditInfo: () => void;
 
     beforeEach(async () => {
         sessionStorage.clear();
-        events = new ApiEvents({ createEventSource: undefined });
+        events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         store = new ChapterGraphStore({ chapterId: 'village', api, events });
         await store.load();

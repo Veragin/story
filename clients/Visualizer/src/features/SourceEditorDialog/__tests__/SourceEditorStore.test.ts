@@ -1,14 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiEvents, createMockApi } from '../../../api';
+import { createMockApi } from '../../../api';
 import { ApiError } from '../../../core/http/ApiError';
 import { SourceEditorStore } from '../SourceEditorStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const flush = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
 const setup = async () => {
-    const events = new ApiEvents({ createEventSource: undefined });
+    const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
     const store = new SourceEditorStore('passage', 'village-thomas-intro', api, events);
     await store.start();

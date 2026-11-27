@@ -15,7 +15,7 @@ import {
     type TUpdateTypeDto,
     type TVersion,
 } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../api';
+import type { TVisualizerApi } from '../api';
 import { errorMessage } from '../core/http/errorMessage';
 import { ApiError } from '../core/http/ApiError';
 import { failureMessage, failureOf, type TWriteResult } from '../core/http/writeResult';
@@ -29,6 +29,7 @@ import {
 } from '../domain/structure/structureContext';
 import type { EntityStore } from './EntityStore';
 import { RefCountedSubscription } from './RefCountedSubscription';
+import type { StoryEvents } from '../core/events/StoryEvents';
 
 export type TPrivateMembers = {
     types: readonly TStructTypeDto[];
@@ -37,7 +38,7 @@ export type TPrivateMembers = {
 
 type TStructureStoreOptions = {
     api: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
     entities: EntityStore;
 };
 
@@ -57,7 +58,7 @@ export class StructureStore implements IStructureContext {
     writeError: string | null = null;
 
     private readonly api: TVisualizerApi;
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private readonly entities: EntityStore;
     private readonly subscription: RefCountedSubscription;
     private loadToken = 0;

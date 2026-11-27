@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
-import { apiEvents, type ApiEvents, type TVisualizerApi } from '../../api';
+import { storyEvents, type TVisualizerApi } from '../../api';
 import { displayText } from '../../domain/passageText';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
@@ -9,13 +9,14 @@ import { ChapterInfoAlerts } from './ChapterInfoAlerts';
 import { ChapterInfoEditorForm } from './ChapterInfoEditorForm';
 import { useChapterInfoEditor } from './useChapterInfoEditor';
 import { useStructureStores } from './useStructureStores';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TProps = {
     chapterId: string;
     api: TVisualizerApi;
     structure: StructureStore;
     entities: EntityStore;
-    events?: ApiEvents;
+    events?: StoryEvents;
     onClose: () => void;
 };
 
@@ -25,7 +26,7 @@ export const ChapterInfoDialog = observer(
         api,
         structure,
         entities,
-        events = apiEvents,
+        events = storyEvents,
         onClose,
     }: TProps) => {
         const store = useChapterInfoEditor(chapterId, api, events);

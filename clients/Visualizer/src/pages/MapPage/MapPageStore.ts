@@ -9,7 +9,7 @@ import {
     type TUpdateEntityBody,
 } from '@story/protocol';
 import { isOneOf, validateId } from '@story/shared';
-import type { ApiEvents, TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { isStaleError } from '../../core/http/staleConflict';
@@ -28,6 +28,7 @@ import { getUiState, setUiState } from '../../core/uiState';
 import type { TSaveStatus } from '../../components/feedback/SaveStatus';
 import { mergeMaps, sameMap, toMapDocument } from './mergeMap';
 import { descendantLocationIds, isOnMap, locationIdPrefix, mapAncestors, parentLocationId } from './locationTree';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 export const MAP_MODES = ['view', 'locations', 'tiles'] as const;
 export type TMapMode = (typeof MAP_MODES)[number];
@@ -50,7 +51,7 @@ export type TMapSize = { width: number; height: number };
 
 export type TMapPageStoreOptions = {
     api: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
     mapId?: string;
     autosaveMs?: number;
     confirm?: (options: TConfirmOptions) => Promise<boolean>;
@@ -112,7 +113,7 @@ export class MapPageStore implements IMapHost {
     readonly hasSavedCamera: boolean;
     private emptySize: { width: number; height: number } | null = null;
 
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private readonly autosaveMs: number;
     private readonly confirm: (options: TConfirmOptions) => Promise<boolean>;
     private readonly askDelete: (request: TDeleteLocationRequest) => Promise<TDeleteLocationChoice | null>;

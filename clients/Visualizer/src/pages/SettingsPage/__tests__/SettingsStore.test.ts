@@ -1,9 +1,10 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import { GitStore } from '../../../git/GitStore';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { SettingsStore } from '../SettingsStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('SettingsStore', () => {
     let api: TMockApi;
@@ -14,7 +15,7 @@ describe('SettingsStore', () => {
     let store: SettingsStore;
 
     beforeEach(async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         git = new GitStore({ api, events, refreshDelayMs: 0 });
         release = git.start();

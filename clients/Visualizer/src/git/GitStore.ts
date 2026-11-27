@@ -10,11 +10,12 @@ import type {
     TSetupGitBody,
     TUpdateGitConfigBody,
 } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../api';
+import type { TVisualizerApi } from '../api';
 import { errorBodyMessage, errorMessage } from '../core/http/errorMessage';
 import { ApiError } from '../core/http/ApiError';
 import type { AuthStore } from '../api/auth';
 import { RefCountedSubscription } from '../stores/RefCountedSubscription';
+import type { StoryEvents } from '../core/events/StoryEvents';
 
 export type TGitFailure = { ok: false; code: TApiErrorCode | null; message: string; files: string[] };
 export type TGitResult<T> = { ok: true; value: T } | TGitFailure;
@@ -23,7 +24,7 @@ export type TGitConfigPatch = Omit<TUpdateGitConfigBody, 'version'>;
 
 type TGitStoreOptions = {
     api: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
     auth?: Pick<AuthStore, 'onLogin'>;
     fetchThrottleMs?: number;
     refreshDelayMs?: number;
@@ -57,7 +58,7 @@ export class GitStore {
     lastError: string | null = null;
 
     private readonly api: TVisualizerApi;
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private readonly auth?: Pick<AuthStore, 'onLogin'>;
     private readonly fetchThrottleMs: number;
     private readonly refreshDelayMs: number;

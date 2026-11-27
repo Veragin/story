@@ -3,11 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { styled } from '@mui/material';
 import type { TSourceOwner } from '@story/protocol';
 import { spacingCss } from '@story/ui';
-import {
-    apiEvents,
-    type ApiEvents,
-    type TVisualizerApi,
-} from '../../api';
+import { storyEvents, type TVisualizerApi } from '../../api';
 import { modals } from '../../shell/modals';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
@@ -18,17 +14,18 @@ import { HintText } from '../../components/feedback/HintText';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { CodeEditor } from '../../components/code/CodeEditor';
 import { SourceEditorStore } from './SourceEditorStore';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TProps = {
     owner: TSourceOwner;
     id: string;
     api: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
     onClose: () => void;
 };
 
 export const SourceEditorDialog = observer(
-    ({ owner, id, api, events = apiEvents, onClose }: TProps) => {
+    ({ owner, id, api, events = storyEvents, onClose }: TProps) => {
         const [store] = useState(
             () => new SourceEditorStore(owner, id, api, events)
         );

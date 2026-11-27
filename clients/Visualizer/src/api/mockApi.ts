@@ -30,7 +30,6 @@ import {
 import { displayText, extractEdges } from '../domain/passageText';
 import { clone, fail, notFound } from '../core/mock/mockHelpers';
 import { createMockContext } from '../core/mock/mockContext';
-import type { ApiEvents } from './events';
 import { createMockSeed, type TMockSeed } from './mockData';
 import type { TMockHolder } from './mockInstances';
 import { createMockAiApi } from './mockAiApi';
@@ -38,13 +37,14 @@ import { createMockGitApi, type TMockRemoteCommit } from './mockGitApi';
 import { createMockEngineApi } from './mockEngineApi';
 import { createMockStructureApi } from './mockStructureApi';
 import type { TVisualizerApi } from './types';
+import type { StoryEvents } from '../core/events/StoryEvents';
 
 // base64 of `RIFF`, how a webp starts
 const WEBP_BASE64_PREFIX = 'UklGR';
 
 export type TMockApiOptions = {
     seed?: TMockSeed;
-    events?: ApiEvents;
+    events?: StoryEvents;
     latencyMs?: number;
     gitAvailable?: boolean;
     aiAvailable?: boolean;

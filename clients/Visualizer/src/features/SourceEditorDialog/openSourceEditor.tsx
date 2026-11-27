@@ -1,7 +1,8 @@
 import { lazy, Suspense } from 'react';
 import type { TSourceOwner } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
 import { modals } from '../../shell/modals';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 // lazy: CodeMirror is heavy and rarely opened
 const SourceEditorDialog = lazy(async () => ({
@@ -12,7 +13,7 @@ export const openSourceEditor = (
     owner: TSourceOwner,
     id: string,
     api: TVisualizerApi,
-    events?: ApiEvents
+    events?: StoryEvents
 ) =>
     modals.open((close) => (
         <Suspense fallback={null}>

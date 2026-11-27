@@ -1,10 +1,11 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { TDiagnosticDto, TSourceDto, TSourceOwner } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
 import { isStaleError } from '../../core/http/staleConflict';
 import { isSourceDto } from '../../domain/dtoGuards';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 export class SourceEditorStore {
     base: TSourceDto | null = null;
@@ -21,7 +22,7 @@ export class SourceEditorStore {
         readonly owner: TSourceOwner,
         readonly id: string,
         private readonly api: TVisualizerApi,
-        private readonly events?: ApiEvents
+        private readonly events?: StoryEvents
     ) {
         makeObservable<SourceEditorStore, 'take'>(this, {
             base: observable.ref,

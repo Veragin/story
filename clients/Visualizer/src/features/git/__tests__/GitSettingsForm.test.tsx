@@ -1,7 +1,7 @@
 import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import {
     $,
     $$,
@@ -13,6 +13,7 @@ import {
 import { settle } from '../../../stores/__tests__/mockStores';
 import { GitSettingsForm } from '../GitSettingsForm';
 import { GitStore } from '../../../git/GitStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('GitSettingsForm', () => {
     let api: TMockApi;
@@ -20,7 +21,7 @@ describe('GitSettingsForm', () => {
     let release: () => void;
 
     beforeEach(async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         store = new GitStore({ api, events, refreshDelayMs: 0 });
         release = store.start();

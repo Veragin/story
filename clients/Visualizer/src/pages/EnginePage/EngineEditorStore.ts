@@ -8,17 +8,18 @@ import {
     type TEngineSectionDto,
 } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import type { ApiEvents, TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { DraftResource } from '../../stores/DraftResource';
 import { writeResult } from '../../core/http/writeResult';
 import { ENGINE_SECTION_INFO } from './engineSections';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 export type TEngineDraft = { description: string; code: string };
 
 type TEngineEditorOptions = {
     api: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
 };
 
 // TypeScript's parser errors; their positions are relative to the code we sent
@@ -42,7 +43,7 @@ export class EngineEditorStore {
 
     readonly resource: DraftResource<TEngineSectionDto, TEngineDraft>;
     private readonly api: TVisualizerApi;
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private offs: (() => void)[] = [];
 
     constructor({ api, events }: TEngineEditorOptions) {

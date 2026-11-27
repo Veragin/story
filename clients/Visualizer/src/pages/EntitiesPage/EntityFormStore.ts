@@ -1,7 +1,6 @@
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import { isEntityKind, type TChangeEvent, type TEntityDto, type TEntityKind, type TVersion } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import type { ApiEvents } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import type { TDiagnosticsOf } from '../../components/inputs/inputTypes';
@@ -10,12 +9,13 @@ import type { EntityStore } from '../../stores/EntityStore';
 import { writeResult } from '../../core/http/writeResult';
 import { getUiState, setUiState } from '../../core/uiState';
 import { diffEditable, editableOf, withFields } from './entityFields';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TSavedDraft = { baseVersion: TVersion; draft: TEntityDto };
 
 type TEntityFormStoreOptions = {
     entities: EntityStore;
-    events?: ApiEvents;
+    events?: StoryEvents;
     persist?: boolean;
 };
 
@@ -48,7 +48,7 @@ export class EntityFormStore {
 
     readonly entities: EntityStore;
     readonly resource: DraftResource<TEntityDto, TEntityDto>;
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private readonly persist: boolean;
     private offs: (() => void)[] = [];
     private loadToken = 0;

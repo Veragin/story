@@ -3,7 +3,7 @@ import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RIFF_SIGNATURE, WEBP_SIGNATURE } from '@story/protocol';
 import { AiStore } from '../../../ai/AiStore';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import {
     $,
     $$,
@@ -21,6 +21,7 @@ import type { TSettingsSection } from '../../../shell/router';
 import { StoryInfoStore } from '../../../shell/storyInfoStore';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { SettingsPage } from '../SettingsPage';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('SettingsPage', () => {
     let api: TMockApi;
@@ -30,7 +31,7 @@ describe('SettingsPage', () => {
     let release: () => void;
 
     beforeEach(async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, aiCredits: 42 });
         ai = new AiStore({ api });
         git = new GitStore({ api, events, refreshDelayMs: 0 });

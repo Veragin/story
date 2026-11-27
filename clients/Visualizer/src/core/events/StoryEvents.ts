@@ -8,25 +8,19 @@ import {
     type TVersion,
 } from '@story/protocol';
 import { isOneOf } from '@story/shared';
-import { eventData, isEventOfType } from '../core/events/eventData';
+import { STORY_ID } from '../story';
+import { eventData, isEventOfType } from './eventData';
+import { matchesFilter, type TEventFilter, type TEventListener } from './eventFilter';
 import {
     defaultCreateEventSource,
     ReconnectingEventSource,
     type TCreateEventSource,
     type TStreamAuth,
-} from '../core/events/ReconnectingEventSource';
-import { STORY_ID } from '../core/story';
+} from './ReconnectingEventSource';
 
-export type TEventFilter = {
-    kind: TResourceKind | '*';
-    id?: string;
-    chapterId?: string;
-};
-
-export type TEventListener = (event: TChangeEvent) => void;
 export type TConnectionStatus = 'idle' | 'connecting' | 'open' | 'reconnecting';
 
-export type TApiEventsOptions = {
+export type TStoryEventsOptions = {
     url?: string;
     // `null` never opens a stream; `undefined` means the browser default
     createEventSource?: TCreateEventSource | null;
@@ -44,20 +38,10 @@ const addTo = <T>(set: Set<T>, entry: T): (() => void) => {
     };
 };
 
-export const matchesFilter = (filter: TEventFilter, event: TChangeEvent): boolean => {
-    if (filter.kind !== '*' && filter.kind !== event.kind) return false;
-    if (filter.chapterId !== undefined && event.chapterId !== undefined && filter.chapterId !== event.chapterId) {
-        return false;
-    }
-    if (filter.id === undefined || filter.id === event.id || event.id === '*') return true;
-    if (event.id.endsWith('/*')) return filter.id.startsWith(event.id.slice(0, -1));
-    return false;
-};
-
 const isStoryEvent = (value: unknown): value is TStoryEvent =>
     isEventOfType(value, ['story']) && isOneOf(value.reason, STORY_EVENT_REASONS);
 
-export class ApiEvents {
+export class StoryEvents {
     private readonly savedTtlMs: number;
     private readonly stream: ReconnectingEventSource | null;
 
@@ -80,7 +64,7 @@ export class ApiEvents {
         reconnectMinMs = 1000,
         reconnectMaxMs = 15_000,
         auth,
-    }: TApiEventsOptions = {}) {
+    }: TStoryEventsOptions = {}) {
         this.savedTtlMs = savedTtlMs;
         this.holdMaxMs = holdMaxMs;
         this.stream = createEventSource
@@ -103,13 +87,13 @@ export class ApiEvents {
                           try {
                               this.dispatch(JSON.parse((e as MessageEvent<string>).data) as TChangeEvent);
                           } catch (err) {
-                              console.error('[api/events] bad event', err);
+                              console.error('[StoryEvents] bad event', err);
                           }
                       });
                       source.addEventListener(SSE_EVENT.story, (e) => {
                           const data = eventData(e);
                           if (isStoryEvent(data)) this.storyChanged();
-                          else console.error('[api/events] bad story event', data);
+                          else console.error('[StoryEvents] bad story event', data);
                       });
                   },
               })
@@ -187,7 +171,7 @@ export class ApiEvents {
             try {
                 listener(event);
             } catch (e) {
-                console.error('[api/events] listener failed', e);
+                console.error('[StoryEvents] listener failed', e);
             }
         }
     }

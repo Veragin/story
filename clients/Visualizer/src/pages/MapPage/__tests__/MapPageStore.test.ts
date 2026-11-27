@@ -1,16 +1,17 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiEvents, createMockApi, createMockSeed, type TMockApi } from '../../../api';
+import { createMockApi, createMockSeed, type TMockApi } from '../../../api';
 import { ApiError } from '../../../core/http/ApiError';
 import { MapPageStore, type TMapPageStoreOptions } from '../MapPageStore';
 import { getUiState } from '../../../core/uiState';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
-type TSetup = { api: TMockApi; events: ApiEvents; store: MapPageStore; confirm: ReturnType<typeof vi.fn> };
+type TSetup = { api: TMockApi; events: StoryEvents; store: MapPageStore; confirm: ReturnType<typeof vi.fn> };
 
 type TSetupOptions = Pick<TMapPageStoreOptions, 'mapId' | 'askDelete'> & { emptyMap?: boolean; persist?: boolean };
 
 const setup = async (opts: TSetupOptions = {}): Promise<TSetup> => {
-    const events = new ApiEvents({ createEventSource: undefined });
+    const events = new StoryEvents({ createEventSource: undefined });
     const seed = createMockSeed();
     if (opts.emptyMap) seed.maps = [];
     const api = createMockApi({ seed, events });
@@ -80,7 +81,7 @@ describe('MapPageStore — loading', () => {
     });
 
     it('reports a load error (e.g. the server route answering 501)', async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         const api = createMockApi({ events });
         vi.spyOn(api, 'getMap').mockRejectedValue(new ApiError(501, { error: 'not_implemented' as never }));
         const store = new MapPageStore({ api, events, persistUiState: false });

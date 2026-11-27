@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TChangeEvent } from '@story/protocol';
 import { ApiError } from '../../core/http/ApiError';
 import { AuthStore } from '../auth';
-import { ApiEvents, matchesFilter } from '../events';
+import { matchesFilter } from '../../core/events/eventFilter';
 import { createHttpApi } from '../httpApi';
 import { createRequest, routeEffect } from '../../core/http/request';
 import { AI_IMAGE_CREDITS } from '../mockAiApi';
 import { createMockApi } from '../mockApi';
+import { StoryEvents } from '../../core/events/StoryEvents';
 
 const ev = (e: Partial<TChangeEvent>): TChangeEvent => ({ kind: 'passage', id: 'a-b-c', version: 'v1', ...e });
 
@@ -23,12 +24,12 @@ describe('matchesFilter', () => {
     });
 });
 
-describe('ApiEvents', () => {
+describe('StoryEvents', () => {
     it('never opens a stream with createEventSource: null (mock mode), even when EventSource exists', () => {
         const EventSourceStub = vi.fn();
         vi.stubGlobal('EventSource', EventSourceStub);
         try {
-            const events = new ApiEvents({ createEventSource: null });
+            const events = new StoryEvents({ createEventSource: null });
             events.subscribe('chapter', () => {});
             expect(EventSourceStub).not.toHaveBeenCalled();
             expect(events.status).toBe('idle');
@@ -38,7 +39,7 @@ describe('ApiEvents', () => {
     });
 
     it('delivers events and drops the echo of an own save once', () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         const seen: TChangeEvent[] = [];
         events.subscribe('passage', (e) => seen.push(e));
         events.markSaved('mine');
@@ -54,7 +55,7 @@ describe('ApiEvents', () => {
             listeners: Record<string, (e: unknown) => void>;
             source: { readyState: number; onerror: (() => void) | null; close: () => void };
         }[] = [];
-        const events = new ApiEvents({
+        const events = new StoryEvents({
             reconnectMinMs: 100,
             createEventSource: () => {
                 const listeners: Record<string, (e: unknown) => void> = {};
@@ -93,14 +94,14 @@ describe('ApiEvents', () => {
     });
 });
 
-describe('ApiEvents after a lost grant', () => {
+describe('StoryEvents after a lost grant', () => {
     it('probes when the browser gives up, and reconnects at once after a login', () => {
         vi.useFakeTimers();
         const sources: { readyState: number; onerror: (() => void) | null; close: () => void }[] = [];
         const probe = vi.fn(() => Promise.reject(new Error('401')));
         const logins = new Set<() => void>();
         const login = () => logins.forEach((l) => l());
-        const events = new ApiEvents({
+        const events = new StoryEvents({
             reconnectMinMs: 10_000,
             auth: {
                 probe,
@@ -133,9 +134,9 @@ describe('ApiEvents after a lost grant', () => {
     });
 });
 
-describe('ApiEvents.hold', () => {
+describe('StoryEvents.hold', () => {
     it('holds events until the last release, then filters them against versions marked meanwhile', () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         const seen: TChangeEvent[] = [];
         events.subscribe('passage', (e) => seen.push(e));
         const outer = events.hold();
@@ -153,7 +154,7 @@ describe('ApiEvents.hold', () => {
     it('lets go after holdMaxMs when the release never comes', () => {
         vi.useFakeTimers();
         try {
-            const events = new ApiEvents({ createEventSource: undefined, holdMaxMs: 1000 });
+            const events = new StoryEvents({ createEventSource: undefined, holdMaxMs: 1000 });
             const seen: TChangeEvent[] = [];
             events.subscribe('passage', (e) => seen.push(e));
             events.hold();
@@ -199,7 +200,7 @@ describe('two tabs on one story', () => {
             return new Response(JSON.stringify(dto), { status: 200 });
         });
         const openTab = () => {
-            const events = new ApiEvents({
+            const events = new StoryEvents({
                 createEventSource: () => {
                     const listeners: Record<string, (e: unknown) => void> = {};
                     streams.push((e) => listeners.change?.({ data: JSON.stringify(e) }));
@@ -381,7 +382,7 @@ describe('httpApi', () => {
         const fetch = vi.fn<typeof globalThis.fetch>(() =>
             Promise.resolve(new Response(JSON.stringify({ file: 'f.ts', text: '', version: 'v2' }), { status: 200 }))
         );
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         const seen: TChangeEvent[] = [];
         events.subscribe('*', (e) => seen.push(e));
         const api = createHttpApi({ storyId: 'example', fetch, onSaved: (version) => events.markSaved(version) });
@@ -493,7 +494,7 @@ describe('git over http and SSE', () => {
 
     it('turns the story event into a resync', () => {
         const target = new EventTarget();
-        const events = new ApiEvents({
+        const events = new StoryEvents({
             // the DOM listener types are invariant in the event type; the other stream tests stub it the same way
             createEventSource: () => Object.assign(target, { readyState: 0, onerror: null, close: () => {} }) as never,
         });
@@ -529,7 +530,7 @@ describe('mockApi', () => {
     });
 
     it('rejects a stale version and accepts the current one', async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         const seen: TChangeEvent[] = [];
         events.subscribe('*', (e) => seen.push(e));
         const api = createMockApi({ events });
@@ -551,7 +552,7 @@ describe('mockApi', () => {
     });
 
     it("follows the routes' effects like the http api: notifies story writes, drops only 'story' echoes", async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         const seen: TChangeEvent[] = [];
         events.subscribe('*', (e) => seen.push(e));
         const writes = vi.fn();

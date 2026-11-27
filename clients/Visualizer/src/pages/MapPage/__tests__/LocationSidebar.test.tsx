@@ -2,7 +2,7 @@
 import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiEvents, createMockApi } from '../../../api';
+import { createMockApi } from '../../../api';
 import { InStructure } from '../../../test-utils/harness';
 import {
     $,
@@ -14,6 +14,7 @@ import {
 } from '../../../test-utils/dom';
 import { LocationSidebar } from '../LocationSidebar';
 import { MapPageStore } from '../MapPageStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const settle = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
@@ -42,7 +43,7 @@ describe('LocationSidebar', () => {
     beforeEach(async () => {
         sessionStorage.clear();
         Object.values(handlers).forEach((fn) => fn.mockClear());
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         store = new MapPageStore({
             api: createMockApi({ events }),
             events,

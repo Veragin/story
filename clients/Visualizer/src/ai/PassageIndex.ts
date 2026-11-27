@@ -1,9 +1,10 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { TPassageDto } from '@story/protocol';
-import { type ApiEvents, type TVisualizerApi } from '../api';
+import { type TVisualizerApi } from '../api';
 import { displayText } from '../domain/passageText';
 import type { EntityStore } from '../stores/EntityStore';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
+import type { StoryEvents } from '../core/events/StoryEvents';
 
 export type TChapterPassages = {
     readonly passages: readonly TPassageDto[];
@@ -15,7 +16,7 @@ export type TPassageIndex = TPassageSource & {
 
 type TPassageIndexOptions = {
     api: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
     entities?: Pick<EntityStore, 'project'>;
 };
 
@@ -35,7 +36,7 @@ export class PassageIndex implements TPassageIndex {
     private subscribed = false;
 
     private readonly api: TVisualizerApi;
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private readonly entities?: Pick<EntityStore, 'project'>;
 
     constructor({ api, events, entities }: TPassageIndexOptions) {

@@ -4,7 +4,7 @@ import { observable, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TEngineSection } from '@story/protocol';
-import { ApiEvents, createMockApi } from '../../../api';
+import { createMockApi } from '../../../api';
 import {
     $,
     $$,
@@ -16,6 +16,7 @@ import {
 import { settle } from '../../../stores/__tests__/mockStores';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { EnginePage } from '../EnginePage';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('EnginePage', () => {
     let editor: EngineEditorStore;
@@ -33,7 +34,7 @@ describe('EnginePage', () => {
     };
 
     beforeEach(async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         editor = new EngineEditorStore({
             api: createMockApi({ events }),
             events,

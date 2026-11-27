@@ -1,16 +1,16 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { TCatalogEntryDto, TChangeEvent, TValueRecord } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import type { ApiEvents } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import { writeResult } from '../../core/http/writeResult';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TCatalogFormStoreOptions = {
     entities: EntityStore;
-    events?: ApiEvents;
+    events?: StoryEvents;
 };
 
 const isCatalogEntry = (value: unknown): value is TCatalogEntryDto =>
@@ -24,7 +24,7 @@ export class CatalogFormStore {
 
     readonly entities: EntityStore;
     readonly resource: DraftResource<TCatalogEntryDto, TValueRecord>;
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private lastIds: Record<string, string> = {};
     private offs: (() => void)[] = [];
     private loadToken = 0;

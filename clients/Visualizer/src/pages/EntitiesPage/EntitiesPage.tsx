@@ -3,7 +3,7 @@ import { styled, Tab, Tabs } from '@mui/material';
 import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
 import type { TEntityKind } from '@story/protocol';
-import { apiEvents } from '../../api';
+import { storyEvents } from '../../api';
 import { entityStore, structureStore } from '../../context';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import { PageContainer, router } from '../../shell';
@@ -34,13 +34,13 @@ let catalogStore: CatalogFormStore | null = null;
 const getEntityFormStore = () =>
     (store ??= new EntityFormStore({
         entities: entityStore,
-        events: apiEvents,
+        events: storyEvents,
     }));
 
 const getCatalogFormStore = () =>
     (catalogStore ??= new CatalogFormStore({
         entities: entityStore,
-        events: apiEvents,
+        events: storyEvents,
     }));
 
 const catalogTab = (catalog: string) => `catalog:${catalog}`;

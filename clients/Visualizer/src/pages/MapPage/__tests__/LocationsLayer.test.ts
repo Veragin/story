@@ -1,6 +1,6 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiEvents, createMockApi } from '../../../api';
+import { createMockApi } from '../../../api';
 import { PolygonShape, Scene } from '../../../canvas';
 import {
     createCanvas,
@@ -12,9 +12,10 @@ import {
 } from '../../../canvas/__tests__/helpers';
 import { LocationsLayer } from '../LocationsLayer';
 import { MapPageStore } from '../MapPageStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const setup = async () => {
-    const events = new ApiEvents({ createEventSource: undefined });
+    const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
     const store = new MapPageStore({ api, events, persistUiState: false });
     await store.init();

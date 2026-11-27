@@ -1,22 +1,23 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ApiEvents, createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api';
 import { EntityStore } from '../EntityStore';
 import { StructureStore } from '../StructureStore';
+import { StoryEvents } from '../../core/events/StoryEvents';
 
 const flush = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };
 
 describe('StructureStore', () => {
-    let events: ApiEvents;
+    let events: StoryEvents;
     let api: TMockApi;
     let entities: EntityStore;
     let store: StructureStore;
     let release: () => void;
 
     beforeEach(async () => {
-        events = new ApiEvents({ createEventSource: undefined });
+        events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         entities = new EntityStore({ api, events });
         store = new StructureStore({ api, events, entities });

@@ -16,14 +16,15 @@ import {
     type TUpdateEntityBody,
     type TVersion,
 } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../api';
+import type { TVisualizerApi } from '../api';
 import { errorMessage } from '../core/http/errorMessage';
 import type { TOption } from '../domain/structure/option';
 import { RefCountedSubscription } from './RefCountedSubscription';
+import type { StoryEvents } from '../core/events/StoryEvents';
 
 type TEntityStoreOptions = {
     api: TVisualizerApi;
-    events?: ApiEvents;
+    events?: StoryEvents;
 };
 
 const kindOfEventId = (eventId: string): TEntityKind | null => {
@@ -39,7 +40,7 @@ export class EntityStore {
     catalogs: Record<string, TCatalogEntryDto[]> = {};
 
     readonly api: TVisualizerApi;
-    private readonly events?: ApiEvents;
+    private readonly events?: StoryEvents;
     private readonly subscription: RefCountedSubscription;
     private listTokens: Partial<Record<TEntityKind, number>> = {};
 

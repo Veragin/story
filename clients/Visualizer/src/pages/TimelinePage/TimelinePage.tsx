@@ -4,7 +4,7 @@ import { styled, ToggleButton, Tooltip } from '@mui/material';
 import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import { spacingCss } from '@story/ui';
-import { api, apiEvents } from '../../api';
+import { api, storyEvents } from '../../api';
 import { entityStore, structureStore, useVisualizerStore } from '../../context';
 import { AddButton } from '../../components/buttons/AddButton';
 import { HelpButton } from '../../components/buttons/HelpButton';
@@ -26,7 +26,7 @@ import {
 const ALL = '__all__';
 
 const createStore = () =>
-    new TimelineStore(api, apiEvents, {
+    new TimelineStore(api, storyEvents, {
         confirm: (o) => modals.confirm(o),
         showReferences: showUndeletedReferences,
         notify: toastNotify,

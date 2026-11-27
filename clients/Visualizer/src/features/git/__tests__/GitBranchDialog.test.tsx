@@ -2,7 +2,7 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TimeManager } from '@story/shared';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import {
     $$,
     get,
@@ -16,6 +16,7 @@ import { modals } from '../../../shell/modals';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { GitBranchDialog } from '../GitBranchDialog';
 import { GitStore } from '../../../git/GitStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('GitBranchDialog', () => {
     let api: TMockApi;
@@ -58,7 +59,7 @@ describe('GitBranchDialog', () => {
     };
 
     beforeEach(async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         store = new GitStore({ api, events, refreshDelayMs: 0 });
         release = store.start();

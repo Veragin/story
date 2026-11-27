@@ -1,12 +1,11 @@
 import { AuthStore } from './auth';
-import { ApiEvents } from './events';
 import { createHttpApi } from './httpApi';
 import { createRequest } from '../core/http/request';
 import { createMockApi } from './mockApi';
 import { goToLanding, STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
+import { StoryEvents } from '../core/events/StoryEvents';
 
-export { ApiEvents } from './events';
 export { createMockApi, type TMockApi } from './mockApi';
 export { createMockSeed } from './mockData';
 export { goToLanding, landingUrl, playerUrl, STORY_ID } from '../core/story';
@@ -26,18 +25,18 @@ export const auth = new AuthStore(STORY_ID, {
 
 const onLogin = (listener: () => void) => auth.onLogin(listener);
 
-export const apiEvents = new ApiEvents(
+export const storyEvents = new StoryEvents(
     useMock ? { createEventSource: null } : { auth: { probe: () => httpApi.getStoryInfo(), onLogin } }
 );
 
 const httpApi: TVisualizerApi = createHttpApi({
-    onSaved: (version) => apiEvents.markSaved(version),
-    onMutation: () => apiEvents.hold(),
-    onStoryWrite: () => apiEvents.notifyWrite(),
+    onSaved: (version) => storyEvents.markSaved(version),
+    onMutation: () => storyEvents.hold(),
+    onStoryWrite: () => storyEvents.notifyWrite(),
     onUnauthorized: (error) => auth.requireLogin(error),
     onLogin,
 });
 
-const mockApi = createMockApi({ events: apiEvents });
+const mockApi = createMockApi({ events: storyEvents });
 
 export const api: TVisualizerApi = useMock ? mockApi : httpApi;

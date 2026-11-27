@@ -11,7 +11,7 @@ import {
     type TReferenceDto,
     type TSourceOwner,
 } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { isStaleError } from '../../core/http/staleConflict';
@@ -23,11 +23,12 @@ import type { TSaveStatus } from '../../components/feedback/SaveStatus';
 import { BOX, GAP, placeMissing } from './canvas/autoLayout';
 import { buildGraph, type TGraph } from './canvas/buildGraph';
 import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TChapterGraphOptions = {
     chapterId: string;
     api: TVisualizerApi;
-    events: ApiEvents;
+    events: StoryEvents;
     saveDelayMs?: number;
 };
 
@@ -79,7 +80,7 @@ const coalesce = (fn: () => Promise<void>) => {
 export class ChapterGraphStore {
     readonly chapterId: string;
     readonly api: TVisualizerApi;
-    private readonly events: ApiEvents;
+    private readonly events: StoryEvents;
     private readonly saveDelayMs: number;
 
     status: 'loading' | 'ready' | 'error' = 'loading';

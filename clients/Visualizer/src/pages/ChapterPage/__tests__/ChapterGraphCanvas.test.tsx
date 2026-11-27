@@ -2,12 +2,13 @@ import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AiStore } from '../../../ai/AiStore';
-import { ApiEvents, createMockApi } from '../../../api';
+import { createMockApi } from '../../../api';
 import { click, doubleClick, drag } from '../../../canvas/__tests__/helpers';
 import { get, mount, unmount } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
 import { BOX } from '../canvas/autoLayout';
 import { ChapterGraphCanvas } from '../canvas/ChapterGraphCanvas';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const CAMERA_OFFSET = 40;
 const PASSAGE_ID = 'kingdom-annie-intro';
@@ -28,7 +29,7 @@ describe('ChapterGraphCanvas', () => {
 
     beforeEach(async () => {
         sessionStorage.clear();
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         const api = createMockApi({ events });
         store = new ChapterGraphStore({ chapterId: 'kingdom', api, events });
         await store.load();

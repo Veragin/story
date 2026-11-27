@@ -1,10 +1,11 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import { ApiError } from '../../../core/http/ApiError';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { ENGINE_SECTION_INFO } from '../engineSections';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('EngineEditorStore', () => {
     let api: TMockApi;
@@ -12,7 +13,7 @@ describe('EngineEditorStore', () => {
     let stop: () => void;
 
     beforeEach(async () => {
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         store = new EngineEditorStore({ api, events });
         stop = store.start();

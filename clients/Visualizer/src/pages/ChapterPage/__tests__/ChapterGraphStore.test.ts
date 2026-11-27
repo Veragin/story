@@ -1,16 +1,17 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TPassageDto, TScreenPassageDto } from '@story/protocol';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import { ApiError } from '../../../core/http/ApiError';
 import { ChapterGraphStore, ReferencedError } from '../ChapterGraphStore';
 import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';
 import { buildGraph, ghostId } from '../canvas/buildGraph';
 import { mapDiagnostics, passageFieldPaths } from '../../../domain/diagnostics';
 import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const setup = (chapterId = 'village', saveDelayMs = 500) => {
-    const events = new ApiEvents({ createEventSource: undefined });
+    const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
     const store = new ChapterGraphStore({ chapterId, api, events, saveDelayMs }).start();
     return { api, events, store };
@@ -315,7 +316,7 @@ describe('passage editor', () => {
         editor.destroy();
     });
 
-    it('follows live changes of the open passage through apiEvents when clean', async () => {
+    it('follows live changes of the open passage through storyEvents when clean', async () => {
         const { api, store } = setup('village');
         await store.load();
         store.openEditor('village-thomas-forest');

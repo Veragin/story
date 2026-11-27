@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_S, HOUR_S, TimeManager } from '@story/shared';
-import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api';
 import { ApiError } from '../../../core/http/ApiError';
 import {
     click,
@@ -24,6 +24,7 @@ import {
     timeToX,
     xToTime,
 } from '../canvas/timeScale';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const VILLAGE_START = parseTime('2.1. 8:00') as number;
 const VILLAGE_END = parseTime('5.1. 8:00') as number;
@@ -57,13 +58,13 @@ describe('timeScale', () => {
 
 type TSetup = {
     api: TMockApi;
-    events: ApiEvents;
+    events: StoryEvents;
     store: TimelineStore;
     deps: { [K in keyof TTimelineDeps]: ReturnType<typeof vi.fn> };
 };
 
 const setup = async (): Promise<TSetup> => {
-    const events = new ApiEvents({ createEventSource: undefined });
+    const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
     const deps = {
         confirm: vi.fn(() => Promise.resolve(true)),

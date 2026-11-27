@@ -9,7 +9,7 @@ import type {
     TTriggerDto,
     TUpdateTriggerBody,
 } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { isStaleError } from '../../core/http/staleConflict';
@@ -25,6 +25,7 @@ import {
     timeToX,
     xToTime,
 } from './canvas/timeScale';
+import type { StoryEvents } from '../../core/events/StoryEvents';
 
 export type TTimelineSelection = { kind: 'chapter' | 'trigger'; id: string } | null;
 
@@ -80,7 +81,7 @@ export class TimelineStore {
 
     constructor(
         readonly api: TVisualizerApi,
-        readonly events: ApiEvents,
+        readonly events: StoryEvents,
         readonly deps: TTimelineDeps
     ) {
         const toggles = { ...DEFAULT_TOGGLES, ...getUiState<Partial<TToggles>>(UI_KEYS.toggles, {}) };

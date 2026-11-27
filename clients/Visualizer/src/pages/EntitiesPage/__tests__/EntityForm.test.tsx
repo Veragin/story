@@ -2,12 +2,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto } from '@story/protocol';
-import {
-    ApiEvents,
-    createMockApi,
-    createMockSeed,
-    type TMockApi,
-} from '../../../api';
+import { createMockApi, createMockSeed, type TMockApi } from '../../../api';
 import { StructureContext } from '../../../domain/structure/structureContext';
 import {
     $,
@@ -24,6 +19,7 @@ import { EntityStore } from '../../../stores/EntityStore';
 import { StructureStore } from '../../../stores/StructureStore';
 import { EntityForm } from '../EntityForm';
 import { EntityFormStore } from '../EntityFormStore';
+import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const seedWithUserFields = () => {
     const seed = createMockSeed();
@@ -50,7 +46,7 @@ describe('EntityForm', () => {
 
     beforeEach(async () => {
         sessionStorage.clear();
-        const events = new ApiEvents({ createEventSource: undefined });
+        const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, seed: seedWithUserFields() });
         entities = new EntityStore({ api, events });
         structure = new StructureStore({ api, events, entities });
