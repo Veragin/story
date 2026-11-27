@@ -1,7 +1,7 @@
 import { ThemeProvider } from '@mui/material';
 import { act, createElement, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { darkTheme } from '../../../theme';
+import { darkTheme } from '../theme';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 

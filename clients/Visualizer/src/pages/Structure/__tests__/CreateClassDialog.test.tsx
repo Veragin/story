@@ -8,7 +8,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { CreateClassDialog } from '../CreateClassDialog';
 import {
     createMockStores,

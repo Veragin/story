@@ -9,7 +9,7 @@ import {
     typeInto,
     unmount,
     $$,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { LiteralEditor } from '../LiteralEditor';
 import { StructureEditorStore } from '../StructureEditorStore';
 import {

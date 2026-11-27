@@ -3,13 +3,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TimeManager } from '@story/shared';
 import { ApiEvents, createMockApi, type TMockApi } from '../../api';
-import {
-    $$,
-    get,
-    mountAsync,
-    typeInto,
-    unmount,
-} from '../../components/inputs/__tests__/dom';
+import { $$, get, mountAsync, typeInto, unmount } from '../../test-utils/dom';
 import { visualizerStoreContext } from '../../context';
 import { ModalHost } from '../../shell/ModalHost';
 import { modals } from '../../shell/modals';

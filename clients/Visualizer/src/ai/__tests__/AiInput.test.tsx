@@ -4,14 +4,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TAiStatus, TProjectDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../api';
-import {
-    $,
-    $$,
-    get,
-    mount,
-    typeInto,
-    unmount,
-} from '../../components/inputs/__tests__/dom';
+import { $, $$, get, mount, typeInto, unmount } from '../../test-utils/dom';
 import { settle } from '../../stores/__tests__/mockStores';
 import { AiInput } from '../AiInput';
 import { AiStore } from '../AiStore';
@@ -225,17 +218,22 @@ describe('AiInput', () => {
 
     it('fills in the common prefix of the passages and stays open', () => {
         withPassages({
-            passages: ['village-thomas-intro', 'village-thomas-forest'].map((id) => ({
-                id,
-                title: id,
-                chapterId: 'village',
-            })),
+            passages: ['village-thomas-intro', 'village-thomas-forest'].map(
+                (id) => ({
+                    id,
+                    title: id,
+                    chapterId: 'village',
+                })
+            ),
         });
         mount(<AiInput store={store} />);
         typeInto(textarea(), '@passage:vil');
         press('Tab');
         expect(textarea().value).toBe('@passage:village-thomas-');
-        expect(optionLabels()).toEqual(['village-thomas-intro', 'village-thomas-forest']);
+        expect(optionLabels()).toEqual([
+            'village-thomas-intro',
+            'village-thomas-forest',
+        ]);
     });
 
     it('shows a loading row while the passages load', () => {
@@ -252,7 +250,9 @@ describe('AiInput', () => {
         setState('ready');
         mount(<AiInput store={store} />);
         typeInto(textarea(), '@passage:');
-        expect(listbox()?.textContent).toContain('…or click a passage in the graph');
+        expect(listbox()?.textContent).toContain(
+            '…or click a passage in the graph'
+        );
         typeInto(textarea(), '@npc:');
         expect(listbox()?.textContent).not.toContain('click a passage');
         act(() => store.setOpen(false));

@@ -10,7 +10,7 @@ import {
     mountAsync,
     selectOption,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { ModalHost } from '../../../shell/ModalHost';
 import { modals } from '../../../shell/modals';
 import { StructureEditorStore } from '../StructureEditorStore';

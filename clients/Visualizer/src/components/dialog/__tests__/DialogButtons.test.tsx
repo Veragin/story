@@ -1,6 +1,6 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { $$, click, get, mount, unmount } from '../../inputs/__tests__/dom';
+import { $$, click, get, mount, unmount } from '../../../test-utils/dom';
 import { DialogButtons } from '../DialogButtons';
 
 const buttons = () => $$<HTMLButtonElement>('button');

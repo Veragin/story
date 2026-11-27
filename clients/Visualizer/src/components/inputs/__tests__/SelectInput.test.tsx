@@ -2,7 +2,7 @@ import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SelectInput } from '../SelectInput';
-import { $$, get, mount, unmount } from './dom';
+import { $$, get, mount, unmount } from '../../../test-utils/dom';
 
 const OPTIONS = [
     { id: 'time', label: 'Time only' },

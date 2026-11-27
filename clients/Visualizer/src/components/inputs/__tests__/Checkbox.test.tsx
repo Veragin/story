@@ -1,8 +1,8 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Checkbox } from '../Checkbox';
-import { click, get, mount, unmount } from './dom';
-import { Controlled } from './harness';
+import { click, get, mount, unmount } from '../../../test-utils/dom';
+import { Controlled } from '../../../test-utils/harness';
 
 const BOX = 'input[aria-label="Awake"]';
 

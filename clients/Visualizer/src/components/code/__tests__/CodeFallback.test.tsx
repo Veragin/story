@@ -1,8 +1,8 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TMaybeCode } from '@story/protocol';
-import { $, click, get, mount, unmount } from '../../inputs/__tests__/dom';
-import { Controlled } from '../../inputs/__tests__/harness';
+import { $, click, get, mount, unmount } from '../../../test-utils/dom';
+import { Controlled } from '../../../test-utils/harness';
 import { CodeFallback } from '../CodeFallback';
 import { MaybeCodeAutocompleteInput } from '../MaybeCodeAutocompleteInput';
 import { MaybeCodeNumberInput } from '../MaybeCodeNumberInput';

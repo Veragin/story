@@ -15,7 +15,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { TimelineStore } from '../store/TimelineStore';
 import { TriggerDialog } from '../TriggerDialog';

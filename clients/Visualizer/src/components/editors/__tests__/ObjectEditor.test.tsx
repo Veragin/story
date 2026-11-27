@@ -10,8 +10,8 @@ import {
     selectOption,
     typeInto,
     unmount,
-} from '../../inputs/__tests__/dom';
-import { Controlled, InStructure } from '../../inputs/__tests__/harness';
+} from '../../../test-utils/dom';
+import { Controlled, InStructure } from '../../../test-utils/harness';
 
 const FIELDS: TFieldDesc[] = [
     { key: 'health', type: { t: 'number' }, optional: false },

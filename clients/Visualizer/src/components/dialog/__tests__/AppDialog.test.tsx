@@ -1,7 +1,7 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act } from 'react';
-import { $, get, mount, unmount } from '../../inputs/__tests__/dom';
+import { $, get, mount, unmount } from '../../../test-utils/dom';
 import { AppDialog } from '../AppDialog';
 import { DialogButtons } from '../DialogButtons';
 

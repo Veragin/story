@@ -12,7 +12,7 @@ import {
     get,
     mountAsync,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { EnginePage } from '../EnginePage';

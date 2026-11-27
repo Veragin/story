@@ -1,5 +1,12 @@
 import '@story/shared'; // installs the global `_`
-import { $, click, get, mount, typeInto, unmount } from '../../inputs/__tests__/dom';
+import {
+    $,
+    click,
+    get,
+    mount,
+    typeInto,
+    unmount,
+} from '../../../test-utils/dom';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TFunctionDto } from '@story/protocol';

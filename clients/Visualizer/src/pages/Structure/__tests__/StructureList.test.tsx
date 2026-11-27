@@ -8,7 +8,7 @@ import {
     get,
     mountAsync,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { modals } from '../../../shell/modals';
 import { StructureEditorStore } from '../StructureEditorStore';
 import { StructureList } from '../StructureList';

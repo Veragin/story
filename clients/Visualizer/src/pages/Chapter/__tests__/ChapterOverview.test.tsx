@@ -10,7 +10,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
 import { ChapterOverview } from '../ChapterOverview';
 

@@ -1,7 +1,7 @@
 import '@story/shared';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { $$, get, mount, unmount } from '../../components/inputs/__tests__/dom';
+import { $$, get, mount, unmount } from '../../test-utils/dom';
 import { AiActivity } from '../AiActivity';
 
 const FILES = ['data/a.ts', 'data/b.ts', 'data/c.ts', 'data/d.ts', 'data/e.ts'];

@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AiStore } from '../../../ai/AiStore';
 import { ApiEvents, createMockApi } from '../../../api';
 import { click, doubleClick, drag } from '../../../canvas/__tests__/helpers';
-import { get, mount, unmount } from '../../../components/inputs/__tests__/dom';
+import { get, mount, unmount } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
 import { BOX } from '../graph/autoLayout';
 import { ChapterGraphCanvas } from '../graph/ChapterGraphCanvas';

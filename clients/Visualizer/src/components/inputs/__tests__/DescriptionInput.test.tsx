@@ -1,8 +1,8 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DescriptionInput } from '../DescriptionInput';
-import { fire, get, mount, unmount } from './dom';
-import { Controlled } from './harness';
+import { fire, get, mount, unmount } from '../../../test-utils/dom';
+import { Controlled } from '../../../test-utils/harness';
 
 const FIELD = 'textarea[data-field="docComment"]';
 

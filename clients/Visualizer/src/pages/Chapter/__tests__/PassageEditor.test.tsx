@@ -19,8 +19,8 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
-import { InStructure } from '../../../components/inputs/__tests__/harness';
+} from '../../../test-utils/dom';
+import { InStructure } from '../../../test-utils/harness';
 import { PassageEditor } from '../editor/PassageEditor/PassageEditor';
 import { PassageEditorStore } from '../editor/PassageEditorStore';
 import type { TPassageCreator } from '../editor/PassageEditor/types';

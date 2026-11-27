@@ -19,7 +19,7 @@ import {
     selectOption,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { EntityStore } from '../../../stores/EntityStore';
 import { StructureStore } from '../../../stores/StructureStore';
 import { EntityForm } from '../EntityForm';

@@ -13,7 +13,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { GitStore } from '../../../git/GitStore';
 import { ModalHost } from '../../../shell/ModalHost';
 import { modals } from '../../../shell/modals';

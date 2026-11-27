@@ -3,8 +3,17 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { optionsOf } from '../../../structure/option';
 import { AutocompleteInput } from '../AutocompleteInput';
-import { $, $$, click, flush, get, mount, typeInto, unmount } from './dom';
-import { Controlled } from './harness';
+import {
+    $,
+    $$,
+    click,
+    flush,
+    get,
+    mount,
+    typeInto,
+    unmount,
+} from '../../../test-utils/dom';
+import { Controlled } from '../../../test-utils/harness';
 
 const INPUT = 'input[aria-label="Type"]';
 const input = () => get<HTMLInputElement>(INPUT);

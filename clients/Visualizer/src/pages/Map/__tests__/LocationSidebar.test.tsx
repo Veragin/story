@@ -3,7 +3,7 @@ import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiEvents, createMockApi } from '../../../api';
-import { InStructure } from '../../../components/inputs/__tests__/harness';
+import { InStructure } from '../../../test-utils/harness';
 import {
     $,
     click,
@@ -11,7 +11,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { LocationSidebar } from '../LocationSidebar';
 import { MapPageStore } from '../MapPageStore';
 

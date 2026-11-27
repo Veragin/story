@@ -9,7 +9,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../../components/inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { CreateTypeDialog } from '../CreateTypeDialog';
 import {
     createMockStores,

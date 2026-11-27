@@ -9,7 +9,7 @@ import {
     mount,
     typeInto,
     unmount,
-} from '../../inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 
 const TAKEN = new Set(['oldMill']);
 

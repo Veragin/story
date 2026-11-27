@@ -10,7 +10,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../components/inputs/__tests__/dom';
+} from '../../test-utils/dom';
 import { settle } from '../../stores/__tests__/mockStores';
 import { GitCommitDialog } from '../GitCommitDialog';
 import { GitStore } from '../GitStore';

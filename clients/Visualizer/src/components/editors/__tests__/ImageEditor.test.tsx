@@ -8,7 +8,7 @@ import {
     mountAsync,
     typeInto,
     unmount,
-} from '../../inputs/__tests__/dom';
+} from '../../../test-utils/dom';
 import { act, useState, type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TImageDto, TMaybeCode, TProjectDto } from '@story/protocol';

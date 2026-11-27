@@ -1,6 +1,6 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it } from 'vitest';
-import { $, $$, get, mount, unmount } from '../../inputs/__tests__/dom';
+import { $, $$, get, mount, unmount } from '../../../test-utils/dom';
 import { DiagnosticsList } from '../DiagnosticsList';
 
 describe('DiagnosticsList', () => {
@@ -16,15 +16,23 @@ describe('DiagnosticsList', () => {
             <DiagnosticsList
                 title="Not saved"
                 diagnostics={[
-                    { file: 'a.ts', line: 3, column: 7, message: 'Bad', code: 2322, field: 'name' },
+                    {
+                        file: 'a.ts',
+                        line: 3,
+                        column: 7,
+                        message: 'Bad',
+                        code: 2322,
+                        field: 'name',
+                    },
                     { file: 'b.ts', line: 1, column: 2, message: 'Nope' },
                 ]}
             />
         );
-        expect(get('[data-notice="diagnostics"] .MuiAlertTitle-root').textContent).toBe('Not saved');
-        expect($$('[data-notice="diagnostics"] li').map((li) => li.textContent)).toEqual([
-            'a.ts:3:7 TS2322: Bad [name]',
-            'b.ts:1:2 Nope',
-        ]);
+        expect(
+            get('[data-notice="diagnostics"] .MuiAlertTitle-root').textContent
+        ).toBe('Not saved');
+        expect(
+            $$('[data-notice="diagnostics"] li').map((li) => li.textContent)
+        ).toEqual(['a.ts:3:7 TS2322: Bad [name]', 'b.ts:1:2 Nope']);
     });
 });

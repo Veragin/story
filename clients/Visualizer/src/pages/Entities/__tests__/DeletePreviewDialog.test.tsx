@@ -2,12 +2,7 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TDeleteReferencesDto } from '@story/protocol';
-import {
-    click,
-    get,
-    mountAsync,
-    unmount,
-} from '../../../components/inputs/__tests__/dom';
+import { click, get, mountAsync, unmount } from '../../../test-utils/dom';
 import { DeletePreviewDialog } from '../DeletePreviewDialog';
 
 const CLEARED: TDeleteReferencesDto['cleared'] = [
