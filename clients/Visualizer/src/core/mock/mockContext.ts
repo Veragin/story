@@ -27,11 +27,6 @@ export type TMockContext = {
     checkVersion: (current: { version: TVersion } | undefined, version: TVersion) => void;
 };
 
-export type TMockPart<TRoutes, TSeed> = {
-    routes: TRoutes;
-    load: (seed: TSeed) => void;
-};
-
 export const createMockContext = ({ events, latencyMs = 0 }: TMockContextOptions = {}): TMockContext => {
     let counter = 0;
     const emitListeners = new Set<(event: TChangeEvent) => void>();

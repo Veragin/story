@@ -8,7 +8,8 @@ import {
     type TEngineSectionDto,
 } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import type { TVisualizerApi } from '../../api';
+import type { TModules } from '../../app/useModules';
+import type { EngineModule } from '../../modules/EngineModule/EngineModule';
 import { errorMessage } from '../../core/http/errorMessage';
 import { DraftResource } from '../../stores/DraftResource';
 import { writeResult } from '../../core/http/writeResult';
@@ -19,7 +20,7 @@ import { Subscriptions } from '../../core/events/Subscriptions';
 export type TEngineDraft = { description: string; code: string };
 
 type TEngineEditorOptions = {
-    api: TVisualizerApi;
+    modules: Pick<TModules, 'engine'>;
     events?: StoryEvents;
 };
 
@@ -43,11 +44,11 @@ export class EngineEditorStore {
     implementing = false;
 
     readonly resource: DraftResource<TEngineSectionDto, TEngineDraft>;
-    private readonly api: TVisualizerApi;
+    private readonly engine: EngineModule;
     private readonly subscriptions: Subscriptions;
 
-    constructor({ api, events }: TEngineEditorOptions) {
-        this.api = api;
+    constructor({ modules, events }: TEngineEditorOptions) {
+        this.engine = modules.engine;
         this.subscriptions = new Subscriptions({
             events,
             subscribe: (events) => [events.subscribe('engine', this.onEngineEvent)],
@@ -58,11 +59,10 @@ export class EngineEditorStore {
             toDraft,
             sameDraft: deepEqual,
             parseCurrent: (current) => (isEngineSectionDto(current) ? current : null),
-            write: (base, draft, version) =>
-                writeResult(() => this.api.updateEngineSection(base.section, { version, ...draft })),
+            write: (base, draft, version) => writeResult(() => this.engine.save(base.section, version, draft)),
             onChange: () => this.remember(),
         });
-        makeAutoObservable<EngineEditorStore, 'api'>(this, { api: false }, { autoBind: true });
+        makeAutoObservable<EngineEditorStore, 'engine'>(this, { engine: false }, { autoBind: true });
     }
 
     get selected(): TEngineSectionDto | undefined {
@@ -119,9 +119,7 @@ export class EngineEditorStore {
     async remove(): Promise<boolean> {
         const removed: { dto?: TEngineSectionDto } = {};
         const ok = await this.resource.remove(async (base) => {
-            const result = await writeResult(() =>
-                this.api.updateEngineSection(base.section, { version: base.version, delete: true })
-            );
+            const result = await writeResult(() => this.engine.remove(base.section, base.version));
             if (result.status !== 'ok') return result;
             removed.dto = result.value;
             return { status: 'ok', value: { ok: true } };
@@ -149,7 +147,7 @@ export class EngineEditorStore {
     async refresh(section: TEngineSection) {
         let current: TEngineSectionDto;
         try {
-            current = await this.api.getEngineSection(section);
+            current = await this.engine.get(section);
         } catch (e) {
             if (section === this.section) runInAction(() => this.resource.showError(errorMessage(e)));
             return;

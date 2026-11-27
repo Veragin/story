@@ -1,11 +1,10 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import type { TMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
-import { settle } from '../../../test-utils/mockModules';
+import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { ENGINE_SECTION_INFO } from '../engineSections';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('EngineEditorStore', () => {
     let api: TMockApi;
@@ -13,9 +12,9 @@ describe('EngineEditorStore', () => {
     let stop: () => void;
 
     beforeEach(async () => {
-        const events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events });
-        store = new EngineEditorStore({ api, events });
+        const mock = createMockModules();
+        api = mock.api;
+        store = new EngineEditorStore({ modules: mock.modules, events: mock.events });
         stop = store.start();
         await settle();
     });
@@ -55,7 +54,7 @@ describe('EngineEditorStore', () => {
 
         store.setCode(`${ENGINE_SECTION_INFO.onLinkClick.starter}// edited\n`);
         expect(await store.resource.save()).toBe(true);
-        expect((await api.getEngineSection('onLinkClick')).code).toContain('// edited');
+        expect((await api.apis.engine.getEngineSection({ section: 'onLinkClick' })).code).toContain('// edited');
         expect(store.resource.base?.implemented).toBe(true);
         expect(store.resource.dirty).toBe(false);
     });
@@ -65,7 +64,7 @@ describe('EngineEditorStore', () => {
         const description = store.resource.base?.description;
         store.setCode(`${store.resource.draft?.code ?? ''}// more\n`);
         expect(await store.resource.save()).toBe(true);
-        const saved = await api.getEngineSection('topbar');
+        const saved = await api.apis.engine.getEngineSection({ section: 'topbar' });
         expect(saved.code).toContain('// more');
         expect(saved.description).toBe(description);
     });
@@ -73,10 +72,13 @@ describe('EngineEditorStore', () => {
     it('goes stale on an external change of a dirty draft', async () => {
         store.show('topbar');
         store.setDescription('Mine');
-        await api.updateEngineSection('topbar', {
-            version: store.resource.base?.version ?? '',
-            description: 'Theirs',
-        });
+        await api.apis.engine.updateEngineSection(
+            { section: 'topbar' },
+            {
+                version: store.resource.base?.version ?? '',
+                description: 'Theirs',
+            }
+        );
         api.simulateExternalChange('engine', 'topbar');
         await settle();
 
@@ -84,11 +86,14 @@ describe('EngineEditorStore', () => {
         expect(store.sections.topbar?.description).toBe('Theirs');
         expect(await store.resource.save()).toBe(false);
         expect(await store.resource.keepMine()).toBe(true);
-        expect((await api.getEngineSection('topbar')).description).toBe('Mine');
+        expect((await api.apis.engine.getEngineSection({ section: 'topbar' })).description).toBe('Mine');
     });
 
     it('takes an external change silently while the draft is clean', async () => {
-        await api.updateEngineSection('onLinkClick', { version: '', description: 'From an agent' });
+        await api.apis.engine.updateEngineSection(
+            { section: 'onLinkClick' },
+            { version: '', description: 'From an agent' }
+        );
         api.simulateExternalChange('engine', 'onLinkClick');
         await settle();
         expect(store.resource.stale).toBeNull();
@@ -108,7 +113,7 @@ describe('EngineEditorStore', () => {
     it('marks only syntax errors in the code: type error positions refer to the file on disk', async () => {
         store.show('topbar');
         const file = store.resource.base?.file ?? '';
-        api.updateEngineSection = () =>
+        api.apis.engine.updateEngineSection = () =>
             Promise.reject(
                 new ApiError(422, {
                     error: 'invalid',
@@ -130,6 +135,6 @@ describe('EngineEditorStore', () => {
         expect(store.resource.base).toMatchObject({ section: 'topbar', exists: false, version: '' });
         expect(store.resource.draft).toEqual({ description: '', code: '' });
         expect(store.sections.topbar?.exists).toBe(false);
-        expect((await api.getEngineSection('topbar')).exists).toBe(false);
+        expect((await api.apis.engine.getEngineSection({ section: 'topbar' })).exists).toBe(false);
     });
 });

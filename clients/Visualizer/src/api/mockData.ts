@@ -13,11 +13,14 @@ import type {
 import type { TSeed } from '../core/mock/mockHelpers';
 import type { TEntitiesSeed } from '../modules/EntitiesModule/entitiesMock';
 import type { TStructureSeed } from '../modules/StructureModule/structureMock';
+import type { TEngineSeed } from '../modules/EngineModule/engineMock';
+import { createEngineSeed } from '../modules/EngineModule/engineSeed';
 
 // hand-written copy: the client must not import `@story/data` at runtime
 
 export type TMockSeed = TStructureSeed &
-    TEntitiesSeed & {
+    TEntitiesSeed &
+    TEngineSeed & {
         chapters: TSeed<TChapterDto>[];
         passages: TSeed<TPassageDto>[];
         triggers: TSeed<TTriggerDto>[];
@@ -161,6 +164,7 @@ const createMockStructure = (): TStructureDto => ({
 });
 
 export const createMockSeed = (): TMockSeed => ({
+    ...createEngineSeed(),
     chapters: [
         {
             chapterId: 'village',

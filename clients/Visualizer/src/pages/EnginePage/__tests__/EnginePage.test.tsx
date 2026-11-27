@@ -4,7 +4,8 @@ import { observable, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TEngineSection } from '@story/protocol';
-import { createMockApi } from '../../../api/mockApi';
+import { ModulesContext } from '../../../app/useModules';
+import type { TModules } from '../../../app/modules';
 import {
     $,
     $$,
@@ -13,17 +14,19 @@ import {
     mountAsync,
     unmount,
 } from '../../../test-utils/dom';
-import { settle } from '../../../test-utils/mockModules';
+import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { EnginePage } from '../EnginePage';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('EnginePage', () => {
     let editor: EngineEditorStore;
+    let modules: TModules;
     const route = observable.box<TEngineSection>('onLinkClick');
 
     const Harness = observer(() => (
-        <EnginePage section={route.get()} editor={editor} />
+        <ModulesContext.Provider value={modules}>
+            <EnginePage section={route.get()} editor={editor} />
+        </ModulesContext.Provider>
     ));
 
     const navigate = async (section: TEngineSection) => {
@@ -34,11 +37,9 @@ describe('EnginePage', () => {
     };
 
     beforeEach(async () => {
-        const events = new StoryEvents({ createEventSource: undefined });
-        editor = new EngineEditorStore({
-            api: createMockApi({ events }),
-            events,
-        });
+        const mock = createMockModules();
+        modules = mock.modules;
+        editor = new EngineEditorStore({ modules, events: mock.events });
         runInAction(() => route.set('onLinkClick'));
         await mountAsync(<Harness />);
         await act(settle);

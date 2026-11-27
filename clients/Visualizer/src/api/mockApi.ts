@@ -20,7 +20,6 @@ import { clone, fail, notFound } from '../core/mock/mockHelpers';
 import { createMockContext } from '../core/mock/mockContext';
 import { createMockSeed, type TMockSeed } from './mockData';
 import type { TMockHolder } from '../modules/StructureModule/mockInstances';
-import { createMockEngineApi } from './mockEngineApi';
 import { createStructureMock } from '../modules/StructureModule/structureMock';
 import type { TVisualizerApi } from './types';
 import type { StoryEvents } from '../core/events/StoryEvents';
@@ -28,6 +27,7 @@ import type { TModuleApis } from '../app/modules';
 import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitMock';
 import { createEntitiesMock } from '../modules/EntitiesModule/entitiesMock';
 import { createAiMock } from '../modules/AiModule/aiMock';
+import { createEngineMock } from '../modules/EngineModule/engineMock';
 import { createAuthMock } from '../modules/AuthModule/authMock';
 import type { TAuthApi } from '../modules/AuthModule/authApi';
 import { createStoryMock, MOCK_STORY } from '../modules/StoryModule/storyMock';
@@ -88,7 +88,7 @@ export const createMockApi = ({
         images = new Map();
         sources = new Map();
         storyMock.load();
-        for (const part of [structureMock, entitiesMock, engineApi]) part.load(s);
+        for (const part of [structureMock, entitiesMock, engineMock]) part.load(s);
         git.load();
         ai.load();
         refreshDerived();
@@ -206,7 +206,7 @@ export const createMockApi = ({
         onLocationDeleted: removeLocationFromMaps,
     });
 
-    const engineApi = createMockEngineApi(ctx);
+    const engineMock = createEngineMock(ctx);
 
     const storyMock = createStoryMock(ctx, {
         hasLandingImage: () => images.has(`story/${STORY_LANDING_IMAGE_ID}`),
@@ -399,8 +399,6 @@ export const createMockApi = ({
                 return { ok: true as const };
             }),
 
-        ...engineApi.routes,
-
         getSource: (owner, id) => reply(() => sourceOf(owner, id)),
         updateSource: (owner, id, { version, text }) =>
             write('updateSource', () => {
@@ -544,6 +542,7 @@ export const createMockApi = ({
             structure: structureMock.routes,
             entities: entitiesMock.routes,
             ai: ai.routes,
+            engine: engineMock.routes,
         },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),

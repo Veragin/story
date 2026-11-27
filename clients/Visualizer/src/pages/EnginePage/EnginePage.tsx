@@ -5,7 +5,8 @@ import {
     type TEngineSection,
     type TEngineSectionDto,
 } from '@story/protocol';
-import { api, storyEvents } from '../../api';
+import { storyEvents } from '../../api';
+import { useModules, type TModules } from '../../app/useModules';
 import {
     SideMenu,
     type TSideMenuEntry,
@@ -24,8 +25,8 @@ type TProps = {
 let engineEditor: EngineEditorStore | null = null;
 
 // module-level so switching tabs keeps the selection and the draft
-const getEngineEditor = () =>
-    (engineEditor ??= new EngineEditorStore({ api, events: storyEvents }));
+const getEngineEditor = (modules: TModules) =>
+    (engineEditor ??= new EngineEditorStore({ modules, events: storyEvents }));
 
 const secondaryOf = (dto: TEngineSectionDto | undefined) => {
     if (!dto) return undefined;
@@ -34,7 +35,9 @@ const secondaryOf = (dto: TEngineSectionDto | undefined) => {
 };
 
 export const EnginePage = observer(
-    ({ section, editor = getEngineEditor() }: TProps) => {
+    ({ section, editor: editorOverride }: TProps) => {
+        const modules = useModules();
+        const editor = editorOverride ?? getEngineEditor(modules);
         useEffect(() => editor.start(), [editor]);
 
         useEffect(() => {
