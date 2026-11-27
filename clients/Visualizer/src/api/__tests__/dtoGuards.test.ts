@@ -21,8 +21,8 @@ describe('DTO guards', () => {
         const trigger = await staleError(() => api.updateTrigger('nobleHouseRobbery', { version: 'old' }));
         await api.updateChapterLayout('village', { version: '', passages: {} });
         const layout = await staleError(() => api.updateChapterLayout('village', { version: 'old', passages: {} }));
-        const onDisk = await api.getMap('global');
-        const map = await staleError(() => api.updateMap('global', { ...onDisk, version: 'old' }));
+        const onDisk = await api.apis.map.getMap({ mapId: 'global' });
+        const map = await staleError(() => api.apis.map.updateMap({ mapId: 'global' }, { ...onDisk, version: 'old' }));
 
         expect(isStaleError(chapter, isChapterDto) && chapter.current?.chapterId).toBe('village');
         expect(isStaleError(passage, isPassageDto) && passage.current?.passageId).toBe('village-thomas-intro');

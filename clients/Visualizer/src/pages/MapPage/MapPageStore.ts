@@ -9,8 +9,8 @@ import {
     type TUpdateEntityBody,
 } from '@story/protocol';
 import { isOneOf, validateId } from '@story/shared';
-import type { TVisualizerApi } from '../../api';
 import type { TModules } from '../../app/useModules';
+import type { MapModule } from '../../modules/MapModule/MapModule';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { isStaleError } from '../../core/http/staleConflict';
@@ -52,7 +52,6 @@ export type TDeleteLocationChoice = { map: boolean; sublocations: boolean; locat
 export type TMapSize = { width: number; height: number };
 
 export type TMapPageStoreOptions = {
-    api: TVisualizerApi;
     modules: TModules;
     events?: StoryEvents;
     mapId?: string;
@@ -92,7 +91,6 @@ export const locationStyle = (color: string): Pick<TLocationShapeDto, 'fill' | '
 });
 
 export class MapPageStore implements IMapHost {
-    readonly api: TVisualizerApi;
     readonly modules: TModules;
     readonly mapId: string;
     readonly camera: Camera;
@@ -117,6 +115,7 @@ export class MapPageStore implements IMapHost {
     readonly hasSavedCamera: boolean;
     private emptySize: { width: number; height: number } | null = null;
 
+    private readonly maps: MapModule;
     private readonly autosaveMs: number;
     private readonly confirm: (options: TConfirmOptions) => Promise<boolean>;
     private readonly askDelete: (request: TDeleteLocationRequest) => Promise<TDeleteLocationChoice | null>;
@@ -133,8 +132,8 @@ export class MapPageStore implements IMapHost {
     private stopped = false;
 
     constructor(options: TMapPageStoreOptions) {
-        this.api = options.api;
         this.modules = options.modules;
+        this.maps = options.modules.map;
         this.mapId = options.mapId ?? GLOBAL_MAP_ID;
         this.autosaveMs = options.autosaveMs ?? 1000;
         this.confirm = options.confirm ?? (() => Promise.resolve(true));
@@ -173,6 +172,7 @@ export class MapPageStore implements IMapHost {
 
         makeAutoObservable<
             MapPageStore,
+            | 'maps'
             | 'emptySize'
             | 'confirm'
             | 'askDelete'
@@ -186,8 +186,8 @@ export class MapPageStore implements IMapHost {
         >(
             this,
             {
-                api: false,
                 modules: false,
+                maps: false,
                 confirm: false,
                 askDelete: false,
                 base: false,
@@ -254,18 +254,17 @@ export class MapPageStore implements IMapHost {
     }
 
     private loadMap = async () => {
-        try {
-            const dto = await this.api.getMap(this.mapId);
+        const dto = await this.maps.find(this.mapId);
+        if (dto) {
             this.applyRemote(dto, 'replace');
-        } catch (e) {
-            if (!(e instanceof ApiError && e.isNotFound)) throw e;
-            if (!this.isGlobal) throw new MissingMapError();
-            // the server answers an empty map itself; the mock 404s
-            const { story } = this.modules;
-            await story.load();
-            this.emptySize = story.info?.access === 'edit' ? story.info.mapSize : null;
-            this.applyRemote(null, 'replace');
+            return;
         }
+        if (!this.isGlobal) throw new MissingMapError();
+        // the server answers an empty map itself; the mock 404s
+        const { story } = this.modules;
+        await story.load();
+        this.emptySize = story.info?.access === 'edit' ? story.info.mapSize : null;
+        this.applyRemote(null, 'replace');
     };
 
     loadLocations = async () => {
@@ -303,17 +302,14 @@ export class MapPageStore implements IMapHost {
         }
         let dto: TMapDto | null;
         try {
-            dto = await this.api.getMap(this.mapId);
+            dto = await this.maps.find(this.mapId);
         } catch (e) {
-            if (!(e instanceof ApiError && e.isNotFound)) {
-                this.setNotice({ kind: 'error', text: _('Could not refresh the map: %s', errorMessage(e)) });
-                return;
-            }
-            if (!this.isGlobal) {
-                runInAction(() => (this.loadState = 'missing'));
-                return;
-            }
-            dto = null;
+            this.setNotice({ kind: 'error', text: _('Could not refresh the map: %s', errorMessage(e)) });
+            return;
+        }
+        if (!dto && !this.isGlobal) {
+            runInAction(() => (this.loadState = 'missing'));
+            return;
         }
         if (this.saving) {
             // a save started while fetching: it knows better, refetch once it is done
@@ -467,7 +463,7 @@ export class MapPageStore implements IMapHost {
             this.dirty = false;
             this.setSaveStatus('saving');
             try {
-                const saved = await this.api.updateMap(this.mapId, { ...snapshot, version: this.version });
+                const saved = await this.maps.save(this.mapId, this.version, snapshot);
                 runInAction(() => {
                     this.base = snapshot;
                     this.version = saved.version;
@@ -588,20 +584,14 @@ export class MapPageStore implements IMapHost {
     }
 
     fetchLocationMap = async (id: string): Promise<string | null> => {
-        let version: string | null;
-        try {
-            version = (await this.api.getMap(id)).version;
-        } catch (e) {
-            if (!(e instanceof ApiError && e.isNotFound)) throw e;
-            version = null;
-        }
+        const version = (await this.maps.find(id))?.version ?? null;
         runInAction(() => this.locationMaps.set(id, version));
         return version;
     };
 
     createLocationMap = async (id: string, { width, height }: TMapSize) => {
         const map = createDefaultMapData(id, this.locationName(id), width, height);
-        const dto = await this.api.updateMap(id, { ...map, version: '' });
+        const dto = await this.maps.save(id, '', map);
         runInAction(() => this.locationMaps.set(id, dto.version));
     };
 
@@ -650,7 +640,7 @@ export class MapPageStore implements IMapHost {
     private deleteLocationMap = async (id: string): Promise<TDeleteResult> => {
         const name = this.locationName(id);
         try {
-            await this.api.deleteMap(id, { version: this.locationMaps.get(id) ?? '' });
+            await this.maps.remove(id, this.locationMaps.get(id) ?? '');
         } catch (e) {
             if (isStaleError(e)) {
                 await this.fetchLocationMap(id);

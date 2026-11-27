@@ -4,7 +4,6 @@ import {
     type TChapterDto,
     type TChapterLayoutDto,
     type TChapterPassagesDto,
-    type TMapDto,
     type TPassageDto,
     type TTimelineLayoutDto,
     type TTriggerDto,
@@ -25,6 +24,7 @@ import { createAiMock } from '../modules/AiModule/aiMock';
 import { createEngineMock } from '../modules/EngineModule/engineMock';
 import { createSourceMock } from '../modules/SourceModule/sourceMock';
 import { createImageMock } from '../modules/ImageModule/imageMock';
+import { createMapMock } from '../modules/MapModule/mapMock';
 import { createAuthMock } from '../modules/AuthModule/authMock';
 import type { TAuthApi } from '../modules/AuthModule/authApi';
 import { createStoryMock, MOCK_STORY } from '../modules/StoryModule/storyMock';
@@ -63,7 +63,6 @@ export const createMockApi = ({
     let chapters = new Map<string, TChapterDto>();
     let passages = new Map<string, TPassageDto>();
     let triggers = new Map<string, TTriggerDto>();
-    let maps = new Map<string, TMapDto>();
     let timelineLayout: TTimelineLayoutDto;
     let chapterLayouts = new Map<string, TChapterLayoutDto>();
 
@@ -72,7 +71,7 @@ export const createMockApi = ({
         chapters = new Map(s.chapters.map((c) => [c.chapterId, withVersion(c)]));
         passages = new Map(s.passages.map((p) => [p.passageId, withVersion(p)]));
         triggers = new Map(s.triggers.map((t) => [t.triggerId, withVersion(t)]));
-        maps = new Map(s.maps.map((m) => [m.mapId, withVersion(m)]));
+        mapMock.load(s);
         timelineLayout = s.timelineLayout ? withVersion(s.timelineLayout) : { chapters: {}, triggers: {}, version: '' };
         chapterLayouts = new Map(
             Object.entries(s.chapterLayouts).map(([id, l]) => [id, { ...withVersion(l), chapterId: id }])
@@ -104,15 +103,6 @@ export const createMockApi = ({
         storyAuthor: MOCK_STORY.author,
         available: gitAvailable,
     });
-
-    const removeLocationFromMaps = (locationId: string) => {
-        maps.delete(locationId);
-        for (const [mapId, m] of maps) {
-            if (!(locationId in m.locations)) continue;
-            const locations = Object.fromEntries(Object.entries(m.locations).filter(([id]) => id !== locationId));
-            maps.set(mapId, { ...m, locations, version: nextVersion() });
-        }
-    };
 
     const get = <T>(map: Map<string, T>, id: string, what: string): T => map.get(id) ?? notFound(`${what} "${id}"`);
 
@@ -157,10 +147,12 @@ export const createMockApi = ({
 
     const entitiesMock = createEntitiesMock(ctx, {
         structure: structureMock,
-        onLocationDeleted: removeLocationFromMaps,
+        onLocationDeleted: (locationId) => mapMock.removeLocation(locationId),
     });
 
     const engineMock = createEngineMock(ctx);
+
+    const mapMock = createMapMock(ctx);
 
     const imageMock = createImageMock(ctx, {
         entities: entitiesMock,
@@ -417,23 +409,6 @@ export const createMockApi = ({
                 return { ok: true as const };
             }),
 
-        getMap: (mapId) => reply(() => get(maps, mapId, `map "${mapId}"`)),
-        updateMap: (mapId, { version, ...file }) =>
-            write('updateMap', () => {
-                checkVersion(maps.get(mapId), version);
-                const next: TMapDto = { ...file, mapId, version: nextVersion() };
-                maps.set(mapId, next);
-                emit({ kind: 'map', id: mapId, version: next.version, op: version === '' ? 'created' : 'updated' });
-                return next;
-            }),
-        deleteMap: (mapId, { version }) =>
-            write('deleteMap', () => {
-                checkVersion(get(maps, mapId, `map "${mapId}"`), version);
-                maps.delete(mapId);
-                emit({ kind: 'map', id: mapId, version: null, op: 'deleted' });
-                return { ok: true as const };
-            }),
-
         getTimelineLayout: () => reply(() => timelineLayout),
         updateTimelineLayout: ({ version, ...file }) =>
             write('updateTimelineLayout', () => {
@@ -472,7 +447,7 @@ export const createMockApi = ({
                         : kind === 'entity'
                           ? entitiesMock.bump(id)
                           : kind === 'map'
-                            ? bump(maps.get(id))
+                            ? mapMock.bump(id)
                             : nextVersion();
             ctx.broadcast({ kind, id, version, op: 'updated' });
         },
@@ -486,6 +461,7 @@ export const createMockApi = ({
             engine: engineMock.routes,
             source: sourceMock.routes,
             image: imageMock.routes,
+            map: mapMock.routes,
         },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),

@@ -15,7 +15,7 @@ import { MapPageStore } from '../MapPageStore';
 
 const setup = async () => {
     const { api, events, modules } = createMockModules();
-    const store = new MapPageStore({ api, events, modules, persistUiState: false });
+    const store = new MapPageStore({ events, modules, persistUiState: false });
     store.start();
     await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
     store.setViewport({ width: 800, height: 600 });
@@ -72,7 +72,10 @@ describe('LocationsLayer', () => {
             expect(store.map?.locations.village.polygon[0]).toEqual({ x: 150, y: 200 });
             expect(store.saveStatus).toBe('pending');
             await vi.advanceTimersByTimeAsync(1000);
-            expect((await api.getMap('global')).locations.village.polygon[0]).toEqual({ x: 150, y: 200 });
+            expect((await api.apis.map.getMap({ mapId: 'global' })).locations.village.polygon[0]).toEqual({
+                x: 150,
+                y: 200,
+            });
             expect(layer.selection.selected?.id).toBe('location:village');
         } finally {
             vi.useRealTimers();

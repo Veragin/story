@@ -127,7 +127,7 @@ stores/     DraftResource
 modules/    typed server agents (API slice, mock, state), built in app/modules.ts, reached through useModules():
             AuthModule/ (the 401 → password prompt flow, story access), StoryModule/ (story info, project),
             EngineModule/ (engine settings; the mock's seeded Topbar is in engineSeed.ts), SourceModule/ (the source editor's file),
-            ImageModule/ (images of passages, entities and the landing page; the image file list),
+            ImageModule/ (images of passages, entities and the landing page; the image file list), MapModule/ (map.json files),
             GitModule/ (its UI is in features/git/), StructureModule/, EntitiesModule/,
             AiModule/ (AiModule, PassageIndex, aiCommands, aiMentions; see AI agent; the sidebar is in features/AiSidebar/)
 features/   UI parts used by more than one page: resourceEditor/ (EditorHeader, SaveControls, ConflictAlert, Notices,
@@ -207,7 +207,7 @@ Behaviour that is settled (keep it unless the user asks otherwise):
         - `locations`: polygon editing, plus a toolbar with add, colour, open and delete.
         - `tiles`: the locations layer is hidden and the mapMaker tooling is shown (palette, brush, tile label and description). Shift + wheel changes the brush size.
     - **Location maps** (`#/map/<locationId>`): every location can have its own map, `data/locations/<id>.map.json`, in the same format. A location on the map of `village` has an id `village_<name>` (`locationTree.ts`: the parent is the longest existing location id that prefixes it up to a `_`), so the nesting needs no extra data. The control bar shows the chain of maps (`MapBreadcrumbs`). **Delete** (`DeleteLocationDialog`) offers delete map, delete sublocations (every `village_…`, deepest first) and delete location (which implies the other two; the server drops a deleted location's shape from every map that may hold it and its own map file).
-    - Autosaves `map.json` about 1 s after the last change. A location's name, description and local characters are saved to `*.location.ts` through the entities API (`LocationForm`: `FormMaybeCodeTextInput`s and a `FormArrayEditor` of `{ name, description }`, `LOCAL_CHARACTER_TYPE` in `domain/structure/typeRefs.ts`, shared with the Entities location form).
+    - Autosaves `map.json` about 1 s after the last change (`MapPageStore`, merging and retrying a `409 stale` up to 3 times). The map requests go through `useModules().map` (`modules/MapModule/`: `get`, `find` (a missing file is `null`), `save` (`version: ''` creates it), `remove`). A location's name, description and local characters are saved to `*.location.ts` through the entities API (`LocationForm`: `FormMaybeCodeTextInput`s and a `FormArrayEditor` of `{ name, description }`, `LOCAL_CHARACTER_TYPE` in `domain/structure/typeRefs.ts`, shared with the Entities location form).
 - **Timeline** (`pages/TimelinePage/`)
     - World x = seconds × `pxPerSecond`. The camera is locked at zoom 1 and the wheel changes `pxPerSecond`, so boxes keep a fixed height.
     - Chapter boxes span their `timeRange`. Dragging moves or resizes them, snapped, and saves to `*.chapter.ts`. Their free y goes to `data/chapters/timeline.layout.json`.

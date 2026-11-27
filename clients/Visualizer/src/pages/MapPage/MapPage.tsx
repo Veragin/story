@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, storyEvents } from '../../api';
+import { storyEvents } from '../../api';
 import { useModules } from '../../app/useModules';
 import { modals, PageContainer } from '../../shell';
 import { MapPageStore } from './MapPageStore';
@@ -12,7 +12,6 @@ export const MapPage = ({ mapId }: { mapId?: string }) => {
 
     useEffect(() => {
         const s = new MapPageStore({
-            api,
             modules,
             events: storyEvents,
             mapId,

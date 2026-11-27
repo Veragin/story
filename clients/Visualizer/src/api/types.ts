@@ -6,15 +6,12 @@ import type {
     TCreateChapterBody,
     TCreatePassageBody,
     TCreateTriggerBody,
-    TDeleteMapBody,
-    TMapDto,
     TOkDto,
     TPassageDto,
     TTimelineLayoutDto,
     TTriggerDto,
     TUpdateChapterBody,
     TUpdateChapterLayoutBody,
-    TUpdateMapBody,
     TUpdatePassageBody,
     TUpdateTimelineLayoutBody,
     TUpdateTriggerBody,
@@ -39,10 +36,6 @@ export type TVisualizerApi = {
     getTrigger(triggerId: string): Promise<TTriggerDto>;
     updateTrigger(triggerId: string, body: TUpdateTriggerBody): Promise<TTriggerDto>;
     deleteTrigger(triggerId: string, body: TVersionedBody): Promise<TOkDto>;
-
-    getMap(mapId: string): Promise<TMapDto>;
-    updateMap(mapId: string, body: TUpdateMapBody): Promise<TMapDto>;
-    deleteMap(mapId: string, body: TDeleteMapBody): Promise<TOkDto>;
 
     getTimelineLayout(): Promise<TTimelineLayoutDto>;
     updateTimelineLayout(body: TUpdateTimelineLayoutBody): Promise<TTimelineLayoutDto>;

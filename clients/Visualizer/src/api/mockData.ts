@@ -14,17 +14,18 @@ import type { TSeed } from '../core/mock/mockHelpers';
 import type { TEntitiesSeed } from '../modules/EntitiesModule/entitiesMock';
 import type { TStructureSeed } from '../modules/StructureModule/structureMock';
 import type { TEngineSeed } from '../modules/EngineModule/engineMock';
+import type { TMapSeed } from '../modules/MapModule/mapMock';
 import { createEngineSeed } from '../modules/EngineModule/engineSeed';
 
 // hand-written copy: the client must not import `@story/data` at runtime
 
 export type TMockSeed = TStructureSeed &
     TEntitiesSeed &
-    TEngineSeed & {
+    TEngineSeed &
+    TMapSeed & {
         chapters: TSeed<TChapterDto>[];
         passages: TSeed<TPassageDto>[];
         triggers: TSeed<TTriggerDto>[];
-        maps: TMapFile[];
         timelineLayout: TTimelineLayoutFile | null;
         chapterLayouts: Record<string, TChapterLayoutFile>;
     };

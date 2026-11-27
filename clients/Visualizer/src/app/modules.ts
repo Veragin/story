@@ -23,6 +23,8 @@ import { createSourceApi, type TSourceApi } from '../modules/SourceModule/source
 import { SourceModule } from '../modules/SourceModule/SourceModule';
 import { createImageApi, type TImageApi } from '../modules/ImageModule/imageApi';
 import { ImageModule } from '../modules/ImageModule/ImageModule';
+import { createMapApi, type TMapApi } from '../modules/MapModule/mapApi';
+import { MapModule } from '../modules/MapModule/MapModule';
 
 // no `auth`: AuthModule is built first, on its own slice, because the request needs its login prompt
 export type TModuleApis = {
@@ -34,6 +36,7 @@ export type TModuleApis = {
     engine: TEngineApi;
     source: TSourceApi;
     image: TImageApi;
+    map: TMapApi;
 };
 
 export type TModules = {
@@ -46,6 +49,7 @@ export type TModules = {
     engine: EngineModule;
     source: SourceModule;
     image: ImageModule;
+    map: MapModule;
 };
 
 export type TModuleDeps = {
@@ -64,6 +68,7 @@ export const createModuleApis = (request: TRequest, aiStream: TAiStreamOptions =
     engine: createEngineApi(request),
     source: createSourceApi(request),
     image: createImageApi(request),
+    map: createMapApi(request),
 });
 
 export const buildModules = (apis: TModuleApis, { auth, events, legacy }: TModuleDeps): TModules => {
@@ -85,6 +90,7 @@ export const buildModules = (apis: TModuleApis, { auth, events, legacy }: TModul
         engine: new EngineModule({ api: apis.engine }),
         source: new SourceModule({ api: apis.source, events }),
         image: new ImageModule({ api: apis.image, ai }),
+        map: new MapModule({ api: apis.map }),
     };
 };
 

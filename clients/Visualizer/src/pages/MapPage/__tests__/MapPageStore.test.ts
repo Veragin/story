@@ -25,7 +25,6 @@ const setup = async (opts: TSetupOptions = {}): Promise<TSetup> => {
     const { api, events, modules } = createMockModules({ seed });
     const confirm = vi.fn(() => Promise.resolve(true));
     const store = new MapPageStore({
-        api,
         events,
         modules,
         confirm,
@@ -79,12 +78,12 @@ describe('MapPageStore — loading', () => {
         expect(store.map?.height).toBe(height);
         expect(store.map?.data).toHaveLength(height);
         expect(store.map?.data[0]).toHaveLength(width);
-        await expect(api.getMap('global')).rejects.toBeInstanceOf(ApiError);
+        await expect(api.apis.map.getMap({ mapId: 'global' })).rejects.toBeInstanceOf(ApiError);
 
         store.tiles.setSelectedColorId('grass');
         store.tiles.paint({ i: 2, j: 3 });
         await settle(1000);
-        const saved = await api.getMap('global');
+        const saved = await api.apis.map.getMap({ mapId: 'global' });
         expect(saved.data[2][3].tile).toBe('grass');
         expect(store.version).toBe(saved.version);
         expect(store.saveStatus).toBe('saved');
@@ -92,8 +91,8 @@ describe('MapPageStore — loading', () => {
 
     it('reports a load error (e.g. the server route answering 501)', async () => {
         const { api, events, modules } = createMockModules();
-        vi.spyOn(api, 'getMap').mockRejectedValue(new ApiError(501, { error: 'not_implemented' as never }));
-        const store = new MapPageStore({ api, events, modules, persistUiState: false });
+        vi.spyOn(api.apis.map, 'getMap').mockRejectedValue(new ApiError(501, { error: 'not_implemented' as never }));
+        const store = new MapPageStore({ events, modules, persistUiState: false });
         store.start();
         await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
         expect(store.loadState).toBe('error');
@@ -104,7 +103,7 @@ describe('MapPageStore — loading', () => {
 describe('MapPageStore — autosave', () => {
     it('saves once, about 1 s after the last change', async () => {
         const { api, store } = await setup();
-        const update = vi.spyOn(api, 'updateMap');
+        const update = vi.spyOn(api.apis.map, 'updateMap');
         store.tiles.setSelectedColorId('water');
         store.tiles.paint({ i: 4, j: 4 });
         expect(store.saveStatus).toBe('pending');
@@ -117,7 +116,7 @@ describe('MapPageStore — autosave', () => {
         await settle();
         expect(store.saveStatus).toBe('saved');
 
-        const saved = await api.getMap('global');
+        const saved = await api.apis.map.getMap({ mapId: 'global' });
         expect(saved.data[4][4]).toEqual({ tile: 'water', label: 'Lake', description: 'Deep and cold.' });
         expect(update.mock.calls[0][1].version).not.toBe(saved.version);
         expect(store.version).toBe(saved.version);
@@ -125,7 +124,7 @@ describe('MapPageStore — autosave', () => {
 
     it('sends the version it is based on and keeps tracking it across saves', async () => {
         const { api, store } = await setup();
-        const update = vi.spyOn(api, 'updateMap');
+        const update = vi.spyOn(api.apis.map, 'updateMap');
         const v0 = store.version;
         store.tiles.paint({ i: 3, j: 3 });
         await settle(1000);
@@ -138,7 +137,7 @@ describe('MapPageStore — autosave', () => {
 
     it('shows an error and retries on demand', async () => {
         const { api, store } = await setup();
-        const update = vi.spyOn(api, 'updateMap').mockRejectedValueOnce(new Error('disk full'));
+        const update = vi.spyOn(api.apis.map, 'updateMap').mockRejectedValueOnce(new Error('disk full'));
         store.tiles.paint({ i: 3, j: 3 });
         await settle(1000);
         expect(store.saveStatus).toBe('error');
@@ -151,17 +150,17 @@ describe('MapPageStore — autosave', () => {
     it('merges on 409 stale: keeps both the other writer’s and the local edits', async () => {
         const { api, store } = await setup();
         // another writer changes a different tile and adds a colour
-        const remote = await api.getMap('global');
+        const remote = await api.apis.map.getMap({ mapId: 'global' });
         remote.data[0][0] = { tile: 'forest', label: 'Theirs' };
         remote.palette.ice = { name: 'Ice', color: '#ddeeff' };
-        await api.updateMap('global', remote);
+        await api.apis.map.updateMap({ mapId: 'global' }, remote);
 
         store.tiles.setSelectedColorId('city');
         store.tiles.paint({ i: 5, j: 5 });
         await settle(1000);
         await settle();
 
-        const saved = await api.getMap('global');
+        const saved = await api.apis.map.getMap({ mapId: 'global' });
         expect(saved.data[0][0]).toEqual({ tile: 'forest', label: 'Theirs' });
         expect(saved.palette.ice).toBeDefined();
         expect(saved.data[5][5].tile).toBe('city');
@@ -175,7 +174,7 @@ describe('MapPageStore — autosave', () => {
         store.tiles.paint({ i: 6, j: 6 });
         release();
         await settle();
-        const saved = await api.getMap('global');
+        const saved = await api.apis.map.getMap({ mapId: 'global' });
         expect(saved.data[6][6].tile).toBe(store.tiles.selectedColorId);
     });
 });
@@ -184,30 +183,30 @@ describe('MapPageStore — live refresh', () => {
     it('refetches the map in place on an external change', async () => {
         const { api, store } = await setup();
         const map = store.map;
-        const remote = await api.getMap('global');
+        const remote = await api.apis.map.getMap({ mapId: 'global' });
         remote.data[1][1] = { tile: 'forest', description: 'Edited by hand' };
-        await api.updateMap('global', remote); // (own-save echo: filtered)
+        await api.apis.map.updateMap({ mapId: 'global' }, remote); // (own-save echo: filtered)
         api.simulateExternalChange('map', 'global');
         await settle();
         expect(store.map).not.toBe(map);
         expect(store.map?.data[1][1].description).toBe('Edited by hand');
         expect(store.saveStatus).toBe('idle');
-        expect(store.version).toBe((await api.getMap('global')).version);
+        expect(store.version).toBe((await api.apis.map.getMap({ mapId: 'global' })).version);
     });
 
     it('merges an external change into unsaved edits and saves the result', async () => {
         const { api, store } = await setup();
         store.tiles.setSelectedColorId('city');
         store.tiles.paint({ i: 5, j: 5 });
-        const remote = await api.getMap('global');
+        const remote = await api.apis.map.getMap({ mapId: 'global' });
         remote.data[0][0] = { tile: 'forest' };
-        await api.updateMap('global', remote);
+        await api.apis.map.updateMap({ mapId: 'global' }, remote);
         api.simulateExternalChange('map', 'global');
         await settle();
         expect(store.map?.data[0][0].tile).toBe('forest');
         expect(store.map?.data[5][5].tile).toBe('city');
         await settle(1000);
-        const saved = await api.getMap('global');
+        const saved = await api.apis.map.getMap({ mapId: 'global' });
         expect(saved.data[0][0].tile).toBe('forest');
         expect(saved.data[5][5].tile).toBe('city');
     });
@@ -242,7 +241,7 @@ describe('MapPageStore — modes and view state', () => {
         store.camera.set({ x: 12, y: 34, zoom: 2 });
         release();
 
-        const again = new MapPageStore({ api: store.api, modules: store.modules, persistUiState: true });
+        const again = new MapPageStore({ modules: store.modules, persistUiState: true });
         expect(again.mode).toBe('view');
         expect(again.hasSavedCamera).toBe(true);
     });
@@ -251,7 +250,7 @@ describe('MapPageStore — modes and view state', () => {
         const { store, release } = await setup({ persist: true });
         release();
         expect(getUiState('map:camera', null)).toBeNull();
-        const next = new MapPageStore({ api: store.api, modules: store.modules, persistUiState: true });
+        const next = new MapPageStore({ modules: store.modules, persistUiState: true });
         const releaseNext = next.start();
         await vi.waitFor(() => expect(next.loadState).not.toBe('loading'));
         next.setViewport({ width: 800, height: 600 });
@@ -265,7 +264,7 @@ describe('MapPageStore — modes and view state', () => {
         store.camera.set({ x: 100, y: 50, zoom: 1.5 });
         await settle(300);
         expect(getUiState<{ zoom: number } | null>('map:camera', null)?.zoom).toBe(1.5);
-        const next = new MapPageStore({ api: store.api, modules: store.modules, persistUiState: true });
+        const next = new MapPageStore({ modules: store.modules, persistUiState: true });
         expect(next.camera.zoom).toBe(1.5);
         expect(next.hasSavedCamera).toBe(true);
     });
@@ -277,12 +276,12 @@ describe('MapPageStore — locations', () => {
         store.setViewport({ width: 800, height: 600 });
         store.setMode('locations');
         const create = vi.spyOn(api.apis.entities, 'createEntity');
-        const update = vi.spyOn(api, 'updateMap');
+        const update = vi.spyOn(api.apis.map, 'updateMap');
         const dto = await store.addLocation({ id: 'forest', name: 'Dark forest' }, { x: 300, y: 200 });
         expect(dto.id).toBe('forest');
         expect(create.mock.invocationCallOrder[0]).toBeLessThan(update.mock.invocationCallOrder[0]);
         expect((await api.apis.entities.getEntity({ kind: 'locations', id: 'forest' })).name).toBe('Dark forest');
-        const saved = await api.getMap('global');
+        const saved = await api.apis.map.getMap({ mapId: 'global' });
         expect(saved.locations.forest.polygon.length).toBe(6);
         expect(saved.locations.forest.fill).toMatch(/^#[0-9a-f]{6}73$/i);
         expect(store.selectedLocationId).toBe('forest');
@@ -306,7 +305,7 @@ describe('MapPageStore — locations', () => {
         store.placeLocation('cave', { x: 0, y: 0 });
         expect(store.unplacedLocations).toEqual([]);
         await settle(1000);
-        expect((await api.getMap('global')).locations.cave).toBeDefined();
+        expect((await api.apis.map.getMap({ mapId: 'global' })).locations.cave).toBeDefined();
     });
 
     it('deletes a location after confirmation, entity first, then its shape', async () => {
@@ -320,7 +319,7 @@ describe('MapPageStore — locations', () => {
         await expect(api.apis.entities.getEntity({ kind: 'locations', id: 'village' })).rejects.toBeInstanceOf(
             ApiError
         );
-        expect((await api.getMap('global')).locations.village).toBeUndefined();
+        expect((await api.apis.map.getMap({ mapId: 'global' })).locations.village).toBeUndefined();
         expect(store.locations.has('village')).toBe(false);
     });
 
@@ -386,7 +385,7 @@ describe('MapPageStore — locations', () => {
             { x: 10, y: 10 },
         ]);
         await settle(1000);
-        const saved = (await api.getMap('global')).locations.kingdom;
+        const saved = (await api.apis.map.getMap({ mapId: 'global' })).locations.kingdom;
         expect(saved).toEqual({
             polygon: [
                 { x: 0, y: 0 },
@@ -441,7 +440,7 @@ describe('MapPageStore — location maps', () => {
         expect(askDelete).toHaveBeenLastCalledWith(
             expect.objectContaining({ locationId: 'village', hasMap: true, sublocationIds: ['village_inn'] })
         );
-        await expect(api.getMap('village')).rejects.toBeInstanceOf(ApiError);
+        await expect(api.apis.map.getMap({ mapId: 'village' })).rejects.toBeInstanceOf(ApiError);
         expect(store.locations.has('village_inn')).toBe(true);
 
         askDelete.mockResolvedValueOnce({ map: false, sublocations: true, location: false });
@@ -455,7 +454,7 @@ describe('MapPageStore — location maps', () => {
         askDelete.mockResolvedValueOnce({ map: false, sublocations: false, location: true });
         expect(await store.deleteLocation('village')).toBe('deleted');
         expect([...store.locations.keys()]).toEqual(['kingdom']);
-        await expect(api.getMap('village')).rejects.toBeInstanceOf(ApiError);
+        await expect(api.apis.map.getMap({ mapId: 'village' })).rejects.toBeInstanceOf(ApiError);
         expect(store.map?.locations.village).toBeUndefined();
     });
 });
