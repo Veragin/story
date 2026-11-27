@@ -2,6 +2,8 @@ import { isCode, type TFunctionDto, type TPassageDto, type TPassageEdgeDto } fro
 
 const PASSAGE_ID_RE = /['"`]([A-Za-z0-9_]+-[A-Za-z0-9_]+-[A-Za-z0-9_]*)['"`]/g;
 
+export const passageIdPrefix = (chapterId: string, characterId: string) => `${chapterId}-${characterId}-`;
+
 export const displayText = (value: unknown, fallback: string): string =>
     typeof value === 'string' && value !== '' ? value : fallback;
 

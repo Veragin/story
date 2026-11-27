@@ -8,10 +8,11 @@ import {
     type TReferenceDto,
     type TUpdateEntityBody,
 } from '@story/protocol';
-import { isOneOf } from '@story/shared';
+import { isOneOf, validateId } from '@story/shared';
 import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
 import { displayText } from '../../domain/passageText';
 import { hashColor } from '../../utils/hashColor';
+import { idProblemMessage } from '../../components/dialog/idMessages';
 import { Camera, type TCameraState, type TPoint, type TSize } from '../../canvas';
 import { createDefaultMapData } from './tiles/createDefaultMapData';
 import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from './tiles/MapEngine/constants';
@@ -55,7 +56,6 @@ export type TMapPageStoreOptions = {
 
 const UI_MODE_KEY = 'map:mode';
 const UI_CAMERA_KEY = 'map:camera';
-export const LOCATION_ID_RE = /^[a-z][A-Za-z0-9_]*$/;
 const MAX_STALE_RETRIES = 3;
 
 const LOCATION_FILL_ALPHA = '73';
@@ -527,10 +527,8 @@ export class MapPageStore implements IMapHost {
     };
 
     validateLocationId = (id: string): string | null => {
-        if (!id) return _('Enter an id');
-        if (!LOCATION_ID_RE.test(id)) {
-            return _('Use letters, digits and _, starting with a lower-case letter (no "-" or spaces)');
-        }
+        const problem = validateId(id);
+        if (problem) return idProblemMessage(problem);
         if (this.locations.has(id)) return _('Location "%s" already exists', id);
         return null;
     };

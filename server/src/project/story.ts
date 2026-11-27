@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { capitalize } from '@story/shared';
+import { capitalize, ID_RE } from '@story/shared';
 import {
     type ArrowFunction,
     type Expression,
@@ -26,8 +26,6 @@ import {
 } from './ast';
 import type { SourceProject } from './SourceProject';
 import type { TRefResolver, TWriteCtx } from './values';
-
-export const ID_RE = /^[a-z][A-Za-z0-9_]*$/;
 
 export const assertId = (value: unknown, field: string): string => {
     if (typeof value !== 'string' || !ID_RE.test(value)) {

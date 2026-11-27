@@ -10,6 +10,7 @@ import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { FormTextInput } from '../../components/form/FormTextInput';
+import { catalogNameError } from '../../components/dialog/idMessages';
 import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureStore } from '../../stores/StructureStore';
 import { failureMessage } from '../../stores/writeResult';
@@ -20,8 +21,6 @@ type TProps = {
     onCreated: (type: TStructTypeDto) => void;
     onClose: () => void;
 };
-
-const CATALOG_NAME_RE = /^[a-z][A-Za-z0-9]*$/;
 
 // an entry is listed by its name
 const CLASS_FIELDS: TFieldDesc[] = [
@@ -40,11 +39,11 @@ export const CreateClassDialog = observer(
         const takenCatalogs = structure.types.flatMap(
             (type) => type.catalog?.name ?? []
         );
-        const catalogError = !CATALOG_NAME_RE.test(catalogName)
-            ? _('A lower-case identifier, e.g. races')
-            : takenCatalogs.includes(catalogName)
-              ? _('That name is already used by another class')
-              : null;
+        const catalogError =
+            catalogNameError(catalogName) ??
+            (takenCatalogs.includes(catalogName)
+                ? _('That name is already used by another class')
+                : null);
 
         const { busy, error, touched, submit, setError } = useDialogSubmit(
             async () => {

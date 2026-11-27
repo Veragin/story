@@ -11,7 +11,8 @@ import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import type { ChapterGraphStore } from './ChapterGraphStore';
-import { idError, passageIdPrefix } from './dialogUtils';
+import { idError } from '../../components/dialog/idMessages';
+import { passageIdPrefix } from '../../domain/passageText';
 
 const PASSAGE_TYPE_LABELS: Record<TPassageType, () => string> = {
     start: () => _('start — entry point of the chapter'),

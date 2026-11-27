@@ -8,10 +8,10 @@ describe('entityFields', () => {
         expect(validateEntityId('old_man2')).toBeNull();
         expect(validateEntityId('')).toBe('required');
         expect(validateEntityId('old-man')).toBe('dash');
-        expect(validateEntityId('2cool')).toBe('identifier');
-        expect(validateEntityId('a b')).toBe('identifier');
-        expect(validateEntityId('Thomas')).toBe('identifier');
-        expect(validateEntityId('_x')).toBe('identifier');
+        expect(validateEntityId('2cool')).toBe('format');
+        expect(validateEntityId('a b')).toBe('format');
+        expect(validateEntityId('Thomas')).toBe('format');
+        expect(validateEntityId('_x')).toBe('format');
         expect(validateEntityId('x_1Y')).toBeNull();
         expect(validateEntityId('thomaS', ['thomas'])).toBe('exists');
     });

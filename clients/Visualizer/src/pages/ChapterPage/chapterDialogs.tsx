@@ -7,7 +7,7 @@ import { AddCharacterDialog } from './AddCharacterDialog';
 import { AddPassageDialog } from './AddPassageDialog';
 import { ReferencesDialog } from '../../features/resourceEditor/ReferencesDialog';
 import { ChapterInfoDialog } from '../../features/ChapterInfoForm/ChapterInfoDialog';
-import { passageIdPrefix } from './dialogUtils';
+import { passageIdPrefix } from '../../domain/passageText';
 import type { TPassageCreator } from './PassageEditor/types';
 
 const showReferences = (

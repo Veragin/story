@@ -8,10 +8,8 @@ import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInp
 import { FormRadioInput } from '../../components/form/FormRadioInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
+import { idError } from '../../components/dialog/idMessages';
 import type { TimelineStore } from './TimelineStore';
-
-// ids end up in identifiers and passage ids (`<chapter>-<character>-<local>`)
-const ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9]*$/;
 
 type TKind = 'chapter' | 'trigger';
 
@@ -48,17 +46,13 @@ export const AddTimelineItemDialog = observer(
         const titleId = useTitleId(kind, isTaken);
         const { id } = titleId;
         const title = titleId.title.trim();
-        const idError =
+        const idMessage =
             id === ''
                 ? null
-                : !ID_PATTERN.test(id)
-                  ? _('Letters and digits only, starting with a letter')
-                  : isTaken(id)
-                    ? _('This id is taken')
-                    : null;
+                : (idError(id) ?? (isTaken(id) ? _('This id is taken') : null));
         const valid =
             id !== '' &&
-            !idError &&
+            !idMessage &&
             (kind === 'chapter' ? location !== '' : chapterId !== '');
 
         const { busy, error, submit } = useDialogSubmit(
@@ -117,7 +111,7 @@ export const AddTimelineItemDialog = observer(
                     state={titleId}
                     autoFocus
                     label={kind === 'chapter' ? _('Title') : _('Name')}
-                    idError={idError}
+                    idError={idMessage}
                 />
                 {kind === 'chapter' ? (
                     <FormAutocompleteInput

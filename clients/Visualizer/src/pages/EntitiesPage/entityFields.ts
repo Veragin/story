@@ -6,37 +6,21 @@ import {
     type TItemSource,
     type TUpdateEntityBody,
 } from '@story/protocol';
-import { deepEqual } from '@story/shared';
+import { deepEqual, validateId, type TIdProblem } from '@story/shared';
+import { idProblemMessage } from '../../components/dialog/idMessages';
 
 const SERVER_FIELDS = ['version', 'file', 'line', 'exportName', 'kind', 'id'] as const;
 
 const isServerField = (key: string) => SERVER_FIELDS.some((field) => field === key);
 
-// same rule as the server's ID_RE; case-insensitive uniqueness because npc files are `<Id>.ts`
-const ENTITY_ID_RE = /^[a-z][A-Za-z0-9_]*$/;
+export type TEntityIdProblem = TIdProblem | 'exists';
 
-export type TIdProblem = 'required' | 'dash' | 'identifier' | 'exists';
+// case-insensitive uniqueness because npc files are `<Id>.ts`
+export const validateEntityId = (id: string, existing: readonly string[] = []): TEntityIdProblem | null =>
+    validateId(id) ?? (existing.some((e) => e.toLowerCase() === id.toLowerCase()) ? 'exists' : null);
 
-export const validateEntityId = (id: string, existing: readonly string[] = []): TIdProblem | null => {
-    if (id === '') return 'required';
-    if (id.includes('-')) return 'dash';
-    if (!ENTITY_ID_RE.test(id)) return 'identifier';
-    if (existing.some((e) => e.toLowerCase() === id.toLowerCase())) return 'exists';
-    return null;
-};
-
-export const idErrorMessage = (problem: TIdProblem): string => {
-    switch (problem) {
-        case 'required':
-            return _('Required');
-        case 'dash':
-            return _('Ids must not contain "-" (it separates the parts of passage ids).');
-        case 'identifier':
-            return _('Start with a lower-case letter; then letters, digits and "_" only.');
-        case 'exists':
-            return _('This id is taken.');
-    }
-};
+export const idErrorMessage = (problem: TEntityIdProblem): string =>
+    problem === 'exists' ? _('This id is taken.') : idProblemMessage(problem);
 
 export const itemSourceForType = (type: string): TItemSource =>
     type === 'food' ? 'foodInfo' : type === 'tool' ? 'toolInfo' : 'itemInfo';

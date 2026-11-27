@@ -7,7 +7,7 @@ import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import type { ChapterGraphStore } from './ChapterGraphStore';
-import { idError } from './dialogUtils';
+import { idError } from '../../components/dialog/idMessages';
 
 type TProps = {
     store: ChapterGraphStore;
