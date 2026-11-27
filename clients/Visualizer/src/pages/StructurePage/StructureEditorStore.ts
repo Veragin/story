@@ -8,7 +8,7 @@ import {
     type TNewLiteral,
     type TStructureRow,
 } from '../../domain/structure/structureRows';
-import type { TStructureSection } from '../../shell';
+import type { TRoute, TStructureSection } from '../../shell';
 import { DraftResource } from '../../core/DraftResource/DraftResource';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
@@ -98,6 +98,12 @@ export class StructureEditorStore {
         const resource = this.section === 'literals' ? this.literal : this.type;
         const current = this.section === 'literals' ? this.selectedLiteral : this.selectedType;
         return this.name !== null && this.structure.loaded && !current && !resource.base;
+    }
+
+    // a bare `structure` route comes back to the selection
+    keeps(route: TRoute): boolean {
+        if (route.page !== 'structure') return false;
+        return route.section === undefined || (route.section === this.section && (route.name ?? null) === this.name);
     }
 
     start(): () => void {

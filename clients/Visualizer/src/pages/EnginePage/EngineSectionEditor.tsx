@@ -13,6 +13,7 @@ import { FormSection } from '../../components/form/FormSection';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { HintText } from '../../components/feedback/HintText';
 import { LoadingState } from '../../components/feedback/LoadingState';
+import { useLeaveGuard } from '../../features/resourceEditor/useLeaveGuard';
 import { Notices } from '../../features/resourceEditor/Notices';
 import { modals } from '../../shell';
 import type { EngineEditorStore } from './EngineEditorStore';
@@ -32,6 +33,10 @@ const stateText = (base: TEngineSectionDto) => {
 export const EngineSectionEditor = observer(({ editor }: TProps) => {
     const { resource } = editor;
     const { base, draft } = resource;
+    useLeaveGuard(resource, {
+        label: ENGINE_SECTION_INFO[editor.section].title(),
+        keeps: editor.keeps,
+    });
     const notices = (
         <Notices
             store={resource}

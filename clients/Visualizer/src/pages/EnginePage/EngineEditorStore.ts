@@ -14,6 +14,7 @@ import { errorMessage } from '../../core/http/errorMessage';
 import { DraftResource } from '../../core/DraftResource/DraftResource';
 import { writeResult } from '../../core/http/writeResult';
 import { ENGINE_SECTION_INFO } from './engineSections';
+import type { TRoute } from '../../shell';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
@@ -83,6 +84,11 @@ export class EngineEditorStore {
 
     get hasTypeErrors(): boolean {
         return this.resource.diagnostics.some((d) => !isSyntaxError(d));
+    }
+
+    // a bare `engine` route comes back to the selected section
+    keeps(route: TRoute): boolean {
+        return route.page === 'engine' && (route.section === undefined || route.section === this.section);
     }
 
     start(): () => void {

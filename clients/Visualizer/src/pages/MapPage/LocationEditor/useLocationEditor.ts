@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { TLocationDto } from '@story/protocol';
 import type { MapPageStore } from '../MapPageStore';
+import { useLeaveGuard } from '../../../features/resourceEditor/useLeaveGuard';
 import { LocationEditorStore } from './LocationEditorStore';
 
 export const useLocationEditor = (store: MapPageStore, location: TLocationDto) => {
@@ -8,5 +9,6 @@ export const useLocationEditor = (store: MapPageStore, location: TLocationDto) =
         () => new LocationEditorStore(location, (patch, version) => store.saveLocation(location.id, patch, version))
     );
     useEffect(() => editor.onExternal(location), [editor, location]);
+    useLeaveGuard(editor.resource, { label: store.locationName(location.id) });
     return editor;
 };

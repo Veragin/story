@@ -5,6 +5,7 @@ import type { DraftResource } from '../../core/DraftResource/DraftResource';
 import { SelectedResourceLoader } from '../../core/DraftResource/SelectedResourceLoader';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import { writeResult } from '../../core/http/writeResult';
+import type { TRoute } from '../../shell';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
@@ -57,6 +58,10 @@ export class CatalogFormStore {
 
     lastIdOf(catalog: string): string | undefined {
         return this.lastIds[catalog];
+    }
+
+    keeps(route: TRoute): boolean {
+        return route.page === 'catalog' && route.catalog === this.catalog && (route.id ?? null) === this.selectedId;
     }
 
     start(): () => void {

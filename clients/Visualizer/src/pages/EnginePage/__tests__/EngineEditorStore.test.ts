@@ -138,4 +138,11 @@ describe('EngineEditorStore', () => {
         expect(store.sections.topbar?.exists).toBe(false);
         expect((await api.apis.engine.getEngineSection({ section: 'topbar' })).exists).toBe(false);
     });
+
+    it('keeps its draft on a route to the same or no section', () => {
+        expect(store.keeps({ page: 'engine' })).toBe(true);
+        expect(store.keeps({ page: 'engine', section: 'onLinkClick' })).toBe(true);
+        expect(store.keeps({ page: 'engine', section: 'topbar' })).toBe(false);
+        expect(store.keeps({ page: 'map' })).toBe(false);
+    });
 });

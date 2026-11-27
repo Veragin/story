@@ -11,6 +11,7 @@ import { Notices } from '../../features/resourceEditor/Notices';
 import { modals, router } from '../../shell';
 import { CatalogLink } from './CatalogLink';
 import { PrivateMembers } from './PrivateMembers';
+import { useLeaveGuard } from '../../features/resourceEditor/useLeaveGuard';
 import type { StructureEditorStore } from './StructureEditorStore';
 import { usagesOf } from './structureText';
 import { privateOwnerOf } from '../../domain/structure/structureContext';
@@ -42,6 +43,7 @@ const originText = (type: TStructTypeDto): string => {
 export const TypeEditor = observer(({ editor }: TProps) => {
     const { type: resource } = editor;
     const { base, draft } = resource;
+    useLeaveGuard(resource, { label: base?.name ?? '', keeps: editor.keeps });
     const isClassSection = editor.section === 'classes';
     const notices = (
         <Notices

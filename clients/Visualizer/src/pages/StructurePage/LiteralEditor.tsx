@@ -8,6 +8,7 @@ import { FormFields } from '../../components/form/FormFields';
 import { FormStringListInput } from '../../components/form/FormStringListInput';
 import { Notices } from '../../features/resourceEditor/Notices';
 import { modals, router } from '../../shell';
+import { useLeaveGuard } from '../../features/resourceEditor/useLeaveGuard';
 import type { StructureEditorStore } from './StructureEditorStore';
 import {
     literalRowState,
@@ -34,6 +35,7 @@ const scopeText = (literal: TLiteralDto): string => {
 export const LiteralEditor = observer(({ editor }: TProps) => {
     const { literal } = editor;
     const { base, draft } = literal;
+    useLeaveGuard(literal, { label: base?.name ?? '', keeps: editor.keeps });
     const notices = <Notices store={literal} what={_('literal')} />;
 
     if (!base || !draft) {

@@ -123,4 +123,12 @@ describe('CatalogFormStore', () => {
         expect(await store.remove()).toBe(false);
         expect(store.resource.references?.map((r) => r.file)).toContain('data/characters/thomas.ts');
     });
+
+    it('keeps its draft only on the route of the same entry', async () => {
+        await store.show('races', 'elf');
+        expect(store.keeps({ page: 'catalog', catalog: 'races', id: 'elf' })).toBe(true);
+        expect(store.keeps({ page: 'catalog', catalog: 'races', id: 'dwarf' })).toBe(false);
+        expect(store.keeps({ page: 'catalog', catalog: 'races' })).toBe(false);
+        expect(store.keeps({ page: 'entities' })).toBe(false);
+    });
 });

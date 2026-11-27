@@ -5,6 +5,7 @@ import { FormCenter } from '../../components/layout/FormCenter';
 import { FormMeta } from '../../components/layout/FormMeta';
 import { FormPage } from '../../components/layout/FormPage';
 import { FormFields } from '../../components/form/FormFields';
+import { useLeaveGuard } from '../../features/resourceEditor/useLeaveGuard';
 import { Notices } from '../../features/resourceEditor/Notices';
 import { router } from '../../shell';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
@@ -27,6 +28,10 @@ const KIND_LABEL = {
 
 export const EntityForm = observer(({ store, structure }: TProps) => {
     const { draft, base } = store;
+    useLeaveGuard(store.resource, {
+        label: draft ? displayText(draft.name, draft.id) : '',
+        keeps: store.keeps,
+    });
     const notices = <Notices store={store.resource} what={_('entity')} />;
 
     if (store.loading && !draft)

@@ -8,6 +8,7 @@ import { DraftResource } from '../../core/DraftResource/DraftResource';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import { writeResult } from '../../core/http/writeResult';
 import { getUiState, setUiState } from '../../core/uiState';
+import type { TRoute } from '../../shell';
 import { diffEditable, editableOf, withFields } from './entityFields';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
@@ -158,6 +159,13 @@ export class EntityFormStore {
 
     lastIdOf(kind: TEntityKind): string | undefined {
         return this.lastIds[kind];
+    }
+
+    // a bare `entities` route comes back to the remembered selection
+    keeps(route: TRoute): boolean {
+        if (route.page !== 'entities') return false;
+        if (route.kind === undefined) return true;
+        return route.kind === this.kind && (route.id ?? null) === this.selectedId;
     }
 
     start(): () => void {

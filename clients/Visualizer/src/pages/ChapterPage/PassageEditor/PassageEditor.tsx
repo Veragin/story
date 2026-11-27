@@ -11,6 +11,7 @@ import { Sidebar } from '../../../components/layout/Sidebar';
 import { SidebarMeta } from '../../../components/layout/SidebarMeta';
 import { SidebarToolbar } from '../../../components/layout/SidebarToolbar';
 import type { TOption } from '../../../domain/structure/option';
+import { useLeaveGuard } from '../../../features/resourceEditor/useLeaveGuard';
 import type { PassageEditorStore } from './PassageEditorStore';
 import { PassageAlerts } from './PassageAlerts';
 import { PassageFields } from './PassageFields';
@@ -42,6 +43,9 @@ export const PassageEditor = observer(
         deleteBlocker,
     }: TProps) => {
         const { draft, base, diagnosticIndex } = store;
+        useLeaveGuard(store.resource, {
+            label: _('Passage %s', base.passageId),
+        });
         const diag: TDiag = (path) => diagnosticIndex.byField.get(path) ?? [];
         const edit: typeof store.edit = (fn) => store.edit(fn);
 

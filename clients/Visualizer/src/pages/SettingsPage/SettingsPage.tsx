@@ -12,12 +12,14 @@ import {
     PageContainer,
     router,
     SETTINGS_SECTIONS,
+    type TRoute,
     type TSettingsSection,
 } from '../../shell';
 import { AiSettings } from './AiSettings';
 import { GeneralSettings } from './GeneralSettings';
 import { GitSettings } from './GitSettings';
 import { SettingsStore } from './SettingsStore';
+import { useLeaveGuard } from '../../features/resourceEditor/useLeaveGuard';
 
 const DEFAULT_SECTION: TSettingsSection = 'general';
 
@@ -31,10 +33,16 @@ type TProps = {
     section?: TSettingsSection;
 };
 
+const keepsSettings = (route: TRoute) => route.page === 'settings';
+
 export const SettingsPage = observer(
     ({ section = DEFAULT_SECTION }: TProps) => {
         const { git, ai, story } = useModules();
         const [store] = useState(() => new SettingsStore({ story, git }));
+        useLeaveGuard(store.resource, {
+            label: _('Story settings'),
+            keeps: keepsSettings,
+        });
 
         useEffect(() => void store.load(), [store]);
         useEffect(() => git.start(), [git]);

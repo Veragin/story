@@ -8,6 +8,7 @@ import { FormMeta } from '../../components/layout/FormMeta';
 import { FormPage } from '../../components/layout/FormPage';
 import { FormFields } from '../../components/form/FormFields';
 import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEditor';
+import { useLeaveGuard } from '../../features/resourceEditor/useLeaveGuard';
 import { Notices } from '../../features/resourceEditor/Notices';
 import { router } from '../../shell';
 import type { CatalogFormStore } from './CatalogFormStore';
@@ -22,6 +23,10 @@ type TProps = {
 export const CatalogEntryForm = observer(({ store, type }: TProps) => {
     const { resource } = store;
     const { base, draft } = resource;
+    useLeaveGuard(resource, {
+        label: base ? displayText(draft?.name, base.id) : '',
+        keeps: store.keeps,
+    });
     const notices = <Notices store={resource} what={_('entry')} />;
 
     if (store.loader.loading && !draft)

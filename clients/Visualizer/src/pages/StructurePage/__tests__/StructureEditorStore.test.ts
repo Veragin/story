@@ -200,4 +200,13 @@ describe('StructureEditorStore', () => {
         editor.show('literals', 'TNope');
         expect(editor.notFound).toBe(true);
     });
+
+    it('keeps its draft on a route to the same or no selection', () => {
+        editor.show('classes', 'Race');
+        expect(editor.keeps({ page: 'structure' })).toBe(true);
+        expect(editor.keeps({ page: 'structure', section: 'classes', name: 'Race' })).toBe(true);
+        expect(editor.keeps({ page: 'structure', section: 'classes' })).toBe(false);
+        expect(editor.keeps({ page: 'structure', section: 'types', name: 'Race' })).toBe(false);
+        expect(editor.keeps({ page: 'engine' })).toBe(false);
+    });
 });
