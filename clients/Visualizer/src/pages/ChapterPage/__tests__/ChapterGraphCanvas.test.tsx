@@ -3,7 +3,12 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AiModule } from '../../../modules/AiModule/AiModule';
 import { createMockModules } from '../../../test-utils/mockModules';
-import { click, doubleClick, drag } from '../../../canvas/__tests__/helpers';
+import {
+    click,
+    doubleClick,
+    drag,
+    hover,
+} from '../../../canvas/__tests__/helpers';
 import { get, mount, unmount } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
 import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
@@ -118,5 +123,14 @@ describe('ChapterGraphCanvas', () => {
         act(() => click(canvas, ...boxCenter(PASSAGE_ID)));
         expect(store.editor?.passageId).toBe(PASSAGE_ID);
         release();
+    });
+
+    it('shows a compact tooltip over a passage and hides it off the boxes', () => {
+        act(() => hover(canvas, ...boxCenter(PASSAGE_ID)));
+        expect(document.body.textContent).toContain(
+            `${PASSAGE_ID} · click to edit`
+        );
+        act(() => hover(canvas, 5000, 5000));
+        expect(document.body.textContent).not.toContain('click to edit');
     });
 });
