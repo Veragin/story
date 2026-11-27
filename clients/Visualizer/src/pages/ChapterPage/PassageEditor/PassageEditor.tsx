@@ -90,9 +90,10 @@ export const PassageEditor = observer(
                 <DiagnosticsList diagnostics={diag('title')} />
                 <SidebarMeta values={[base.passageId, base.file]} />
                 <FormDescriptionInput
+                    label={_('Description')}
                     value={draft.docComment ?? ''}
                     onChange={(docComment) =>
-                        edit((d) => (d.docComment = docComment))
+                        edit((d) => (d.docComment = docComment ?? ''))
                     }
                 />
                 <PassageAlerts store={store} onClose={onClose} />

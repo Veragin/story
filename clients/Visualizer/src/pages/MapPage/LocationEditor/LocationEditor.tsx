@@ -70,6 +70,7 @@ export const LocationEditor = observer(
                     />
                 ) : (
                     <FormDescriptionInput
+                        label={_('Description')}
                         value={description ?? ''}
                         onChange={(next) =>
                             editor.setDraft({ description: next })
