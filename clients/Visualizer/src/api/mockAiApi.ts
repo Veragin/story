@@ -256,7 +256,6 @@ export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMo
             }
             deliver(onEvent, snapshot());
             return {
-                reconnectNow: () => {},
                 close: () => {
                     if (!listeners.delete(onEvent) || listeners.size > 0) return;
                     cancelTurn();

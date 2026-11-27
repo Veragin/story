@@ -1,15 +1,15 @@
 import { AI_SSE_EVENT, type TAiEvent } from '@story/protocol';
+import { eventData, isEventOfType } from '../core/events/eventData';
 import {
     defaultCreateEventSource,
-    eventData,
     ReconnectingEventSource,
     type TCreateEventSource,
-} from './ReconnectingEventSource';
+    type TStreamAuth,
+} from '../core/events/ReconnectingEventSource';
 
 export type TAiEventListener = (event: TAiEvent) => void;
 
 export type TAiEventsConnection = {
-    reconnectNow(): void;
     close(): void;
 };
 
@@ -19,25 +19,14 @@ export type TAiEventsOptions = {
     createEventSource?: TCreateEventSource | null;
     reconnectMinMs?: number;
     reconnectMaxMs?: number;
-    onGiveUp?: () => void;
+    auth?: TStreamAuth;
 };
 
-const AI_EVENT_TYPES: readonly string[] = [
-    'snapshot',
-    'status',
-    'message',
-    'activity',
-    'usage',
-] satisfies readonly TAiEvent['type'][];
+const AI_EVENT_TYPES: readonly TAiEvent['type'][] = ['snapshot', 'status', 'message', 'activity', 'usage'];
 
-export const isAiEvent = (value: unknown): value is TAiEvent =>
-    typeof value === 'object' &&
-    value !== null &&
-    'type' in value &&
-    typeof value.type === 'string' &&
-    AI_EVENT_TYPES.includes(value.type);
+export const isAiEvent = (value: unknown): value is TAiEvent => isEventOfType(value, AI_EVENT_TYPES);
 
-const NO_CONNECTION: TAiEventsConnection = { reconnectNow: () => {}, close: () => {} };
+const NO_CONNECTION: TAiEventsConnection = { close: () => {} };
 
 export const openAiEvents = ({
     url,
@@ -45,7 +34,7 @@ export const openAiEvents = ({
     createEventSource = defaultCreateEventSource(),
     reconnectMinMs = 1000,
     reconnectMaxMs = 15_000,
-    onGiveUp,
+    auth,
 }: TAiEventsOptions): TAiEventsConnection => {
     if (!createEventSource) return NO_CONNECTION;
     const stream: ReconnectingEventSource = new ReconnectingEventSource({
@@ -53,7 +42,7 @@ export const openAiEvents = ({
         createEventSource,
         reconnectMinMs,
         reconnectMaxMs,
-        onGiveUp,
+        auth,
         onConnecting: () => {},
         onReconnecting: () => {},
         listen: (source) =>
@@ -65,5 +54,5 @@ export const openAiEvents = ({
             }),
     });
     stream.connect();
-    return { reconnectNow: () => stream.reconnectNow(), close: () => stream.close() };
+    return { close: () => stream.close() };
 };

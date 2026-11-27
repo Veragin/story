@@ -94,13 +94,21 @@ describe('ApiEvents', () => {
 });
 
 describe('ApiEvents after a lost grant', () => {
-    it('probes when the browser gives up, and reconnects at once on reconnectNow', () => {
+    it('probes when the browser gives up, and reconnects at once after a login', () => {
         vi.useFakeTimers();
         const sources: { readyState: number; onerror: (() => void) | null; close: () => void }[] = [];
-        const onGiveUp = vi.fn();
+        const probe = vi.fn(() => Promise.reject(new Error('401')));
+        const logins = new Set<() => void>();
+        const login = () => logins.forEach((l) => l());
         const events = new ApiEvents({
             reconnectMinMs: 10_000,
-            onGiveUp,
+            auth: {
+                probe,
+                onLogin: (listener) => {
+                    logins.add(listener);
+                    return () => logins.delete(listener);
+                },
+            },
             createEventSource: () => {
                 const source = { readyState: 0, onerror: null, close: vi.fn(), addEventListener: vi.fn() };
                 sources.push(source);
@@ -111,15 +119,16 @@ describe('ApiEvents after a lost grant', () => {
         // the stream is answered 401: the browser closes it
         sources[0].readyState = 2;
         sources[0].onerror?.();
-        expect(onGiveUp).toHaveBeenCalledTimes(1);
+        expect(probe).toHaveBeenCalledTimes(1);
         expect(sources).toHaveLength(1);
         // … the user logs in
-        events.reconnectNow();
+        login();
         expect(sources).toHaveLength(2);
         // nothing pending: a no-op
-        events.reconnectNow();
+        login();
         expect(sources).toHaveLength(2);
         events.close();
+        expect(logins.size).toBe(0);
         vi.useRealTimers();
     });
 });

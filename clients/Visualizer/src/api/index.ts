@@ -24,17 +24,18 @@ export const auth = new AuthStore(STORY_ID, {
     requestReset: (email) => plainRequest('requestPasswordReset', { storyId: STORY_ID }, { email }),
 });
 
-// an `EventSource` can't see a 401, so probe with a plain request to trigger the login prompt
+const onLogin = (listener: () => void) => auth.onLogin(listener);
+
 export const apiEvents = new ApiEvents(
-    useMock ? { createEventSource: null } : { onGiveUp: () => void httpApi.getStoryInfo().catch(() => undefined) }
+    useMock ? { createEventSource: null } : { auth: { probe: () => httpApi.getStoryInfo(), onLogin } }
 );
-auth.onLogin(() => apiEvents.reconnectNow());
 
 const httpApi: TVisualizerApi = createHttpApi({
     onSaved: (version) => apiEvents.markSaved(version),
     onMutation: () => apiEvents.hold(),
     onStoryWrite: () => apiEvents.notifyWrite(),
     onUnauthorized: (error) => auth.requireLogin(error),
+    onLogin,
 });
 
 const mockApi = createMockApi({ events: apiEvents });

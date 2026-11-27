@@ -27,13 +27,13 @@ describe('openAiEvents', () => {
         vi.useFakeTimers();
         const error = vi.spyOn(console, 'error').mockImplementation(() => {});
         const seen: TAiEvent[] = [];
-        const onGiveUp = vi.fn();
+        const probe = vi.fn(() => Promise.resolve());
         const connection = openAiEvents({
             url: '/ai/events',
             onEvent: (e) => seen.push(e),
             createEventSource,
             reconnectMinMs: 100,
-            onGiveUp,
+            auth: { probe },
         });
         send(stubs[0], { type: 'status', status: 'ready' });
         send(stubs[0], { type: 'nope' });
@@ -43,7 +43,7 @@ describe('openAiEvents', () => {
 
         stubs[0].readyState = 2;
         stubs[0].onerror?.();
-        expect(onGiveUp).toHaveBeenCalledTimes(1);
+        expect(probe).toHaveBeenCalledTimes(1);
         vi.advanceTimersByTime(100);
         expect(stubs).toHaveLength(2);
 
@@ -57,6 +57,29 @@ describe('openAiEvents', () => {
         const connection = api.aiEvents(() => {});
         expect(stubs[0].url).toBe('/api/stories/example/ai/events');
         connection.close();
+    });
+
+    it('probes with getAi when the browser gives up, and reconnects at once after a login', () => {
+        vi.useFakeTimers();
+        const fetch = vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })));
+        const logins = new Set<() => void>();
+        const api = createHttpApi({
+            storyId: 'example',
+            fetch,
+            createEventSource,
+            onLogin: (listener) => {
+                logins.add(listener);
+                return () => logins.delete(listener);
+            },
+        });
+        const connection = api.aiEvents(() => {});
+        stubs[0].readyState = 2;
+        stubs[0].onerror?.();
+        expect(fetch).toHaveBeenCalledWith('/api/stories/example/ai', expect.objectContaining({ method: 'GET' }));
+        logins.forEach((l) => l());
+        expect(stubs).toHaveLength(2);
+        connection.close();
+        expect(logins.size).toBe(0);
     });
 
     it('opens nothing without EventSource', () => {

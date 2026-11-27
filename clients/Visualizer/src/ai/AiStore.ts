@@ -312,7 +312,6 @@ export class AiStore {
         if (this.auth) {
             offs.push(
                 this.auth.onLogin(() => {
-                    this.connection?.reconnectNow();
                     void this.load();
                 })
             );

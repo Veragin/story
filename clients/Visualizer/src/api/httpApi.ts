@@ -7,25 +7,18 @@ import {
 } from '@story/protocol';
 import { isStoryImageFile } from '@story/shared';
 import { openAiEvents } from './aiEvents';
-import type { TCreateEventSource } from './ReconnectingEventSource';
+import type { TCreateEventSource, TStreamAuth } from '../core/events/ReconnectingEventSource';
 import { createRequest, type TRequestOptions } from '../core/http/request';
 import { STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
 export type THttpApiOptions = TRequestOptions & {
     createEventSource?: TCreateEventSource | null;
+    onLogin?: TStreamAuth['onLogin'];
 };
 
 export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => {
     const request = createRequest(options);
-    // an `EventSource` can't see a 401, so probe with a plain request to trigger the login prompt
-    const probeAi = async () => {
-        try {
-            await request('getAi', {});
-        } catch {
-            // the probe only exists for its 401 side effect
-        }
-    };
     return {
         health: () => request('health', {}),
         login: (password) => request('login', { storyId: options.storyId ?? STORY_ID }, { password }),
@@ -127,7 +120,7 @@ export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => 
                 url: (options.baseUrl ?? '') + buildPath(options.storyId ?? STORY_ID, 'aiEvents', {}),
                 onEvent,
                 createEventSource: options.createEventSource,
-                onGiveUp: () => void probeAi(),
+                auth: { probe: () => request('getAi', {}), onLogin: options.onLogin },
             }),
         sendAiMessage: (body) => request('sendAiMessage', {}, body),
         interruptAi: () => request('interruptAi', {}),

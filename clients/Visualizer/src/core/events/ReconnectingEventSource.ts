@@ -4,6 +4,12 @@ export type TEventSourceLike = Pick<EventSource, 'addEventListener' | 'close' | 
 
 export type TCreateEventSource = (url: string) => TEventSourceLike;
 
+export type TStreamAuth = {
+    // an `EventSource` can't see a 401, so a plain request has to trigger the login prompt
+    probe: () => Promise<unknown>;
+    onLogin?: (listener: () => void) => () => void;
+};
+
 export type TReconnectingEventSourceOptions = {
     url: string;
     createEventSource: TCreateEventSource;
@@ -12,7 +18,7 @@ export type TReconnectingEventSourceOptions = {
     onConnecting: () => void;
     listen: (source: TEventSourceLike) => void;
     onReconnecting: () => void;
-    onGiveUp?: () => void;
+    auth?: TStreamAuth;
 };
 
 const EVENT_SOURCE_CLOSED = 2;
@@ -20,19 +26,11 @@ const EVENT_SOURCE_CLOSED = 2;
 export const defaultCreateEventSource = (): TCreateEventSource | undefined =>
     typeof EventSource === 'undefined' ? undefined : (url) => new EventSource(url);
 
-export const eventData = (e: Event): unknown => {
-    if (!('data' in e) || typeof e.data !== 'string') return undefined;
-    try {
-        return JSON.parse(e.data);
-    } catch {
-        return undefined;
-    }
-};
-
 export class ReconnectingEventSource {
     private source: TEventSourceLike | null = null;
     private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     private reconnectDelay: number;
+    private offLogin: (() => void) | null = null;
 
     constructor(private readonly options: TReconnectingEventSourceOptions) {
         this.reconnectDelay = options.reconnectMinMs;
@@ -40,7 +38,8 @@ export class ReconnectingEventSource {
 
     connect() {
         if (this.source || this.reconnectTimer) return;
-        const { url, createEventSource, onConnecting, listen } = this.options;
+        const { url, createEventSource, onConnecting, listen, auth } = this.options;
+        this.offLogin ??= auth?.onLogin?.(() => this.reconnectNow()) ?? null;
         onConnecting();
         const source = createEventSource(url);
         this.source = source;
@@ -57,7 +56,7 @@ export class ReconnectingEventSource {
                     this.connect();
                 }, this.reconnectDelay);
                 this.reconnectDelay = Math.min(this.options.reconnectMaxMs, this.reconnectDelay * 2);
-                this.options.onGiveUp?.();
+                void this.probe();
             } else {
                 this.options.onReconnecting();
             }
@@ -81,5 +80,15 @@ export class ReconnectingEventSource {
         this.reconnectTimer = null;
         this.source?.close();
         this.source = null;
+        this.offLogin?.();
+        this.offLogin = null;
+    }
+
+    private async probe() {
+        try {
+            await this.options.auth?.probe();
+        } catch {
+            // the probe only exists for its 401 side effect
+        }
     }
 }

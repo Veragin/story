@@ -7,12 +7,14 @@ import {
     type TStoryEvent,
     type TVersion,
 } from '@story/protocol';
+import { isOneOf } from '@story/shared';
+import { eventData, isEventOfType } from '../core/events/eventData';
 import {
     defaultCreateEventSource,
-    eventData,
     ReconnectingEventSource,
     type TCreateEventSource,
-} from './ReconnectingEventSource';
+    type TStreamAuth,
+} from '../core/events/ReconnectingEventSource';
 import { STORY_ID } from '../core/story';
 
 export type TEventFilter = {
@@ -32,7 +34,7 @@ export type TApiEventsOptions = {
     holdMaxMs?: number;
     reconnectMinMs?: number;
     reconnectMaxMs?: number;
-    onGiveUp?: () => void;
+    auth?: TStreamAuth;
 };
 
 const addTo = <T>(set: Set<T>, entry: T): (() => void) => {
@@ -53,12 +55,7 @@ export const matchesFilter = (filter: TEventFilter, event: TChangeEvent): boolea
 };
 
 const isStoryEvent = (value: unknown): value is TStoryEvent =>
-    typeof value === 'object' &&
-    value !== null &&
-    'type' in value &&
-    value.type === 'story' &&
-    'reason' in value &&
-    STORY_EVENT_REASONS.some((reason) => reason === value.reason);
+    isEventOfType(value, ['story']) && isOneOf(value.reason, STORY_EVENT_REASONS);
 
 export class ApiEvents {
     private readonly savedTtlMs: number;
@@ -82,7 +79,7 @@ export class ApiEvents {
         holdMaxMs = 30_000,
         reconnectMinMs = 1000,
         reconnectMaxMs = 15_000,
-        onGiveUp,
+        auth,
     }: TApiEventsOptions = {}) {
         this.savedTtlMs = savedTtlMs;
         this.holdMaxMs = holdMaxMs;
@@ -92,7 +89,7 @@ export class ApiEvents {
                   createEventSource,
                   reconnectMinMs,
                   reconnectMaxMs,
-                  onGiveUp,
+                  auth,
                   onConnecting: () => this.setStatus(this.connectedOnce ? 'reconnecting' : 'connecting'),
                   onReconnecting: () => this.setStatus('reconnecting'),
                   listen: (source) => {
@@ -197,10 +194,6 @@ export class ApiEvents {
 
     connect() {
         this.stream?.connect();
-    }
-
-    reconnectNow() {
-        this.stream?.reconnectNow();
     }
 
     close() {
