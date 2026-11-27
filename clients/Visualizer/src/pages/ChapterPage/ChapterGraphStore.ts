@@ -11,11 +11,11 @@ import {
     type TReferenceDto,
     type TSourceOwner,
 } from '@story/protocol';
-import type { TVisualizerApi } from '../../api';
+import type { TModules } from '../../app/useModules';
+import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { isStaleError } from '../../core/http/staleConflict';
-import { isChapterLayoutDto } from '../../domain/dtoGuards';
 import { displayText, extractEdges } from '../../domain/passageText';
 import type { TOption } from '../../domain/structure/option';
 import { getUiState, setUiState } from '../../core/uiState';
@@ -25,12 +25,10 @@ import { buildGraph, type TGraph } from './canvas/buildGraph';
 import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
-import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 
 type TChapterGraphOptions = {
     chapterId: string;
-    api: TVisualizerApi;
-    story: Pick<StoryModule, 'getProject'>;
+    modules: Pick<TModules, 'chapter' | 'story'>;
     events: StoryEvents;
     saveDelayMs?: number;
 };
@@ -82,8 +80,8 @@ const coalesce = (fn: () => Promise<void>) => {
 
 export class ChapterGraphStore {
     readonly chapterId: string;
-    readonly api: TVisualizerApi;
-    private readonly story: Pick<StoryModule, 'getProject'>;
+    private readonly chapters: ChapterModule;
+    private readonly story: Pick<TModules['story'], 'getProject'>;
     private readonly saveDelayMs: number;
     private readonly subscriptions: Subscriptions;
 
@@ -109,25 +107,28 @@ export class ChapterGraphStore {
     private saving: Promise<void> | null = null;
     private pendingEditorId: string | null;
 
-    constructor({ chapterId, api, story, events, saveDelayMs = 500 }: TChapterGraphOptions) {
+    constructor({ chapterId, modules, events, saveDelayMs = 500 }: TChapterGraphOptions) {
         this.chapterId = chapterId;
-        this.api = api;
-        this.story = story;
+        this.chapters = modules.chapter;
+        this.story = modules.story;
         this.subscriptions = new Subscriptions({
             events,
             subscribe: (events) => this.subscribe(events),
             resync: () => void this.refetchAll(),
-            acquire: () => [() => this.stop()],
+            acquire: () => [...this.watch(), () => this.stop()],
             onStart: () => void this.load(),
         });
         this.saveDelayMs = saveDelayMs;
         this.selectedId = getUiState<string | null>(uiKeys.selected(chapterId), null);
         this.pendingEditorId = getUiState<string | null>(uiKeys.editor(chapterId), null);
 
-        makeAutoObservable<ChapterGraphStore, 'story' | 'pendingMoves' | 'saveTimer' | 'saving' | 'pendingEditorId'>(
+        makeAutoObservable<
+            ChapterGraphStore,
+            'chapters' | 'story' | 'pendingMoves' | 'saveTimer' | 'saving' | 'pendingEditorId'
+        >(
             this,
             {
-                api: false,
+                chapters: false,
                 story: false,
                 pendingMoves: false,
                 saveTimer: false,
@@ -214,9 +215,9 @@ export class ChapterGraphStore {
     async load(): Promise<void> {
         try {
             const [chapter, list, layout, project] = await Promise.all([
-                this.api.getChapter(this.chapterId),
-                this.api.listChapterPassages(this.chapterId),
-                this.api.getChapterLayout(this.chapterId),
+                this.chapters.getChapter(this.chapterId),
+                this.chapters.listPassages(this.chapterId),
+                this.chapters.getChapterLayout(this.chapterId),
                 this.story.getProject().catch(() => null),
             ]);
             runInAction(() => {
@@ -244,10 +245,10 @@ export class ChapterGraphStore {
         return this.subscriptions.start();
     }
 
-    private subscribe(events: StoryEvents): (() => void)[] {
+    private watch(): (() => void)[] {
         const ch = this.chapterId;
         return [
-            events.subscribe({ kind: 'chapter', id: ch }, (e) => {
+            this.chapters.watch({ kind: 'chapter', id: ch }, (e) => {
                 if (e.op === 'deleted') {
                     runInAction(() => {
                         this.status = 'error';
@@ -259,8 +260,13 @@ export class ChapterGraphStore {
                 void this.refetchChapter();
                 void this.refetchPassages();
             }),
-            events.subscribe({ kind: 'passage', chapterId: ch }, () => void this.refetchPassages()),
-            events.subscribe({ kind: 'layout', id: `chapters/${ch}` }, () => void this.refetchLayout()),
+            this.chapters.watch({ kind: 'passage', chapterId: ch }, () => void this.refetchPassages()),
+            this.chapters.watch({ kind: 'layout', id: `chapters/${ch}` }, () => void this.refetchLayout()),
+        ];
+    }
+
+    private subscribe(events: StoryEvents): (() => void)[] {
+        return [
             events.subscribe('project', () => void this.refetchProject()),
             events.subscribe('entity', (e) => {
                 if (e.id.startsWith('characters/') || e.id === '*') void this.refetchProject();
@@ -269,17 +275,17 @@ export class ChapterGraphStore {
     }
 
     refetchChapter = coalesce(async () => {
-        const chapter = await this.api.getChapter(this.chapterId).catch(() => null);
+        const chapter = await this.chapters.getChapter(this.chapterId).catch(() => null);
         if (chapter) runInAction(() => (this.chapter = chapter));
     });
 
     refetchPassages = coalesce(async () => {
-        const list = await this.api.listChapterPassages(this.chapterId).catch(() => null);
+        const list = await this.chapters.listPassages(this.chapterId).catch(() => null);
         if (list) this.applyPassages(list.passages, list.edges);
     });
 
     refetchLayout = coalesce(async () => {
-        const layout = await this.api.getChapterLayout(this.chapterId).catch(() => null);
+        const layout = await this.chapters.getChapterLayout(this.chapterId).catch(() => null);
         if (layout) this.applyLayout(layout);
     });
 
@@ -326,7 +332,11 @@ export class ChapterGraphStore {
         if (!passage) return;
         if (this.editor?.passageId === passageId) return;
         this.editor?.destroy();
-        this.editor = new PassageEditorStore(passage, this.api, (saved) => this.onPassageSaved(saved));
+        this.editor = new PassageEditorStore({
+            passage,
+            modules: { chapter: this.chapters },
+            onSaved: (saved) => this.onPassageSaved(saved),
+        });
         setUiState(uiKeys.editor(this.chapterId), passageId);
         if (passage.type === 'finish') void this.loadFinishOptions(passage.characterId);
     }
@@ -336,7 +346,10 @@ export class ChapterGraphStore {
             (c) => c.id !== this.chapterId && c.characterIds.includes(characterId)
         );
         const loaded = await Promise.all(
-            chapters.map(async (entry) => ({ entry, chapter: await this.api.getChapter(entry.id).catch(() => null) }))
+            chapters.map(async (entry) => ({
+                entry,
+                chapter: await this.chapters.getChapter(entry.id).catch(() => null),
+            }))
         );
         const options = loaded.flatMap(({ entry, chapter }) =>
             (chapter?.characters.find((c) => c.characterId === characterId)?.passageIds ?? []).map((id) => ({
@@ -409,7 +422,7 @@ export class ChapterGraphStore {
             )
         );
         try {
-            const saved = await this.api.updateChapterLayout(this.chapterId, {
+            const saved = await this.chapters.saveChapterLayout(this.chapterId, {
                 version: this.layout?.version ?? EMPTY_VERSION,
                 passages,
             });
@@ -421,9 +434,10 @@ export class ChapterGraphStore {
         } catch (e) {
             // newer moves win
             for (const [id, p] of moves) if (!this.pendingMoves.has(id)) this.pendingMoves.set(id, p);
-            if (isStaleError(e, isChapterLayoutDto) && attempt === 0) {
+            const stale = this.chapters.staleChapterLayout(e);
+            if (stale && attempt === 0) {
                 // someone else wrote the layout: lay our moves over theirs and retry once
-                const current = e.current;
+                const current = stale.current;
                 runInAction(() =>
                     this.applyLayout(current ?? { chapterId: this.chapterId, version: EMPTY_VERSION, passages: {} })
                 );
@@ -437,10 +451,7 @@ export class ChapterGraphStore {
     }
 
     async addCharacter(characterId: string, startPassageLocalId?: string): Promise<TChapterDto> {
-        const chapter = await this.api.addChapterCharacter(this.chapterId, {
-            characterId,
-            ...(startPassageLocalId ? { startPassageLocalId } : {}),
-        });
+        const chapter = await this.chapters.addCharacter(this.chapterId, characterId, startPassageLocalId);
         runInAction(() => (this.chapter = chapter));
         await this.refetchPassages();
         const start = `${this.chapterId}-${characterId}-${startPassageLocalId || 'intro'}`;
@@ -463,7 +474,7 @@ export class ChapterGraphStore {
     async removeCharacter(characterId: string): Promise<void> {
         const version = this.chapter?.version ?? EMPTY_VERSION;
         try {
-            const chapter = await this.api.removeChapterCharacter(this.chapterId, characterId, { version });
+            const chapter = await this.chapters.removeCharacter(this.chapterId, characterId, version);
             runInAction(() => (this.chapter = chapter));
         } catch (e) {
             if (e instanceof ApiError && e.isReferenced) throw new ReferencedError(e.references);
@@ -481,7 +492,7 @@ export class ChapterGraphStore {
     }
 
     async addPassage(body: TCreatePassageBody): Promise<TPassageDto> {
-        const passage = await this.api.createPassage(this.chapterId, body);
+        const passage = await this.chapters.createPassage(this.chapterId, body);
         await Promise.all([this.refetchPassages(), this.refetchChapter()]);
         return passage;
     }
@@ -490,7 +501,7 @@ export class ChapterGraphStore {
         const passage = this.passages.find((p) => p.passageId === passageId);
         if (!passage) return;
         try {
-            await this.api.deletePassage(passageId, { version: passage.version });
+            await this.chapters.deletePassage(passageId, passage.version);
         } catch (e) {
             if (e instanceof ApiError && e.isReferenced) throw new ReferencedError(e.references);
             if (isStaleError(e)) await this.refetchPassages();

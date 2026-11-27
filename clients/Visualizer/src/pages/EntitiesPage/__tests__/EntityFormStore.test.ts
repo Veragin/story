@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TEntityDto, TItemDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
-import { mockProjectReads } from '../../../test-utils/mockModules';
+import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { EntityFormStore } from '../EntityFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -23,7 +23,12 @@ describe('EntityFormStore', () => {
         sessionStorage.clear();
         events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        entities = new EntitiesModule({ api: api.apis.entities, story: mockProjectReads(api), chapters: api, events });
+        entities = new EntitiesModule({
+            api: api.apis.entities,
+            story: mockProjectReads(api),
+            chapters: mockChapterModule(api),
+            events,
+        });
         store = new EntityFormStore({ entities, events });
         release = store.start();
     });
@@ -179,7 +184,7 @@ describe('EntityFormStore', () => {
             expect.arrayContaining(['characters/thomas init.location', 'npcs/franta init.location', 'village location'])
         );
         expect(store.cleared?.find((c) => c.resource.id === 'npcs/franta')?.change).toEqual({ op: 'set', value: null });
-        expect((await api.getChapter('village')).location).toBe('kingdom');
+        expect((await api.apis.chapter.getChapter({ chapterId: 'village' })).location).toBe('kingdom');
         await store.show('locations');
         expect(store.cleared).not.toBeNull();
     });

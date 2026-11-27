@@ -3,12 +3,12 @@ import {
     STORY_LANDING_IMAGE_ID,
     type TImageDto,
     type TImageOwner,
-    type TPassageDto,
     type TVersion,
 } from '@story/protocol';
 import type { TMockContext } from '../../core/mock/mockContext';
 import { notFound } from '../../core/mock/mockHelpers';
 import type { TAiMock } from '../AiModule/aiMock';
+import type { TChapterMock } from '../ChapterModule/chapterMock';
 import type { TEntitiesMock } from '../EntitiesModule/entitiesMock';
 import type { TImageApi } from './imageApi';
 
@@ -17,7 +17,7 @@ const WEBP_BASE64_PREFIX = 'UklGR';
 
 type TImageMockOptions = {
     entities: Pick<TEntitiesMock, 'find'>;
-    passage: (passageId: string) => TPassageDto;
+    chapters: Pick<TChapterMock, 'passage'>;
     ai: Pick<TAiMock, 'generateImage'>;
 };
 
@@ -28,7 +28,7 @@ export type TImageMock = {
     store: (owner: TImageOwner, id: string, version: TVersion, data: string) => TImageDto;
 };
 
-export const createImageMock = (ctx: TMockContext, { entities, passage, ai }: TImageMockOptions): TImageMock => {
+export const createImageMock = (ctx: TMockContext, { entities, chapters, ai }: TImageMockOptions): TImageMock => {
     let images = new Map<string, TImageDto>();
 
     const fileOf = (owner: TImageOwner, id: string): string => {
@@ -36,7 +36,9 @@ export const createImageMock = (ctx: TMockContext, { entities, passage, ai }: TI
             return id === STORY_LANDING_IMAGE_ID ? LANDING_IMAGE_FILE : notFound(`story image "${id}"`);
         }
         const { file } =
-            owner === 'passages' ? passage(id) : (entities.find(owner, id) ?? notFound(`${owner}/${id} "${id}"`));
+            owner === 'passages'
+                ? chapters.passage(id)
+                : (entities.find(owner, id) ?? notFound(`${owner}/${id} "${id}"`));
         return file.replace(/\.ts$/, '.png');
     };
 

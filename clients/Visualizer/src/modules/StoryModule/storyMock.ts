@@ -1,14 +1,8 @@
-import {
-    isCode,
-    type TChapterDto,
-    type TEditStoryInfoDto,
-    type TProjectDto,
-    type TStoryListItemDto,
-    type TTriggerDto,
-} from '@story/protocol';
+import { isCode, type TEditStoryInfoDto, type TProjectDto, type TStoryListItemDto } from '@story/protocol';
 import { displayText } from '../../domain/passageText';
 import type { TMockContext } from '../../core/mock/mockContext';
 import { clone, fail } from '../../core/mock/mockHelpers';
+import type { TChapterMock } from '../ChapterModule/chapterMock';
 import type { TEntitiesMock } from '../EntitiesModule/entitiesMock';
 import type { TGitMock } from '../GitModule/gitMock';
 import type { TStoryApi } from './storyApi';
@@ -17,8 +11,7 @@ type TStoryMockOptions = {
     hasLandingImage: () => boolean;
     git: Pick<TGitMock, 'setAuthorEmail'>;
     entities: Pick<TEntitiesMock, 'list'>;
-    chapters: () => TChapterDto[];
-    triggers: () => TTriggerDto[];
+    chapters: Pick<TChapterMock, 'chapters' | 'triggers'>;
 };
 
 export type TStoryMock = {
@@ -46,7 +39,7 @@ const named = <T extends { id: string; name: unknown }>(e: T) => ({ id: e.id, na
 
 export const createStoryMock = (
     ctx: TMockContext,
-    { hasLandingImage, git, entities, chapters, triggers }: TStoryMockOptions
+    { hasLandingImage, git, entities, chapters }: TStoryMockOptions
 ): TStoryMock => {
     let story = clone(MOCK_STORY);
 
@@ -54,7 +47,7 @@ export const createStoryMock = (
 
     const project = (): TProjectDto => ({
         version: `project-${ctx.lastVersion()}`,
-        chapters: chapters().map((c) => ({
+        chapters: chapters.chapters().map((c) => ({
             id: c.chapterId,
             name: displayText(c.title, c.chapterId),
             timeRange: c.timeRange,
@@ -68,7 +61,7 @@ export const createStoryMock = (
         npcs: entities.list('npcs').map(named),
         locations: entities.list('locations').map(named),
         items: entities.list('items').map((e) => ({ ...named(e), type: e.type })),
-        triggers: triggers().map((t) => ({
+        triggers: chapters.triggers().map((t) => ({
             id: t.triggerId,
             name: displayText(t.name, t.triggerId),
             chapterId: t.chapterId,

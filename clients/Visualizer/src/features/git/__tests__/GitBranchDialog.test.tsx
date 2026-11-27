@@ -24,8 +24,8 @@ describe('GitBranchDialog', () => {
     let release: () => void;
 
     const edit = async () => {
-        const layout = await api.getTimelineLayout();
-        await api.updateTimelineLayout(layout);
+        const layout = await api.apis.chapter.getTimelineLayout({});
+        await api.apis.chapter.updateTimelineLayout({}, layout);
         await act(settle);
     };
 

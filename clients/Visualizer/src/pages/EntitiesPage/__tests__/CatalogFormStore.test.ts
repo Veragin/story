@@ -2,7 +2,7 @@ import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TUpdateEntityBody } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { mockProjectReads } from '../../../test-utils/mockModules';
+import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { CatalogFormStore } from '../CatalogFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -20,7 +20,12 @@ describe('CatalogFormStore', () => {
     beforeEach(() => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        entities = new EntitiesModule({ api: api.apis.entities, story: mockProjectReads(api), chapters: api, events });
+        entities = new EntitiesModule({
+            api: api.apis.entities,
+            story: mockProjectReads(api),
+            chapters: mockChapterModule(api),
+            events,
+        });
         store = new CatalogFormStore({ entities, events });
         release = store.start();
     });

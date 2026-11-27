@@ -4,7 +4,7 @@ import { ApiError } from '../../core/http/ApiError';
 import { createAuthApi } from '../../modules/AuthModule/authApi';
 import { createSourceApi } from '../../modules/SourceModule/sourceApi';
 import { matchesFilter } from '../../core/events/eventFilter';
-import { createHttpApi } from '../httpApi';
+import { createChapterApi } from '../../modules/ChapterModule/chapterApi';
 import { createRequest, routeEffect } from '../../core/http/request';
 import { createMockApi } from '../mockApi';
 import { StoryEvents } from '../../core/events/StoryEvents';
@@ -220,7 +220,7 @@ describe('two tabs on one story', () => {
                 onSaved: (version: string) => events.markSaved(version),
                 onMutation: () => events.hold(),
             };
-            const api = createHttpApi(options);
+            const api = createChapterApi(createRequest(options));
             const source = createSourceApi(createRequest(options));
             const seen: TChangeEvent[] = [];
             events.subscribe({ kind: 'passage', id: 'village-thomas-intro' }, (e) => seen.push(e));
@@ -235,8 +235,8 @@ describe('two tabs on one story', () => {
         const b = server.openTab();
         const id = 'village-thomas-intro';
 
-        const loadedByB = await b.api.getPassage(id);
-        const savedByA = await a.api.updatePassage(id, { version: 'v1', title: 'By A' });
+        const loadedByB = await b.api.getPassage({ passageId: id });
+        const savedByA = await a.api.updatePassage({ passageId: id }, { version: 'v1', title: 'By A' });
         expect(savedByA.version).toBe('v2');
         // A saved v2: its own echo is dropped, B sees it and would refetch
         expect(a.seen).toEqual([]);
@@ -244,14 +244,14 @@ describe('two tabs on one story', () => {
 
         // B's save from what it had loaded is stale; a failed save marks nothing
         const error = (await b.api
-            .updatePassage(id, { version: loadedByB.version, title: 'By B' })
+            .updatePassage({ passageId: id }, { version: loadedByB.version, title: 'By B' })
             .catch((e: unknown) => e)) as ApiError;
         expect(error).toBeInstanceOf(ApiError);
         expect(error.isStale).toBe(true);
         expect(error.current).toMatchObject({ version: 'v2', title: 'By A' });
 
         // B saves on top of current: now it is A that sees the event, not B
-        await b.api.updatePassage(id, { version: 'v2', title: 'By B' });
+        await b.api.updatePassage({ passageId: id }, { version: 'v2', title: 'By B' });
         expect(a.seen.map((e) => e.version)).toEqual(['v3']);
         expect(b.seen.map((e) => e.version)).toEqual(['v2']);
 
@@ -283,22 +283,26 @@ describe('httpApi', () => {
             );
         });
         const onSaved = vi.fn();
-        const api = createHttpApi({ storyId: 'example', fetch: fetch as unknown as typeof globalThis.fetch, onSaved });
+        const api = createChapterApi(
+            createRequest({ storyId: 'example', fetch: fetch as unknown as typeof globalThis.fetch, onSaved })
+        );
 
-        await api.getChapter('village');
+        await api.getChapter({ chapterId: 'village' });
         expect(fetch).toHaveBeenLastCalledWith(
             '/api/stories/example/chapters/village',
             expect.objectContaining({ method: 'GET' })
         );
         expect(onSaved).not.toHaveBeenCalled();
 
-        const error = await api.updateChapter('village', { version: 'v1', title: 'x' }).catch((e: unknown) => e);
+        const error = await api
+            .updateChapter({ chapterId: 'village' }, { version: 'v1', title: 'x' })
+            .catch((e: unknown) => e);
         expect(error).toBeInstanceOf(ApiError);
         expect((error as ApiError).status).toBe(409);
         expect((error as ApiError).isStale).toBe(true);
         expect((error as ApiError).current).toEqual({ version: 'v9' });
 
-        await api.updateChapter('a b', { version: 'v1', title: 'x' });
+        await api.updateChapter({ chapterId: 'a b' }, { version: 'v1', title: 'x' });
         expect(fetch).toHaveBeenLastCalledWith(
             '/api/stories/example/chapters/a%20b',
             expect.objectContaining({ method: 'PUT', headers: { 'content-type': 'application/json' } })
@@ -377,30 +381,36 @@ describe('httpApi', () => {
             unlocked = true;
             return Promise.resolve();
         });
-        const api = createHttpApi({
-            storyId: 'example',
-            fetch: fetch as unknown as typeof globalThis.fetch,
-            onUnauthorized,
-        });
-        await expect(api.getChapter('village')).resolves.toMatchObject({ chapterId: 'village' });
+        const api = createChapterApi(
+            createRequest({
+                storyId: 'example',
+                fetch: fetch as unknown as typeof globalThis.fetch,
+                onUnauthorized,
+            })
+        );
+        await expect(api.getChapter({ chapterId: 'village' })).resolves.toMatchObject({ chapterId: 'village' });
         expect(onUnauthorized).toHaveBeenCalledTimes(1);
         expect(fetch).toHaveBeenCalledTimes(2);
 
         unlocked = false;
-        const cancelled = createHttpApi({
-            storyId: 'example',
-            fetch: fetch as unknown as typeof globalThis.fetch,
-            onUnauthorized: (e) => Promise.reject(e),
-        });
-        await expect(cancelled.getChapter('village')).rejects.toMatchObject({ status: 401 });
+        const cancelled = createChapterApi(
+            createRequest({
+                storyId: 'example',
+                fetch: fetch as unknown as typeof globalThis.fetch,
+                onUnauthorized: (e) => Promise.reject(e),
+            })
+        );
+        await expect(cancelled.getChapter({ chapterId: 'village' })).rejects.toMatchObject({ status: 401 });
 
         // still 401 after the login: no second prompt, the error goes to the caller
-        const stubborn = createHttpApi({
-            storyId: 'example',
-            fetch: fetch as unknown as typeof globalThis.fetch,
-            onUnauthorized: () => Promise.resolve(),
-        });
-        await expect(stubborn.getChapter('village')).rejects.toMatchObject({ status: 401 });
+        const stubborn = createChapterApi(
+            createRequest({
+                storyId: 'example',
+                fetch: fetch as unknown as typeof globalThis.fetch,
+                onUnauthorized: () => Promise.resolve(),
+            })
+        );
+        await expect(stubborn.getChapter({ chapterId: 'village' })).rejects.toMatchObject({ status: 401 });
     });
 
     it('holds events while a mutation is in flight, but not while the password prompt is open', async () => {
@@ -414,28 +424,32 @@ describe('httpApi', () => {
         );
         let holds = 0;
         const heldDuringPrompt: number[] = [];
-        const api = createHttpApi({
-            storyId: 'example',
-            fetch: fetch as unknown as typeof globalThis.fetch,
-            onMutation: () => {
-                holds++;
-                let done = false;
-                return () => {
-                    if (!done) holds--;
-                    done = true;
-                };
-            },
-            onUnauthorized: () => {
-                heldDuringPrompt.push(holds);
-                unlocked = true;
-                return Promise.resolve();
-            },
-        });
-        await api.updateChapter('village', { version: 'v1', title: 'x' });
+        const api = createChapterApi(
+            createRequest({
+                storyId: 'example',
+                fetch: fetch as unknown as typeof globalThis.fetch,
+                onMutation: () => {
+                    holds++;
+                    let done = false;
+                    return () => {
+                        if (!done) holds--;
+                        done = true;
+                    };
+                },
+                onUnauthorized: () => {
+                    heldDuringPrompt.push(holds);
+                    unlocked = true;
+                    return Promise.resolve();
+                },
+            })
+        );
+        await api.updateChapter({ chapterId: 'village' }, { version: 'v1', title: 'x' });
         expect(heldDuringPrompt).toEqual([0]);
         expect(holds).toBe(0);
         fetch.mockImplementationOnce(() => Promise.reject(new Error('offline')));
-        await expect(api.updateChapter('village', { version: 'v2', title: 'y' })).rejects.toMatchObject({ status: 0 });
+        await expect(api.updateChapter({ chapterId: 'village' }, { version: 'v2', title: 'y' })).rejects.toMatchObject({
+            status: 0,
+        });
         expect(holds).toBe(0);
     });
 
@@ -469,7 +483,7 @@ describe('mockApi', () => {
         const project = await api.apis.story.getProject({});
         expect(project.chapters.map((c) => c.id)).toEqual(['village', 'kingdom', 'wedding']);
         expect(project.chapters.find((c) => c.id === 'wedding')?.name).toBe('Wedding Chapter');
-        const { passages, edges } = await api.listChapterPassages('village');
+        const { passages, edges } = await api.apis.chapter.listChapterPassages({ chapterId: 'village' });
         expect(passages.map((p) => p.passageId).sort()).toEqual([
             'village-thomas-cool',
             'village-thomas-forest',
@@ -491,12 +505,17 @@ describe('mockApi', () => {
         const seen: TChangeEvent[] = [];
         events.subscribe('*', (e) => seen.push(e));
         const api = createMockApi({ events });
-        const chapter = await api.getChapter('village');
+        const chapter = await api.apis.chapter.getChapter({ chapterId: 'village' });
 
-        const stale = await api.updateChapter('village', { version: 'old', title: 'x' }).catch((e: unknown) => e);
+        const stale = await api.apis.chapter
+            .updateChapter({ chapterId: 'village' }, { version: 'old', title: 'x' })
+            .catch((e: unknown) => e);
         expect((stale as ApiError).isStale).toBe(true);
 
-        const saved = await api.updateChapter('village', { version: chapter.version, title: 'Village!' });
+        const saved = await api.apis.chapter.updateChapter(
+            { chapterId: 'village' },
+            { version: chapter.version, title: 'Village!' }
+        );
         expect(saved.title).toBe('Village!');
         expect(saved.version).not.toBe(chapter.version);
         await new Promise((r) => setTimeout(r, 0));
@@ -517,8 +536,8 @@ describe('mockApi', () => {
         const api = createMockApi({ events });
         const tick = () => new Promise((r) => setTimeout(r, 0));
 
-        const chapter = await api.getChapter('village');
-        await api.updateChapter('village', { version: chapter.version, title: 'Village!' });
+        const chapter = await api.apis.chapter.getChapter({ chapterId: 'village' });
+        await api.apis.chapter.updateChapter({ chapterId: 'village' }, { version: chapter.version, title: 'Village!' });
         await tick();
         expect(writes).toHaveBeenCalledTimes(1);
         expect(seen).toEqual([]);
@@ -538,59 +557,82 @@ describe('mockApi', () => {
 
     it('returns and updates the doc comment of passages and chapters', async () => {
         const api = createMockApi();
-        const chapter = await api.getChapter('wedding');
+        const chapter = await api.apis.chapter.getChapter({ chapterId: 'wedding' });
         expect(chapter.docComment).toBe('');
-        const savedChapter = await api.updateChapter('wedding', {
-            version: chapter.version,
-            docComment: 'They marry.',
-        });
+        const savedChapter = await api.apis.chapter.updateChapter(
+            { chapterId: 'wedding' },
+            {
+                version: chapter.version,
+                docComment: 'They marry.',
+            }
+        );
         expect(savedChapter).toMatchObject({ docComment: 'They marry.', description: chapter.description });
 
-        const passage = await api.getPassage('village-thomas-forest');
+        const passage = await api.apis.chapter.getPassage({ passageId: 'village-thomas-forest' });
         expect(passage.docComment).toBe('');
-        let saved = await api.updatePassage(passage.passageId, { version: passage.version, docComment: 'Hunting.' });
+        let saved = await api.apis.chapter.updatePassage(
+            { passageId: passage.passageId },
+            { version: passage.version, docComment: 'Hunting.' }
+        );
         expect(saved.docComment).toBe('Hunting.');
-        saved = await api.updatePassage(passage.passageId, { version: saved.version, title: 'Woods' });
+        saved = await api.apis.chapter.updatePassage(
+            { passageId: passage.passageId },
+            { version: saved.version, title: 'Woods' }
+        );
         expect(saved.docComment).toBe('Hunting.');
 
-        const created = await api.createPassage('village', { characterId: 'thomas', localId: 'lake', type: 'linear' });
+        const created = await api.apis.chapter.createPassage(
+            { chapterId: 'village' },
+            { characterId: 'thomas', localId: 'lake', type: 'linear' }
+        );
         expect(created.docComment).toBe('');
     });
 
     it('adds and removes a chapter character, refusing while referenced', async () => {
         const api = createMockApi();
-        let chapter = await api.addChapterCharacter('wedding', { characterId: 'thomas' });
+        let chapter = await api.apis.chapter.addChapterCharacter({ chapterId: 'wedding' }, { characterId: 'thomas' });
         expect(chapter.characters).toEqual([
             { characterId: 'thomas', passageCount: 1, passageIds: ['wedding-thomas-intro'] },
         ]);
-        const intro = await api.getPassage('kingdom-annie-intro');
-        await api.updatePassage(intro.passageId, {
-            version: intro.version,
-            body: [{ links: [{ text: 'go', passageId: 'wedding-thomas-intro' }] }],
-        });
-        const refused = await api
-            .removeChapterCharacter('wedding', 'thomas', { version: chapter.version })
+        const intro = await api.apis.chapter.getPassage({ passageId: 'kingdom-annie-intro' });
+        await api.apis.chapter.updatePassage(
+            { passageId: intro.passageId },
+            {
+                version: intro.version,
+                body: [{ links: [{ text: 'go', passageId: 'wedding-thomas-intro' }] }],
+            }
+        );
+        const refused = await api.apis.chapter
+            .removeChapterCharacter({ chapterId: 'wedding', characterId: 'thomas' }, { version: chapter.version })
             .catch((e: unknown) => e);
         expect((refused as ApiError).isReferenced).toBe(true);
         expect((refused as ApiError).references[0].passageId).toBe('kingdom-annie-intro');
 
-        chapter = await api.getChapter('wedding');
-        const current = await api.getPassage(intro.passageId);
-        await api.updatePassage(intro.passageId, { version: current.version, body: [] });
-        chapter = await api.removeChapterCharacter('wedding', 'thomas', { version: chapter.version });
+        chapter = await api.apis.chapter.getChapter({ chapterId: 'wedding' });
+        const current = await api.apis.chapter.getPassage({ passageId: intro.passageId });
+        await api.apis.chapter.updatePassage({ passageId: intro.passageId }, { version: current.version, body: [] });
+        chapter = await api.apis.chapter.removeChapterCharacter(
+            { chapterId: 'wedding', characterId: 'thomas' },
+            { version: chapter.version }
+        );
         expect(chapter.characters).toEqual([]);
     });
 
     it('creates a missing JSON store with version ""', async () => {
         const api = createMockApi();
-        const layout = await api.getChapterLayout('village');
+        const layout = await api.apis.chapter.getChapterLayout({ chapterId: 'village' });
         expect(layout.version).toBe('');
-        const saved = await api.updateChapterLayout('village', {
-            version: '',
-            passages: { 'village-thomas-intro': { x: 1, y: 2 } },
-        });
+        const saved = await api.apis.chapter.updateChapterLayout(
+            { chapterId: 'village' },
+            {
+                version: '',
+                passages: { 'village-thomas-intro': { x: 1, y: 2 } },
+            }
+        );
         expect(saved.version).not.toBe('');
-        const again = await api.updateChapterLayout('village', { version: '', passages: {} }).catch((e: unknown) => e);
+        const again = await api.apis.chapter
+            .updateChapterLayout({ chapterId: 'village' }, { version: '', passages: {} })
+            .catch((e: unknown) => e);
         expect((again as ApiError).isStale).toBe(true);
     });
 });

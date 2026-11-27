@@ -1,10 +1,9 @@
 import { makeAutoObservable, observable, reaction, runInAction, toJS } from 'mobx';
 import type { TDiagnosticDto, TPassageDto, TPassageType, TUpdatePassageBody } from '@story/protocol';
-import type { TVisualizerApi } from '../../../api';
+import type { TModules } from '../../../app/useModules';
+import type { ChapterModule } from '../../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../../core/http/errorMessage';
 import { ApiError } from '../../../core/http/ApiError';
-import { isStaleError } from '../../../core/http/staleConflict';
-import { isPassageDto } from '../../../domain/dtoGuards';
 import { getUiState, removeUiState, setUiState } from '../../../core/uiState';
 import { mapDiagnostics, passageFieldPaths, type TDiagnosticIndex } from '../../../domain/diagnostics';
 
@@ -20,6 +19,12 @@ const EDITABLE_FIELDS: Record<TPassageType, readonly string[]> = {
 type TPassageConflict = { current: TPassageDto | null };
 
 type TSavedDraft = { version: string; draft: TPassageDto };
+
+type TPassageEditorOptions = {
+    passage: TPassageDto;
+    modules: Pick<TModules, 'chapter'>;
+    onSaved?: (passage: TPassageDto) => void;
+};
 
 const draftKey = (passageId: string) => `passage-draft:${passageId}`;
 
@@ -41,13 +46,13 @@ export class PassageEditorStore {
     conflict: TPassageConflict | null = null;
     error: string | null = null;
 
+    private readonly chapters: ChapterModule;
+    private readonly onSaved?: (passage: TPassageDto) => void;
     private readonly disposeDraftMirror: () => void;
 
-    constructor(
-        passage: TPassageDto,
-        private readonly api: TVisualizerApi,
-        private readonly onSaved?: (passage: TPassageDto) => void
-    ) {
+    constructor({ passage, modules, onSaved }: TPassageEditorOptions) {
+        this.chapters = modules.chapter;
+        this.onSaved = onSaved;
         this.base = clone(passage);
         this.draft = clone(passage);
 
@@ -58,10 +63,10 @@ export class PassageEditorStore {
             if (saved.version !== passage.version && this.dirty) this.conflict = { current: this.base };
         }
 
-        makeAutoObservable<PassageEditorStore, 'api' | 'onSaved' | 'disposeDraftMirror'>(
+        makeAutoObservable<PassageEditorStore, 'chapters' | 'onSaved' | 'disposeDraftMirror'>(
             this,
             {
-                api: false,
+                chapters: false,
                 onSaved: false,
                 disposeDraftMirror: false,
                 base: observable.ref,
@@ -126,7 +131,7 @@ export class PassageEditorStore {
         this.error = null;
         const body = { version: this.base.version, ...this.patch } as TUpdatePassageBody;
         try {
-            const saved = await this.api.updatePassage(this.passageId, body);
+            const saved = await this.chapters.updatePassage(this.passageId, body);
             runInAction(() => {
                 this.base = clone(saved);
                 this.draft = clone(saved);
@@ -138,10 +143,11 @@ export class PassageEditorStore {
             this.onSaved?.(saved);
             return true;
         } catch (e) {
+            const stale = this.chapters.stalePassage(e);
             runInAction(() => {
                 this.saving = false;
-                if (isStaleError(e, isPassageDto)) {
-                    this.conflict = { current: e.current };
+                if (stale) {
+                    this.conflict = stale;
                 } else if (e instanceof ApiError && e.isInvalid) {
                     this.diagnostics = e.diagnostics;
                 } else {

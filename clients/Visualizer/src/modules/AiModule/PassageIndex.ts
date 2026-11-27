@@ -1,8 +1,9 @@
 import { action, makeAutoObservable, observable, runInAction } from 'mobx';
-import type { TChapterPassagesDto, TPassageDto } from '@story/protocol';
+import type { TPassageDto } from '@story/protocol';
 import { displayText } from '../../domain/passageText';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import type { ChapterModule } from '../ChapterModule/ChapterModule';
 import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
 import type { StoryModule } from '../StoryModule/StoryModule';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
@@ -15,14 +16,9 @@ export type TPassageIndex = TPassageSource & {
     attachChapter: (chapter: TChapterPassages) => () => void;
 };
 
-// the passages come from another domain, read through the flat API until it is a module
-type TPassageReads = {
-    listChapterPassages: (chapterId: string) => Promise<TChapterPassagesDto>;
-};
-
 type TPassageIndexOptions = {
     story: Pick<StoryModule, 'getProject'>;
-    chapters: TPassageReads;
+    chapters: Pick<ChapterModule, 'listPassages' | 'watch'>;
     events?: StoryEvents;
     entities?: Pick<EntitiesModule, 'project'>;
 };
@@ -42,7 +38,7 @@ export class PassageIndex implements TPassageIndex {
     private generation = 0;
 
     private readonly story: Pick<StoryModule, 'getProject'>;
-    private readonly chapters: TPassageReads;
+    private readonly chapters: Pick<ChapterModule, 'listPassages' | 'watch'>;
     private readonly entities?: Pick<EntitiesModule, 'project'>;
     private readonly subscriptions: Subscriptions;
 
@@ -52,12 +48,12 @@ export class PassageIndex implements TPassageIndex {
         this.entities = entities;
         this.subscriptions = new Subscriptions({
             events,
-            subscribe: (events) => [
-                events.subscribe('passage', () => this.invalidate()),
-                events.subscribe('chapter', () => this.invalidate()),
-                events.onWrite(() => this.invalidate()),
-            ],
+            subscribe: (events) => [events.onWrite(() => this.invalidate())],
             resync: () => this.invalidate(),
+            acquire: () => [
+                chapters.watch('passage', () => this.invalidate()),
+                chapters.watch('chapter', () => this.invalidate()),
+            ],
         });
         makeAutoObservable<PassageIndex, 'attached' | 'cache' | 'story' | 'chapters' | 'entities'>(
             this,
@@ -99,7 +95,7 @@ export class PassageIndex implements TPassageIndex {
         try {
             const project = this.entities?.project ?? (await this.story.getProject());
             const lists = await Promise.all(
-                project.chapters.map((c) => this.chapters.listChapterPassages(c.id).catch(() => null))
+                project.chapters.map((c) => this.chapters.listPassages(c.id).catch(() => null))
             );
             const entries = lists.flatMap((list) => list?.passages.map(toEntry) ?? []);
             runInAction(() => {

@@ -1,23 +1,21 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TPassageDto, TScreenPassageDto } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { mockProjectReads } from '../../../test-utils/mockModules';
+import type { TScreenPassageDto } from '@story/protocol';
+import { createMockModules } from '../../../test-utils/mockModules';
+import type { ChapterModule } from '../../../modules/ChapterModule/ChapterModule';
 import { ApiError } from '../../../core/http/ApiError';
 import { ChapterGraphStore, ReferencedError } from '../ChapterGraphStore';
 import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';
 import { buildGraph, ghostId } from '../canvas/buildGraph';
 import { mapDiagnostics, passageFieldPaths } from '../../../domain/diagnostics';
 import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const setup = async (chapterId = 'village', saveDelayMs = 500) => {
-    const events = new StoryEvents({ createEventSource: undefined });
-    const api = createMockApi({ events });
-    const store = new ChapterGraphStore({ chapterId, api, story: mockProjectReads(api), events, saveDelayMs });
+    const { api, events, modules } = createMockModules();
+    const store = new ChapterGraphStore({ chapterId, modules, events, saveDelayMs });
     const release = store.start();
     await vi.waitFor(() => expect(store.status).not.toBe('loading'));
-    return { api, events, store, release };
+    return { api, chapter: modules.chapter, events, store, release };
 };
 
 // lets the mock's setTimeout(0) event dispatch and its refetches settle
@@ -30,8 +28,8 @@ afterEach(() => vi.useRealTimers());
 
 describe('buildGraph', () => {
     it('builds nodes, merges parallel links, marks self loops and adds ghosts for foreign targets', async () => {
-        const api = createMockApi();
-        const { passages, edges } = await api.listChapterPassages('kingdom');
+        const { chapter } = createMockModules().modules;
+        const { passages, edges } = await chapter.listPassages('kingdom');
         const g = buildGraph(passages, edges);
 
         expect(g.nodes.map((n) => n.id)).toEqual([
@@ -51,8 +49,8 @@ describe('buildGraph', () => {
     });
 
     it('turns a dangling finish target into an unresolved ghost', async () => {
-        const api = createMockApi();
-        const { passages, edges } = await api.listChapterPassages('village');
+        const { chapter } = createMockModules().modules;
+        const { passages, edges } = await chapter.listPassages('village');
         const g = buildGraph(passages, edges);
         expect(g.ghosts).toEqual([{ id: ghostId('village-thomas-'), passageId: 'village-thomas-', resolved: false }]);
         expect(g.edges.find((e) => e.from === 'village-thomas-cool')).toMatchObject({
@@ -105,8 +103,8 @@ describe('auto layout', () => {
 describe('ChapterGraphStore layout save', () => {
     it('debounces moves into one layout PUT and keeps the new version', async () => {
         vi.useFakeTimers();
-        const { api, store } = await setup('village', 500);
-        const spy = vi.spyOn(api, 'updateChapterLayout');
+        const { chapter, store } = await setup('village', 500);
+        const spy = vi.spyOn(chapter, 'saveChapterLayout');
 
         store.setPosition('village-thomas-intro', { x: 10.4, y: 20 });
         vi.advanceTimersByTime(300);
@@ -123,18 +121,21 @@ describe('ChapterGraphStore layout save', () => {
             passages: { 'village-thomas-intro': { x: 10, y: 20 }, 'village-thomas-forest': { x: 300, y: 20 } },
         });
         expect(store.saveStatus).toBe('saved');
-        const saved = await api.getChapterLayout('village');
+        const saved = await chapter.getChapterLayout('village');
         expect(store.layout?.version).toBe(saved.version);
         expect(saved.passages['village-thomas-intro']).toEqual({ x: 10, y: 20 });
     });
 
     it('on 409 stale takes the file on disk, lays its own moves over it and saves again', async () => {
-        const { api, store } = await setup('village', 10);
+        const { chapter, store } = await setup('village', 10);
         // another tab writes the layout first
-        await api.updateChapterLayout('village', { version: '', passages: { 'village-thomas-cool': { x: 5, y: 5 } } });
+        await chapter.saveChapterLayout('village', {
+            version: '',
+            passages: { 'village-thomas-cool': { x: 5, y: 5 } },
+        });
         store.setPosition('village-thomas-intro', { x: 1, y: 2 });
         await store.flushLayout();
-        const disk = await api.getChapterLayout('village');
+        const disk = await chapter.getChapterLayout('village');
         expect(disk.passages).toEqual({
             'village-thomas-cool': { x: 5, y: 5 },
             'village-thomas-intro': { x: 1, y: 2 },
@@ -143,10 +144,10 @@ describe('ChapterGraphStore layout save', () => {
     });
 
     it('refreshes the layout in place on a change event, keeping unsaved moves', async () => {
-        const { api, store, release } = await setup('village', 10_000);
+        const { chapter, store, release } = await setup('village', 10_000);
         store.setPosition('village-thomas-intro', { x: 1, y: 1 });
         // another client writes the file (the mock marks it as our own save, so refetch by hand)
-        await api.updateChapterLayout('village', {
+        await chapter.saveChapterLayout('village', {
             version: '',
             passages: { 'village-thomas-forest': { x: 9, y: 9 } },
         });
@@ -171,13 +172,13 @@ describe('ChapterGraphStore characters', () => {
     });
 
     it('removes a character and its passages, or reports the references on 409', async () => {
-        const { api, store } = await setup('kingdom');
+        const { chapter, store } = await setup('kingdom');
 
         // annie's palace now links to thomas's visit: removing thomas must be refused
-        const palace = (await api.getPassage('kingdom-annie-palace')) as TScreenPassageDto;
+        const palace = (await chapter.getPassage('kingdom-annie-palace')) as TScreenPassageDto;
         const body = structuredClone(palace.body) as Exclude<TScreenPassageDto['body'], { code: string }>;
         (body[0].links as { text: string; passageId: string }[]).push({ text: 'x', passageId: 'kingdom-thomas-visit' });
-        await api.updatePassage(palace.passageId, { version: palace.version, body });
+        await chapter.updatePassage(palace.passageId, { version: palace.version, body });
         await store.refetchAll();
 
         const refused = await store.removeCharacter('thomas').catch((e: unknown) => e);
@@ -212,11 +213,13 @@ describe('ChapterGraphStore characters', () => {
 });
 
 describe('passage editor', () => {
-    const introOf = async (api: TMockApi) => (await api.getPassage('village-thomas-intro')) as TScreenPassageDto;
+    const introOf = async (chapter: ChapterModule) =>
+        (await chapter.getPassage('village-thomas-intro')) as TScreenPassageDto;
 
     it('maps 422 diagnostics to fields by their path, the rest to the top', async () => {
-        const api = createMockApi();
-        const intro = await introOf(api);
+        const { modules } = createMockModules();
+        const { chapter } = modules;
+        const intro = await introOf(chapter);
         const fields = passageFieldPaths(intro);
         expect(fields.has('body.0.links.0.cost.time')).toBe(true);
 
@@ -230,16 +233,17 @@ describe('passage editor', () => {
     });
 
     it('sends only the changed fields and shows 422 diagnostics next to them', async () => {
-        const api = createMockApi();
-        const intro = await introOf(api);
+        const { modules } = createMockModules();
+        const { chapter } = modules;
+        const intro = await introOf(chapter);
         const diagnostics = [
             { file: intro.file, line: 20, column: 5, message: 'Type error', field: 'body.0.links.0.cost' },
             { file: intro.file, line: 1, column: 1, message: 'Somewhere else' },
         ];
         const update = vi
-            .spyOn(api, 'updatePassage')
+            .spyOn(chapter, 'updatePassage')
             .mockRejectedValueOnce(new ApiError(422, { error: 'invalid', diagnostics }));
-        const editor = new PassageEditorStore(intro, api);
+        const editor = new PassageEditorStore({ passage: intro, modules });
         editor.edit((d) => {
             if (d.type === 'screen' && Array.isArray(d.body) && Array.isArray(d.body[0].links)) {
                 d.body[0].links[0].cost = { code: 'DeltaTime.fromMin(' };
@@ -262,35 +266,37 @@ describe('passage editor', () => {
     });
 
     it('reads execute with its description, maps its diagnostics and removes it with null', async () => {
-        const api = createMockApi();
-        const forest = await api.getPassage('village-thomas-forest');
+        const { modules } = createMockModules();
+        const { chapter } = modules;
+        const forest = await chapter.getPassage('village-thomas-forest');
         expect(forest.execute).toEqual({
             code: expect.stringContaining('health += 50'),
             description: 'Annie gets healed when she is weak.',
         });
         expect(passageFieldPaths(forest).has('execute')).toBe(true);
-        const update = vi.spyOn(api, 'updatePassage');
-        const editor = new PassageEditorStore(forest, api);
+        const update = vi.spyOn(chapter, 'updatePassage');
+        const editor = new PassageEditorStore({ passage: forest, modules });
         editor.edit((d) => {
             delete d.execute;
         });
         expect(editor.patch).toEqual({ execute: null });
         expect(await editor.save()).toBe(true);
         expect(update.mock.calls[0][1]).toMatchObject({ execute: null });
-        expect((await api.getPassage('village-thomas-forest')).execute).toBeUndefined();
+        expect((await chapter.getPassage('village-thomas-forest')).execute).toBeUndefined();
         editor.destroy();
     });
 
     it('handles 409 stale with reload / keep mine, and restores unsaved input after a reload', async () => {
-        const api = createMockApi();
-        const intro = await introOf(api);
-        const editor = new PassageEditorStore(intro, api);
+        const { modules } = createMockModules();
+        const { chapter } = modules;
+        const intro = await introOf(chapter);
+        const editor = new PassageEditorStore({ passage: intro, modules });
         editor.edit((d) => d.type === 'screen' && (d.title = 'Mine'));
         // someone else edits the file
-        const theirs = await api.updatePassage(intro.passageId, { version: intro.version, image: 'wolf' });
+        const theirs = await chapter.updatePassage(intro.passageId, { version: intro.version, image: 'wolf' });
 
         // the unsaved input is in ui-state: a new editor (page reload) picks it up, as a conflict
-        const reloaded = new PassageEditorStore(theirs as TPassageDto, api);
+        const reloaded = new PassageEditorStore({ passage: theirs, modules });
         expect(reloaded.draft.type === 'screen' && reloaded.draft.title).toBe('Mine');
         expect(reloaded.conflict?.current?.version).toBe(theirs.version);
         reloaded.destroy();
@@ -298,11 +304,11 @@ describe('passage editor', () => {
         expect(await editor.save()).toBe(false);
         expect(editor.conflict?.current?.version).toBe(theirs.version);
         expect(await editor.keepMine()).toBe(true);
-        const disk = (await api.getPassage(intro.passageId)) as TScreenPassageDto;
+        const disk = (await chapter.getPassage(intro.passageId)) as TScreenPassageDto;
         expect(disk).toMatchObject({ title: 'Mine', image: 'wolf' });
 
         editor.edit((d) => d.type === 'screen' && (d.title = 'Draft'));
-        const again = await api.updatePassage(intro.passageId, { version: disk.version, title: 'Disk' });
+        const again = await chapter.updatePassage(intro.passageId, { version: disk.version, title: 'Disk' });
         editor.onExternal(again);
         expect(editor.conflict).not.toBeNull();
         editor.reloadFromDisk();
@@ -312,12 +318,12 @@ describe('passage editor', () => {
     });
 
     it('follows live changes of the open passage through storyEvents when clean', async () => {
-        const { api, store, release } = await setup('village');
+        const { api, chapter, store, release } = await setup('village');
         store.openEditor('village-thomas-forest');
         const before = store.editor?.base.version;
-        const current = await api.getPassage('village-thomas-forest');
+        const current = await chapter.getPassage('village-thomas-forest');
         // an external edit (the author's editor): new content + a foreign change event
-        await api.updatePassage(current.passageId, { version: current.version, title: 'Deep forest' });
+        await chapter.updatePassage(current.passageId, { version: current.version, title: 'Deep forest' });
         api.simulateExternalChange('passage', 'village-thomas-forest');
         await settle();
         expect(store.editor?.base.version).not.toBe(before);

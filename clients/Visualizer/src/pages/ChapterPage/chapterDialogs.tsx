@@ -1,5 +1,4 @@
 import type { TReferenceDto } from '@story/protocol';
-import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { modals } from '../../shell';
 import { ReferencedError, type ChapterGraphStore } from './ChapterGraphStore';
@@ -131,7 +130,7 @@ export const confirmDeletePassage = async (
     }
 };
 
-export const openChapterInfoDialog = (chapterId: string, api: TVisualizerApi) =>
+export const openChapterInfoDialog = (chapterId: string) =>
     modals.open((close) => (
-        <ChapterInfoDialog chapterId={chapterId} api={api} onClose={close} />
+        <ChapterInfoDialog chapterId={chapterId} onClose={close} />
     ));

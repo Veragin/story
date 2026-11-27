@@ -4,7 +4,6 @@ import {
     isEntityKind,
     type TCatalogEntryDto,
     type TChangeEvent,
-    type TChapterDto,
     type TClearedReferencesDto,
     type TCreateCatalogEntryBody,
     type TDeleteReferencesDto,
@@ -22,18 +21,14 @@ import { errorMessage } from '../../core/http/errorMessage';
 import type { TOption } from '../../domain/structure/option';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import type { ChapterModule } from '../ChapterModule/ChapterModule';
 import type { StoryModule } from '../StoryModule/StoryModule';
 import type { TEntitiesApi } from './entitiesApi';
-
-// the chapters come from another domain, read through the flat API until it is a module
-type TChapterReads = {
-    getChapter: (chapterId: string) => Promise<TChapterDto>;
-};
 
 type TEntitiesModuleOptions = {
     api: TEntitiesApi;
     story: Pick<StoryModule, 'getProject'>;
-    chapters: TChapterReads;
+    chapters: Pick<ChapterModule, 'getChapter'>;
     events?: StoryEvents;
 };
 
@@ -59,7 +54,7 @@ export class EntitiesModule {
 
     private readonly api: TEntitiesApi;
     private readonly story: Pick<StoryModule, 'getProject'>;
-    private readonly chapters: TChapterReads;
+    private readonly chapters: Pick<ChapterModule, 'getChapter'>;
     private readonly subscriptions: Subscriptions;
     private listTokens: Partial<Record<TEntityKind, number>> = {};
 

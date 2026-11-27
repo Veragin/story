@@ -28,7 +28,7 @@ type TProps = {
 export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
     const { structure } = useModules();
     useEffect(() => structure.start(), [structure]);
-    const editor = useChapterInfoEditor(chapterId, store.api, store.events);
+    const editor = useChapterInfoEditor(chapterId);
     const title = store.chapterTitle(chapterId);
 
     return (

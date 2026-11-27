@@ -10,7 +10,6 @@ import type {
     TScreenPassageDto,
     TStartPassageDto,
 } from '@story/protocol';
-import type { TMockApi } from '../../../api/mockApi';
 import type { TModules } from '../../../app/modules';
 import { ModulesContext } from '../../../app/useModules';
 import { createMockModules } from '../../../test-utils/mockModules';
@@ -41,15 +40,14 @@ const PASSAGES = [
 const LINK = 'body.0.links.0';
 
 describe('PassageEditor', () => {
-    let api: TMockApi;
     let modules: TModules;
     let passages: TPassageDto[];
     let store: PassageEditorStore;
 
     beforeEach(async () => {
         sessionStorage.clear();
-        ({ api, modules } = createMockModules());
-        passages = (await api.listChapterPassages('village')).passages;
+        ({ modules } = createMockModules());
+        passages = (await modules.chapter.listPassages('village')).passages;
     });
 
     afterEach(() => {
@@ -61,7 +59,7 @@ describe('PassageEditor', () => {
         passage: TPassageDto,
         passageCreator?: TPassageCreator
     ) => {
-        store = new PassageEditorStore(passage, api);
+        store = new PassageEditorStore({ passage, modules });
         await mountAsync(
             <ModulesContext.Provider value={modules}>
                 <InStructure>

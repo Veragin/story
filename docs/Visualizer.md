@@ -128,6 +128,7 @@ modules/    typed server agents (API slice, mock, state), built in app/modules.t
             AuthModule/ (the 401 → password prompt flow, story access), StoryModule/ (story info, project),
             EngineModule/ (engine settings; the mock's seeded Topbar is in engineSeed.ts), SourceModule/ (the source editor's file),
             ImageModule/ (images of passages, entities and the landing page; the image file list), MapModule/ (map.json files),
+            ChapterModule/ (chapters, chapter characters, passages, triggers, chapter and timeline layouts, their events and stale payloads),
             GitModule/ (its UI is in features/git/), StructureModule/, EntitiesModule/,
             AiModule/ (AiModule, PassageIndex, aiCommands, aiMentions; see AI agent; the sidebar is in features/AiSidebar/)
 features/   UI parts used by more than one page: resourceEditor/ (EditorHeader, SaveControls, ConflictAlert, Notices,

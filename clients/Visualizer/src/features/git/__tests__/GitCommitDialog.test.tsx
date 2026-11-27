@@ -39,8 +39,8 @@ describe('GitCommitDialog', () => {
             branch: 'main',
             initial: 'push',
         });
-        const layout = await api.getTimelineLayout();
-        await api.updateTimelineLayout(layout);
+        const layout = await api.apis.chapter.getTimelineLayout({});
+        await api.apis.chapter.updateTimelineLayout({}, layout);
         await settle();
         onClose = vi.fn<() => void>();
         onCommitted = vi.fn<() => void>();
@@ -90,8 +90,13 @@ describe('GitCommitDialog', () => {
 
     it('commits only the checked files, every file checked by default', async () => {
         await act(async () => {
-            const chapterLayout = await api.getChapterLayout('village');
-            await api.updateChapterLayout('village', chapterLayout);
+            const chapterLayout = await api.apis.chapter.getChapterLayout({
+                chapterId: 'village',
+            });
+            await api.apis.chapter.updateChapterLayout(
+                { chapterId: 'village' },
+                chapterLayout
+            );
             await settle();
         });
         const boxes = $$<HTMLInputElement>('[data-path] input[type=checkbox]');

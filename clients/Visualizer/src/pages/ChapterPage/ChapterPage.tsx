@@ -4,7 +4,6 @@ import { ButtonBase, styled, Tooltip } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
-import { api as defaultApi, storyEvents, type TVisualizerApi } from '../../api';
 import { useModules } from '../../app/useModules';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { SideDrawer } from '../../components/layout/SideDrawer';
@@ -22,141 +21,134 @@ import {
 import { PassageEditor } from './PassageEditor/PassageEditor';
 import { ChapterGraphCanvas } from './canvas/ChapterGraphCanvas';
 import { ChapterOverview } from './ChapterOverview';
-import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TProps = {
     chapterId: string;
-    api?: TVisualizerApi;
-    events?: StoryEvents;
 };
 
-export const ChapterPage = observer(
-    ({ chapterId, api = defaultApi, events = storyEvents }: TProps) => {
-        const { ai, story } = useModules();
-        const [store] = useState(
-            () => new ChapterGraphStore({ chapterId, api, story, events })
-        );
+export const ChapterPage = observer(({ chapterId }: TProps) => {
+    const modules = useModules();
+    const { ai } = modules;
+    const [store] = useState(
+        () =>
+            new ChapterGraphStore({
+                chapterId,
+                modules,
+                events: modules.events,
+            })
+    );
 
-        useEffect(() => store.start(), [store]);
+    useEffect(() => store.start(), [store]);
 
-        useEffect(() => ai.passages.attachChapter(store), [ai, store]);
+    useEffect(() => ai.passages.attachChapter(store), [ai, store]);
 
-        useKey('Delete', () => {
-            if (!store.selectedId) return false;
-            void confirmDeletePassage(store);
-            return true;
-        });
-        useKey('Enter', () => {
-            if (!store.selectedId) return false;
-            store.openEditor(store.selectedId);
-            return true;
-        });
+    useKey('Delete', () => {
+        if (!store.selectedId) return false;
+        void confirmDeletePassage(store);
+        return true;
+    });
+    useKey('Enter', () => {
+        if (!store.selectedId) return false;
+        store.openEditor(store.selectedId);
+        return true;
+    });
 
-        const editSource = (passageId?: string) => {
-            const { owner, id } = store.sourceTarget(passageId);
-            openSourceEditor(owner, id);
-        };
+    const editSource = (passageId?: string) => {
+        const { owner, id } = store.sourceTarget(passageId);
+        openSourceEditor(owner, id);
+    };
 
-        return (
-            <PageContainer>
-                <ControlBar>
-                    <TooltipIconButton
-                        title={_('Timeline')}
-                        onClick={() => router.navigate({ page: 'timeline' })}
-                        icon={ArrowBackIcon}
-                        tone="inherit"
+    return (
+        <PageContainer>
+            <ControlBar>
+                <TooltipIconButton
+                    title={_('Timeline')}
+                    onClick={() => router.navigate({ page: 'timeline' })}
+                    icon={ArrowBackIcon}
+                    tone="inherit"
+                />
+                <Tooltip
+                    title={_('Edit chapter info (%s)', chapterId)}
+                    describeChild
+                >
+                    <STitle onClick={() => openChapterInfoDialog(chapterId)}>
+                        {store.chapterTitle}
+                    </STitle>
+                </Tooltip>
+                <SaveStatus
+                    status={store.saveStatus}
+                    error={store.saveError}
+                    labels={{
+                        saving: _('Saving layout…'),
+                        saved: _('Layout saved'),
+                        error: _('Layout not saved'),
+                    }}
+                />
+                <TooltipIconButton
+                    title={_('Add passage')}
+                    onClick={() => openAddPassage(store)}
+                    icon={NoteAddIcon}
+                    tone="inherit"
+                />
+            </ControlBar>
+
+            <SContent>
+                {store.status === 'error' ? (
+                    <SErrorAlert
+                        error={_(
+                            'Could not load chapter %s: %s',
+                            chapterId,
+                            store.loadError ?? ''
+                        )}
                     />
-                    <Tooltip
-                        title={_('Edit chapter info (%s)', chapterId)}
-                        describeChild
-                    >
-                        <STitle
-                            onClick={() =>
-                                openChapterInfoDialog(chapterId, api)
-                            }
-                        >
-                            {store.chapterTitle}
-                        </STitle>
-                    </Tooltip>
-                    <SaveStatus
-                        status={store.saveStatus}
-                        error={store.saveError}
-                        labels={{
-                            saving: _('Saving layout…'),
-                            saved: _('Layout saved'),
-                            error: _('Layout not saved'),
-                        }}
-                    />
-                    <TooltipIconButton
-                        title={_('Add passage')}
-                        onClick={() => openAddPassage(store)}
-                        icon={NoteAddIcon}
-                        tone="inherit"
-                    />
-                </ControlBar>
-
-                <SContent>
-                    {store.status === 'error' ? (
-                        <SErrorAlert
-                            error={_(
-                                'Could not load chapter %s: %s',
-                                chapterId,
-                                store.loadError ?? ''
-                            )}
-                        />
-                    ) : (
-                        <>
-                            <ChapterGraphCanvas store={store} ai={ai} />
-                            <SideDrawer>
-                                {store.editor ? (
-                                    <PassageEditor
-                                        key={store.editor.passageId}
-                                        store={store.editor}
-                                        passageOptions={store.passages.map(
-                                            (p) => ({ id: p.passageId })
-                                        )}
-                                        passageCreator={linkedPassageCreator(
+                ) : (
+                    <>
+                        <ChapterGraphCanvas store={store} ai={ai} />
+                        <SideDrawer>
+                            {store.editor ? (
+                                <PassageEditor
+                                    key={store.editor.passageId}
+                                    store={store.editor}
+                                    passageOptions={store.passages.map((p) => ({
+                                        id: p.passageId,
+                                    }))}
+                                    passageCreator={linkedPassageCreator(
+                                        store,
+                                        store.editor.base.characterId
+                                    )}
+                                    finishOptions={store.finishOptions}
+                                    itemOptions={(
+                                        store.project?.items ?? []
+                                    ).map((i) => ({
+                                        id: i.id,
+                                        label: i.name,
+                                    }))}
+                                    onClose={() => store.closeEditor()}
+                                    onDelete={() =>
+                                        void confirmDeletePassage(
                                             store,
-                                            store.editor.base.characterId
-                                        )}
-                                        finishOptions={store.finishOptions}
-                                        itemOptions={(
-                                            store.project?.items ?? []
-                                        ).map((i) => ({
-                                            id: i.id,
-                                            label: i.name,
-                                        }))}
-                                        onClose={() => store.closeEditor()}
-                                        onDelete={() =>
-                                            void confirmDeletePassage(
-                                                store,
-                                                store.editor?.passageId
-                                            )
-                                        }
-                                        onEditSource={() =>
-                                            editSource(store.editor?.passageId)
-                                        }
-                                    />
-                                ) : (
-                                    <ChapterOverview
-                                        store={store}
-                                        events={events}
-                                        onEditInfo={() =>
-                                            openChapterInfoDialog(
-                                                chapterId,
-                                                api
-                                            )
-                                        }
-                                    />
-                                )}
-                            </SideDrawer>
-                        </>
-                    )}
-                </SContent>
-            </PageContainer>
-        );
-    }
-);
+                                            store.editor?.passageId
+                                        )
+                                    }
+                                    onEditSource={() =>
+                                        editSource(store.editor?.passageId)
+                                    }
+                                />
+                            ) : (
+                                <ChapterOverview
+                                    store={store}
+                                    onEditInfo={() =>
+                                        openChapterInfoDialog(chapterId)
+                                    }
+                                />
+                            )}
+                        </SideDrawer>
+                    </>
+                )}
+            </SContent>
+        </PageContainer>
+    );
+});
 
 const STitle = styled(ButtonBase)`
     font-size: ${({ theme }) => theme.typography.body2.fontSize};

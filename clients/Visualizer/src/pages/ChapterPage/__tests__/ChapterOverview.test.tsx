@@ -2,8 +2,9 @@
 import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { mockProjectReads } from '../../../test-utils/mockModules';
+import { createMockModules } from '../../../test-utils/mockModules';
+import type { TModules } from '../../../app/modules';
+import { ModulesContext } from '../../../app/useModules';
 import {
     $,
     click,
@@ -14,7 +15,6 @@ import {
 } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
 import { ChapterOverview } from '../ChapterOverview';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 // lets the mock's setTimeout(0) event dispatch and its refetches settle
 const settle = async () => {
@@ -22,31 +22,26 @@ const settle = async () => {
 };
 
 describe('ChapterOverview', () => {
-    let api: TMockApi;
-    let events: StoryEvents;
+    let modules: TModules;
     let store: ChapterGraphStore;
     let release: () => void;
     let onEditInfo: () => void;
 
     beforeEach(async () => {
         sessionStorage.clear();
-        events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events });
+        ({ modules } = createMockModules());
         store = new ChapterGraphStore({
             chapterId: 'village',
-            api,
-            story: mockProjectReads(api),
-            events,
+            modules,
+            events: modules.events,
         });
         release = store.start();
         await vi.waitFor(() => expect(store.status).not.toBe('loading'));
         onEditInfo = vi.fn();
         await mountAsync(
-            <ChapterOverview
-                store={store}
-                events={events}
-                onEditInfo={onEditInfo}
-            />
+            <ModulesContext.Provider value={modules}>
+                <ChapterOverview store={store} onEditInfo={onEditInfo} />
+            </ModulesContext.Provider>
         );
         await act(settle);
     });
@@ -67,7 +62,7 @@ describe('ChapterOverview', () => {
     });
 
     it('saves the title and the author description in place', async () => {
-        const updateChapter = vi.spyOn(api, 'updateChapter');
+        const updateChapter = vi.spyOn(modules.chapter, 'updateChapter');
         expect(get<HTMLButtonElement>('[data-action="save"]').disabled).toBe(
             true
         );
@@ -85,7 +80,7 @@ describe('ChapterOverview', () => {
                 docComment: 'Thomas wakes up',
             })
         );
-        expect((await api.getChapter('village')).docComment).toBe(
+        expect((await modules.chapter.getChapter('village')).docComment).toBe(
             'Thomas wakes up'
         );
     });

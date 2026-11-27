@@ -41,7 +41,7 @@ clients/
     src/canvas/       the Canvas library: Scene, Camera, shapes, selection / vertex / line controllers (#/_canvas playground)
     src/shell/        top bar, hash router, control-bar slot, modals, keyboard helper
     src/pages/        MapPage, TimelinePage, ChapterPage, EntitiesPage, StructurePage, EnginePage, SettingsPage
-    src/modules/      typed server agents: AuthModule (login prompt, story access), StoryModule (story info, project), EngineModule (engine settings), SourceModule (source editor), ImageModule (images, image files), MapModule (map files), GitModule, StructureModule (literals, classes, types), EntitiesModule (entity and catalog lists), AiModule (agent, mentions, passage index)
+    src/modules/      typed server agents: AuthModule (login prompt, story access), StoryModule (story info, project), ChapterModule (chapters, passages, triggers, layouts), EngineModule (engine settings), SourceModule (source editor), ImageModule (images, image files), MapModule (map files), GitModule, StructureModule (literals, classes, types), EntitiesModule (entity and catalog lists), AiModule (agent, mentions, passage index)
     src/stores/       DraftResource
     src/pages/MapPage/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
     src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/, ChapterInfoForm/, git/, AiSidebar/

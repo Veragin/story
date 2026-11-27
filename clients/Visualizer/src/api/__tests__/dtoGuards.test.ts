@@ -16,11 +16,19 @@ const staleError = async (write: () => Promise<unknown>): Promise<unknown> => {
 describe('DTO guards', () => {
     it('accept the current state of every stale write', async () => {
         const api = createMockApi();
-        const chapter = await staleError(() => api.updateChapter('village', { version: 'old' }));
-        const passage = await staleError(() => api.updatePassage('village-thomas-intro', { version: 'old' }));
-        const trigger = await staleError(() => api.updateTrigger('nobleHouseRobbery', { version: 'old' }));
-        await api.updateChapterLayout('village', { version: '', passages: {} });
-        const layout = await staleError(() => api.updateChapterLayout('village', { version: 'old', passages: {} }));
+        const chapter = await staleError(() =>
+            api.apis.chapter.updateChapter({ chapterId: 'village' }, { version: 'old' })
+        );
+        const passage = await staleError(() =>
+            api.apis.chapter.updatePassage({ passageId: 'village-thomas-intro' }, { version: 'old' })
+        );
+        const trigger = await staleError(() =>
+            api.apis.chapter.updateTrigger({ triggerId: 'nobleHouseRobbery' }, { version: 'old' })
+        );
+        await api.apis.chapter.updateChapterLayout({ chapterId: 'village' }, { version: '', passages: {} });
+        const layout = await staleError(() =>
+            api.apis.chapter.updateChapterLayout({ chapterId: 'village' }, { version: 'old', passages: {} })
+        );
         const onDisk = await api.apis.map.getMap({ mapId: 'global' });
         const map = await staleError(() => api.apis.map.updateMap({ mapId: 'global' }, { ...onDisk, version: 'old' }));
 
@@ -33,8 +41,8 @@ describe('DTO guards', () => {
 
     it('tell a chapter from a trigger', async () => {
         const api = createMockApi();
-        const chapter = await api.getChapter('village');
-        const trigger = await api.getTrigger('nobleHouseRobbery');
+        const chapter = await api.apis.chapter.getChapter({ chapterId: 'village' });
+        const trigger = await api.apis.chapter.getTrigger({ triggerId: 'nobleHouseRobbery' });
         expect([isChapterDto(chapter), isTriggerDto(chapter)]).toEqual([true, false]);
         expect([isChapterDto(trigger), isTriggerDto(trigger)]).toEqual([false, true]);
         expect(isPassageDto(chapter)).toBe(false);

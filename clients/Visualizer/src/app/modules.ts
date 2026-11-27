@@ -1,6 +1,4 @@
-import { createHttpApi } from '../api/httpApi';
 import type { TMockApi } from '../api/mockApi';
-import type { TVisualizerApi } from '../api/types';
 import { StoryEvents } from '../core/events/StoryEvents';
 import { createRequest, type TRequest, type TRequestOptions } from '../core/http/request';
 import { goToLanding } from '../core/story';
@@ -25,6 +23,8 @@ import { createImageApi, type TImageApi } from '../modules/ImageModule/imageApi'
 import { ImageModule } from '../modules/ImageModule/ImageModule';
 import { createMapApi, type TMapApi } from '../modules/MapModule/mapApi';
 import { MapModule } from '../modules/MapModule/MapModule';
+import { createChapterApi, type TChapterApi } from '../modules/ChapterModule/chapterApi';
+import { ChapterModule } from '../modules/ChapterModule/ChapterModule';
 
 // no `auth`: AuthModule is built first, on its own slice, because the request needs its login prompt
 export type TModuleApis = {
@@ -37,6 +37,7 @@ export type TModuleApis = {
     source: TSourceApi;
     image: TImageApi;
     map: TMapApi;
+    chapter: TChapterApi;
 };
 
 export type TModules = {
@@ -50,13 +51,13 @@ export type TModules = {
     source: SourceModule;
     image: ImageModule;
     map: MapModule;
+    chapter: ChapterModule;
+    events: StoryEvents;
 };
 
 export type TModuleDeps = {
     auth: AuthModule;
-    events?: StoryEvents;
-    // the flat API, for the domains that are not modules yet
-    legacy: TVisualizerApi;
+    events: StoryEvents;
 };
 
 export const createModuleApis = (request: TRequest, aiStream: TAiStreamOptions = {}): TModuleApis => ({
@@ -69,16 +70,18 @@ export const createModuleApis = (request: TRequest, aiStream: TAiStreamOptions =
     source: createSourceApi(request),
     image: createImageApi(request),
     map: createMapApi(request),
+    chapter: createChapterApi(request),
 });
 
-export const buildModules = (apis: TModuleApis, { auth, events, legacy }: TModuleDeps): TModules => {
+export const buildModules = (apis: TModuleApis, { auth, events }: TModuleDeps): TModules => {
     const story = new StoryModule({ api: apis.story, auth });
-    const entities = new EntitiesModule({ api: apis.entities, story, chapters: legacy, events });
+    const chapter = new ChapterModule({ api: apis.chapter, events });
+    const entities = new EntitiesModule({ api: apis.entities, story, chapters: chapter, events });
     const ai = new AiModule({
         api: apis.ai,
         auth,
         entities,
-        passages: new PassageIndex({ story, chapters: legacy, events, entities }),
+        passages: new PassageIndex({ story, chapters: chapter, events, entities }),
     });
     return {
         auth,
@@ -91,10 +94,12 @@ export const buildModules = (apis: TModuleApis, { auth, events, legacy }: TModul
         source: new SourceModule({ api: apis.source, events }),
         image: new ImageModule({ api: apis.image, ai }),
         map: new MapModule({ api: apis.map }),
+        chapter,
+        events,
     };
 };
 
-type TBackend = { api: TVisualizerApi; events: StoryEvents; modules: TModules };
+type TBackend = { events: StoryEvents; modules: TModules };
 
 let backend: TBackend | null = null;
 
@@ -109,15 +114,13 @@ const httpBackend = (): TBackend => {
         onUnauthorized: (error) => auth.requireLogin(error),
     };
     const request = createRequest(options);
-    const api = createHttpApi(options);
     const apis = createModuleApis(request, { streamAuth: auth.streamAuth });
-    return { api, events, modules: buildModules(apis, { auth, events, legacy: api }) };
+    return { events, modules: buildModules(apis, { auth, events }) };
 };
 
 const mockBackend = (mock: TMockApi, events: StoryEvents): TBackend => ({
-    api: mock,
     events,
-    modules: buildModules(mock.apis, { auth: new AuthModule({ api: mock.apis.auth }), events, legacy: mock }),
+    modules: buildModules(mock.apis, { auth: new AuthModule({ api: mock.apis.auth }), events }),
 });
 
 export const legacyBackend = (): TBackend => (backend ??= httpBackend());

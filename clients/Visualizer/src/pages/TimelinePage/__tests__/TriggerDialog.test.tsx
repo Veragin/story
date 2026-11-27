@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockSeed } from '../../../api/mockData';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import type { TModules } from '../../../app/modules';
 import {
     $,
     $$,
@@ -12,15 +12,14 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { mockProjectReads, settle } from '../../../test-utils/mockModules';
+import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { TimelineStore } from '../TimelineStore';
 import { TriggerDialog } from '../TriggerDialog';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const TRIGGER = 'nobleHouseRobbery';
 
 describe('TriggerDialog', () => {
-    let api: TMockApi;
+    let modules: TModules;
     let store: TimelineStore;
     let close: () => void;
 
@@ -30,19 +29,18 @@ describe('TriggerDialog', () => {
             ...t,
             name: { code: "'Robbery'" },
         }));
-        const events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events, seed });
-        store = new TimelineStore(
-            api,
-            events,
-            {
+        const mock = createMockModules({ seed });
+        modules = mock.modules;
+        store = new TimelineStore({
+            modules,
+            events: mock.events,
+            deps: {
                 confirm: () => Promise.resolve(true),
                 showReferences: vi.fn(),
                 notify: vi.fn(),
                 openChapter: vi.fn(),
             },
-            mockProjectReads(api)
-        );
+        });
         await store.load();
         close = vi.fn();
         await mountAsync(
@@ -69,7 +67,7 @@ describe('TriggerDialog', () => {
             'At night'
         );
         await save();
-        const saved = await api.getTrigger(TRIGGER);
+        const saved = await modules.chapter.getTrigger(TRIGGER);
         expect(saved.name).toEqual({ code: "'Robbery'" });
         expect(saved.description).toBe('At night');
         expect(close).toHaveBeenCalled();
@@ -81,6 +79,8 @@ describe('TriggerDialog', () => {
             'Robbery'
         );
         await save();
-        expect((await api.getTrigger(TRIGGER)).name).toBe('Robbery');
+        expect((await modules.chapter.getTrigger(TRIGGER)).name).toBe(
+            'Robbery'
+        );
     });
 });

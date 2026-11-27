@@ -1,21 +1,8 @@
-import {
-    STORY_LANDING_IMAGE_ID,
-    type TChangeEvent,
-    type TChapterDto,
-    type TChapterLayoutDto,
-    type TChapterPassagesDto,
-    type TPassageDto,
-    type TTimelineLayoutDto,
-    type TTriggerDto,
-    type TVersion,
-} from '@story/protocol';
-import { extractEdges } from '../domain/passageText';
-import { clone, fail, notFound } from '../core/mock/mockHelpers';
+import { STORY_LANDING_IMAGE_ID, type TChangeEvent } from '@story/protocol';
 import { createMockContext } from '../core/mock/mockContext';
 import { createMockSeed, type TMockSeed } from './mockData';
 import type { TMockHolder } from '../modules/StructureModule/mockInstances';
 import { createStructureMock } from '../modules/StructureModule/structureMock';
-import type { TVisualizerApi } from './types';
 import type { StoryEvents } from '../core/events/StoryEvents';
 import type { TModuleApis } from '../app/modules';
 import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitMock';
@@ -25,6 +12,7 @@ import { createEngineMock } from '../modules/EngineModule/engineMock';
 import { createSourceMock } from '../modules/SourceModule/sourceMock';
 import { createImageMock } from '../modules/ImageModule/imageMock';
 import { createMapMock } from '../modules/MapModule/mapMock';
+import { createChapterMock } from '../modules/ChapterModule/chapterMock';
 import { createAuthMock } from '../modules/AuthModule/authMock';
 import type { TAuthApi } from '../modules/AuthModule/authApi';
 import { createStoryMock, MOCK_STORY } from '../modules/StoryModule/storyMock';
@@ -40,7 +28,7 @@ export type TMockApiOptions = {
     aiImageGeneration?: boolean;
 };
 
-export type TMockApi = TVisualizerApi & {
+export type TMockApi = {
     apis: TModuleApis & { auth: TAuthApi };
     simulateExternalChange(kind: TChangeEvent['kind'], id: string): void;
     simulateRemoteGitCommit(commit?: TMockRemoteCommit): void;
@@ -58,44 +46,16 @@ export const createMockApi = ({
     aiImageGeneration = true,
 }: TMockApiOptions = {}): TMockApi => {
     const ctx = createMockContext({ events, latencyMs });
-    const { nextVersion, emit, reply, write, checkVersion } = ctx;
-
-    let chapters = new Map<string, TChapterDto>();
-    let passages = new Map<string, TPassageDto>();
-    let triggers = new Map<string, TTriggerDto>();
-    let timelineLayout: TTimelineLayoutDto;
-    let chapterLayouts = new Map<string, TChapterLayoutDto>();
 
     const load = (s: TMockSeed) => {
-        const withVersion = <T>(x: T) => ({ ...clone(x), version: nextVersion() });
-        chapters = new Map(s.chapters.map((c) => [c.chapterId, withVersion(c)]));
-        passages = new Map(s.passages.map((p) => [p.passageId, withVersion(p)]));
-        triggers = new Map(s.triggers.map((t) => [t.triggerId, withVersion(t)]));
+        chapterMock.load(s);
         mapMock.load(s);
-        timelineLayout = s.timelineLayout ? withVersion(s.timelineLayout) : { chapters: {}, triggers: {}, version: '' };
-        chapterLayouts = new Map(
-            Object.entries(s.chapterLayouts).map(([id, l]) => [id, { ...withVersion(l), chapterId: id }])
-        );
         storyMock.load();
         for (const part of [structureMock, entitiesMock, engineMock]) part.load(s);
         sourceMock.load();
         imageMock.load();
         git.load();
         ai.load();
-        refreshDerived();
-    };
-
-    const refreshDerived = () => {
-        for (const chapter of chapters.values()) {
-            const byCharacter = new Map<string, string[]>(chapter.characters.map((c) => [c.characterId, []]));
-            for (const p of passages.values()) {
-                if (p.chapterId !== chapter.chapterId) continue;
-                byCharacter.set(p.characterId, [...(byCharacter.get(p.characterId) ?? []), p.passageId]);
-            }
-            chapter.characters = [...byCharacter.entries()]
-                .sort(([a], [b]) => a.localeCompare(b))
-                .map(([characterId, ids]) => ({ characterId, passageCount: ids.length, passageIds: ids.sort() }));
-        }
     };
 
     const git = createGitMock(ctx, {
@@ -103,17 +63,6 @@ export const createMockApi = ({
         storyAuthor: MOCK_STORY.author,
         available: gitAvailable,
     });
-
-    const get = <T>(map: Map<string, T>, id: string, what: string): T => map.get(id) ?? notFound(`${what} "${id}"`);
-
-    const references = (passageIds: Set<string>, exceptFolder?: (p: TPassageDto) => boolean) =>
-        extractEdges([...passages.values()])
-            .filter((e) => passageIds.has(e.to) && !passageIds.has(e.from))
-            .filter((e) => {
-                const from = passages.get(e.from);
-                return !exceptFolder || !from || !exceptFolder(from);
-            })
-            .map((e) => ({ file: passages.get(e.from)?.file ?? '', line: 1, passageId: e.from }));
 
     const ai = createAiMock(ctx, {
         available: aiAvailable,
@@ -124,25 +73,11 @@ export const createMockApi = ({
         images: { store: (owner, id, version, data) => imageMock.store(owner, id, version, data) },
     });
 
-    const chapterHolder = (c: TChapterDto): TMockHolder => ({
-        typeName: 'TChapter',
-        file: c.file,
-        resource: { kind: 'chapter', id: c.chapterId },
-        path: '',
-        values: typeof c.location === 'string' ? { location: c.location } : {},
-        write: ({ location }) => {
-            if (typeof location !== 'string') return;
-            const next = { ...c, location, version: nextVersion() };
-            chapters.set(c.chapterId, next);
-            emit({ kind: 'chapter', id: c.chapterId, version: next.version, op: 'updated', chapterId: c.chapterId });
-        },
-    });
-
-    const holders = (): TMockHolder[] => [...entitiesMock.holders(), ...[...chapters.values()].map(chapterHolder)];
+    const holders = (): TMockHolder[] => [...entitiesMock.holders(), ...chapterMock.holders()];
 
     const structureMock = createStructureMock(ctx, {
         holders,
-        builtInIds: (target) => (target.source === 'chapters' ? [...chapters.keys()] : entitiesMock.ids(target.kind)),
+        builtInIds: (target) => (target.source === 'chapters' ? chapterMock.ids() : entitiesMock.ids(target.kind)),
     });
 
     const entitiesMock = createEntitiesMock(ctx, {
@@ -150,27 +85,25 @@ export const createMockApi = ({
         onLocationDeleted: (locationId) => mapMock.removeLocation(locationId),
     });
 
+    const chapterMock = createChapterMock(ctx, { entities: entitiesMock });
+
     const engineMock = createEngineMock(ctx);
 
     const mapMock = createMapMock(ctx);
 
     const imageMock = createImageMock(ctx, {
         entities: entitiesMock,
-        passage: (passageId) => get(passages, passageId, 'passage'),
+        chapters: chapterMock,
         ai,
     });
 
-    const sourceMock = createSourceMock(ctx, {
-        chapter: (chapterId) => get(chapters, chapterId, 'chapter'),
-        passage: (passageId) => get(passages, passageId, 'passage'),
-    });
+    const sourceMock = createSourceMock(ctx, { chapters: chapterMock });
 
     const storyMock = createStoryMock(ctx, {
         hasLandingImage: () => imageMock.exists('story', STORY_LANDING_IMAGE_ID),
         git,
         entities: entitiesMock,
-        chapters: () => [...chapters.values()],
-        triggers: () => [...triggers.values()],
+        chapters: chapterMock,
     });
 
     const auth = createAuthMock(ctx, { gitAvailable, listItem: storyMock.listItem });
@@ -178,277 +111,15 @@ export const createMockApi = ({
     load(seed ?? createMockSeed());
 
     const api: TMockApi = {
-        createChapter: (body) =>
-            write('createChapter', () => {
-                if (chapters.has(body.chapterId))
-                    fail(409, { error: 'exists', message: `Chapter "${body.chapterId}" exists` });
-                const chapter: TChapterDto = {
-                    chapterId: body.chapterId,
-                    version: nextVersion(),
-                    file: `data/chapters/${body.chapterId}/${body.chapterId}.chapter.ts`,
-                    exportName: `${body.chapterId}Chapter`,
-                    docComment: '',
-                    title: body.title,
-                    description: body.description ?? '',
-                    timeRange: body.timeRange,
-                    location: body.location,
-                    children: [],
-                    triggerIds: [],
-                    init: {},
-                    characters: [],
-                };
-                chapters.set(chapter.chapterId, chapter);
-                emit({ kind: 'chapter', id: chapter.chapterId, version: chapter.version, op: 'created' });
-                return chapter;
-            }),
-        getChapter: (chapterId) => reply(() => get(chapters, chapterId, 'chapter')),
-        updateChapter: (chapterId, { version, ...patch }) =>
-            write('updateChapter', () => {
-                const current = get(chapters, chapterId, 'chapter');
-                checkVersion(current, version);
-                const next: TChapterDto = {
-                    ...current,
-                    ...patch,
-                    characters: current.characters,
-                    version: nextVersion(),
-                };
-                chapters.set(chapterId, next);
-                emit({ kind: 'chapter', id: chapterId, version: next.version, op: 'updated', chapterId });
-                return next;
-            }),
-        deleteChapter: (chapterId, { version }) =>
-            write('deleteChapter', () => {
-                const current = get(chapters, chapterId, 'chapter');
-                checkVersion(current, version);
-                const own = new Set(current.characters.flatMap((c) => c.passageIds));
-                const refs = references(own);
-                if (refs.length > 0) fail(409, { error: 'referenced', references: refs });
-                chapters.delete(chapterId);
-                for (const id of own) passages.delete(id);
-                emit({ kind: 'chapter', id: chapterId, version: null, op: 'deleted', chapterId });
-                return { ok: true as const };
-            }),
-        addChapterCharacter: (chapterId, { characterId, startPassageLocalId = 'intro' }) =>
-            write('addChapterCharacter', () => {
-                const chapter = get(chapters, chapterId, 'chapter');
-                if (!entitiesMock.find('characters', characterId)) notFound(`character "${characterId}"`);
-                if (chapter.characters.some((c) => c.characterId === characterId)) {
-                    fail(409, { error: 'exists', message: `${characterId} is already in ${chapterId}` });
-                }
-                const passageId = `${chapterId}-${characterId}-${startPassageLocalId}`;
-                passages.set(passageId, {
-                    passageId,
-                    chapterId,
-                    characterId,
-                    localId: startPassageLocalId,
-                    file: `data/chapters/${chapterId}/${characterId}.passages/${startPassageLocalId}.ts`,
-                    exportName: `${startPassageLocalId}Passage`,
-                    params: [],
-                    docComment: '',
-                    version: nextVersion(),
-                    type: 'screen',
-                    title: startPassageLocalId,
-                    image: '',
-                    body: [{ condition: { code: 'true' }, text: '', links: [] }],
-                });
-                chapter.characters.push({ characterId, passageCount: 0, passageIds: [] });
-                chapter.version = nextVersion();
-                refreshDerived();
-                emit({ kind: 'chapter', id: chapterId, version: chapter.version, op: 'updated', chapterId });
-                return chapter;
-            }),
-        removeChapterCharacter: (chapterId, characterId, { version }) =>
-            write('removeChapterCharacter', () => {
-                const chapter = get(chapters, chapterId, 'chapter');
-                checkVersion(chapter, version);
-                const entry = chapter.characters.find((c) => c.characterId === characterId);
-                if (!entry) notFound(`character "${characterId}" in chapter "${chapterId}"`);
-                const own = new Set(entry?.passageIds);
-                const refs = references(own);
-                if (refs.length > 0) fail(409, { error: 'referenced', references: refs });
-                for (const id of own) passages.delete(id);
-                chapter.characters = chapter.characters.filter((c) => c.characterId !== characterId);
-                chapter.version = nextVersion();
-                emit({ kind: 'chapter', id: chapterId, version: chapter.version, op: 'updated', chapterId });
-                return chapter;
-            }),
-
-        listChapterPassages: (chapterId) =>
-            reply((): TChapterPassagesDto => {
-                get(chapters, chapterId, 'chapter');
-                const list = [...passages.values()].filter((p) => p.chapterId === chapterId);
-                return { chapterId, passages: list, edges: extractEdges(list, new Set(passages.keys())) };
-            }),
-        createPassage: (chapterId, { characterId, localId, type, title }) =>
-            write('createPassage', () => {
-                const chapter = get(chapters, chapterId, 'chapter');
-                if (!chapter.characters.some((c) => c.characterId === characterId)) {
-                    fail(400, {
-                        error: 'bad_request',
-                        message: `${characterId} is not in ${chapterId}; add the character first`,
-                    });
-                }
-                if (localId.includes('-'))
-                    fail(400, { error: 'bad_request', message: 'Passage ids must not contain "-"' });
-                const passageId = `${chapterId}-${characterId}-${localId}`;
-                if (passages.has(passageId)) fail(409, { error: 'exists', message: `Passage "${passageId}" exists` });
-                const base = {
-                    passageId,
-                    chapterId,
-                    characterId,
-                    localId,
-                    file: `data/chapters/${chapterId}/${characterId}.passages/${localId}.ts`,
-                    exportName: `${localId}Passage`,
-                    params: [],
-                    docComment: '',
-                    version: nextVersion(),
-                };
-                const passage: TPassageDto =
-                    type === 'screen'
-                        ? {
-                              ...base,
-                              type,
-                              title: title ?? localId,
-                              image: '',
-                              body: [{ condition: { code: 'true' }, text: '', links: [] }],
-                          }
-                        : type === 'linear'
-                          ? { ...base, type, title: title ?? localId, image: '', body: '' }
-                          : type === 'start'
-                            ? { ...base, type, description: title ?? '' }
-                            : type === 'redirect'
-                              ? { ...base, type, body: [] }
-                              : { ...base, type, nextPassageId: '' };
-                passages.set(passageId, passage);
-                refreshDerived();
-                emit({ kind: 'passage', id: passageId, version: passage.version, op: 'created', chapterId });
-                return passage;
-            }),
-        getPassage: (passageId) => reply(() => get(passages, passageId, 'passage')),
-        updatePassage: (passageId, { version, ...patch }) =>
-            write('updatePassage', () => {
-                const current = get(passages, passageId, 'passage');
-                checkVersion(current, version);
-                const next = { ...current, ...patch, version: nextVersion() } as TPassageDto;
-                // `null` removes an optional field (`execute`, `nextPassageId`), as on the server
-                for (const [key, value] of Object.entries(patch)) {
-                    if (value === null) delete (next as Record<string, unknown>)[key];
-                }
-                passages.set(passageId, next);
-                emit({
-                    kind: 'passage',
-                    id: passageId,
-                    version: next.version,
-                    op: 'updated',
-                    chapterId: next.chapterId,
-                });
-                return next;
-            }),
-        deletePassage: (passageId, { version }) =>
-            write('deletePassage', () => {
-                const current = get(passages, passageId, 'passage');
-                checkVersion(current, version);
-                const refs = references(new Set([passageId]));
-                if (refs.length > 0) fail(409, { error: 'referenced', references: refs });
-                passages.delete(passageId);
-                refreshDerived();
-                emit({ kind: 'passage', id: passageId, version: null, op: 'deleted', chapterId: current.chapterId });
-                return { ok: true as const };
-            }),
-
-        createTrigger: (chapterId, body) =>
-            write('createTrigger', () => {
-                const chapter = get(chapters, chapterId, 'chapter');
-                if (triggers.has(body.triggerId))
-                    fail(409, { error: 'exists', message: `Trigger "${body.triggerId}" exists` });
-                const trigger: TTriggerDto = {
-                    triggerId: body.triggerId,
-                    chapterId,
-                    file: `data/chapters/${chapterId}/triggers.ts`,
-                    exportName: `${body.triggerId}Trigger`,
-                    version: nextVersion(),
-                    name: body.name,
-                    description: body.description ?? '',
-                    time: body.time,
-                    condition: { code: '() => true' },
-                    action: { code: '() => {}' },
-                };
-                triggers.set(trigger.triggerId, trigger);
-                chapter.triggerIds.push(trigger.triggerId);
-                chapter.version = nextVersion();
-                emit({ kind: 'trigger', id: trigger.triggerId, version: trigger.version, op: 'created', chapterId });
-                return trigger;
-            }),
-        getTrigger: (triggerId) => reply(() => get(triggers, triggerId, 'trigger')),
-        updateTrigger: (triggerId, { version, ...patch }) =>
-            write('updateTrigger', () => {
-                const current = get(triggers, triggerId, 'trigger');
-                checkVersion(current, version);
-                const next = { ...current, ...patch, version: nextVersion() };
-                triggers.set(triggerId, next);
-                emit({
-                    kind: 'trigger',
-                    id: triggerId,
-                    version: next.version,
-                    op: 'updated',
-                    chapterId: next.chapterId,
-                });
-                return next;
-            }),
-        deleteTrigger: (triggerId, { version }) =>
-            write('deleteTrigger', () => {
-                const current = get(triggers, triggerId, 'trigger');
-                checkVersion(current, version);
-                triggers.delete(triggerId);
-                const chapter = chapters.get(current.chapterId);
-                if (chapter) {
-                    chapter.triggerIds = chapter.triggerIds.filter((t) => t !== triggerId);
-                    chapter.version = nextVersion();
-                }
-                emit({ kind: 'trigger', id: triggerId, version: null, op: 'deleted', chapterId: current.chapterId });
-                return { ok: true as const };
-            }),
-
-        getTimelineLayout: () => reply(() => timelineLayout),
-        updateTimelineLayout: ({ version, ...file }) =>
-            write('updateTimelineLayout', () => {
-                checkVersion(timelineLayout, version);
-                timelineLayout = { ...file, version: nextVersion() };
-                emit({ kind: 'layout', id: 'timeline', version: timelineLayout.version, op: 'updated' });
-                return timelineLayout;
-            }),
-        getChapterLayout: (chapterId) =>
-            reply(() => {
-                get(chapters, chapterId, 'chapter');
-                return chapterLayouts.get(chapterId) ?? { chapterId, passages: {}, version: '' };
-            }),
-        updateChapterLayout: (chapterId, { version, ...file }) =>
-            write('updateChapterLayout', () => {
-                get(chapters, chapterId, 'chapter');
-                checkVersion(chapterLayouts.get(chapterId), version);
-                const next: TChapterLayoutDto = { ...file, chapterId, version: nextVersion() };
-                chapterLayouts.set(chapterId, next);
-                emit({ kind: 'layout', id: `chapters/${chapterId}`, version: next.version, op: 'updated', chapterId });
-                return next;
-            }),
-
         simulateExternalChange: (kind, id) => {
-            const bump = <T extends { version: TVersion }>(x: T | undefined) => {
-                if (x) x.version = nextVersion();
-                return x?.version ?? null;
-            };
             const version =
-                kind === 'chapter'
-                    ? bump(chapters.get(id))
-                    : kind === 'passage'
-                      ? bump(passages.get(id))
-                      : kind === 'trigger'
-                        ? bump(triggers.get(id))
-                        : kind === 'entity'
-                          ? entitiesMock.bump(id)
-                          : kind === 'map'
-                            ? mapMock.bump(id)
-                            : nextVersion();
+                kind === 'chapter' || kind === 'passage' || kind === 'trigger'
+                    ? chapterMock.bump(kind, id)
+                    : kind === 'entity'
+                      ? entitiesMock.bump(id)
+                      : kind === 'map'
+                        ? mapMock.bump(id)
+                        : ctx.nextVersion();
             ctx.broadcast({ kind, id, version, op: 'updated' });
         },
         apis: {
@@ -462,6 +133,7 @@ export const createMockApi = ({
             source: sourceMock.routes,
             image: imageMock.routes,
             map: mapMock.routes,
+            chapter: chapterMock.routes,
         },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),

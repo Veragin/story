@@ -9,11 +9,11 @@ import type {
     TTriggerDto,
     TUpdateTriggerBody,
 } from '@story/protocol';
-import type { TVisualizerApi } from '../../api';
+import type { TModules } from '../../app/useModules';
+import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { isStaleError } from '../../core/http/staleConflict';
-import { isChapterDto, isTriggerDto } from '../../domain/dtoGuards';
 import { displayText } from '../../domain/passageText';
 import { getUiState, setUiState } from '../../core/uiState';
 import {
@@ -26,7 +26,6 @@ import {
     xToTime,
 } from './canvas/timeScale';
 import type { StoryEvents } from '../../core/events/StoryEvents';
-import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
 export type TTimelineSelection = { kind: 'chapter' | 'trigger'; id: string } | null;
@@ -38,6 +37,12 @@ export type TTimelineDeps = {
     showReferences: (title: string, references: TReferenceDto[]) => void;
     notify: (message: string, variant?: TToastVariant) => void;
     openChapter: (chapterId: string) => void;
+};
+
+export type TTimelineStoreOptions = {
+    modules: Pick<TModules, 'chapter' | 'story'>;
+    events?: StoryEvents;
+    deps: TTimelineDeps;
 };
 
 export const CHAPTER_HEIGHT = 50;
@@ -77,26 +82,28 @@ export class TimelineStore {
 
     readonly savedCamera: TTimelineCamera | null;
 
+    readonly deps: TTimelineDeps;
+
     private queues = new Map<string, Promise<unknown>>();
+    private readonly chapterModule: ChapterModule;
+    private readonly story: Pick<TModules['story'], 'getProject'>;
     private readonly subscriptions: Subscriptions;
     private cameraTimer: ReturnType<typeof setTimeout> | null = null;
 
-    constructor(
-        readonly api: TVisualizerApi,
-        readonly events: StoryEvents,
-        readonly deps: TTimelineDeps,
-        private readonly story: Pick<StoryModule, 'getProject'>
-    ) {
+    constructor({ modules, events, deps }: TTimelineStoreOptions) {
+        this.chapterModule = modules.chapter;
+        this.story = modules.story;
+        this.deps = deps;
         this.subscriptions = new Subscriptions({
             events,
-            subscribe: (events) => [
-                events.subscribe('chapter', (e) => void this.onChapterEvent(e)),
-                events.subscribe('trigger', (e) => void this.onTriggerEvent(e)),
-                events.subscribe({ kind: 'layout', id: 'timeline' }, () => void this.refetchLayout()),
-                events.subscribe('project', () => void this.reconcileProject()),
-            ],
+            subscribe: (events) => [events.subscribe('project', () => void this.reconcileProject())],
             resync: () => void this.load(),
-            acquire: () => [() => this.clearCameraTimer()],
+            acquire: () => [
+                this.chapterModule.watch('chapter', (e) => void this.onChapterEvent(e)),
+                this.chapterModule.watch('trigger', (e) => void this.onTriggerEvent(e)),
+                this.chapterModule.watch({ kind: 'layout', id: 'timeline' }, () => void this.refetchLayout()),
+                () => this.clearCameraTimer(),
+            ],
             onStart: () => void this.load(),
         });
         const toggles = { ...DEFAULT_TOGGLES, ...getUiState<Partial<TToggles>>(UI_KEYS.toggles, {}) };
@@ -109,12 +116,11 @@ export class TimelineStore {
         this.savedCamera =
             camera && Number.isFinite(camera.x) && Number.isFinite(camera.y) ? { x: camera.x, y: camera.y } : null;
 
-        makeAutoObservable<TimelineStore, 'queues' | 'cameraTimer' | 'story'>(
+        makeAutoObservable<TimelineStore, 'queues' | 'cameraTimer' | 'chapterModule' | 'story'>(
             this,
             {
-                api: false,
-                events: false,
                 deps: false,
+                chapterModule: false,
                 story: false,
                 queues: false,
                 cameraTimer: false,
@@ -242,11 +248,14 @@ export class TimelineStore {
             if (this.status !== 'ready') this.status = 'loading';
         });
         try {
-            const [project, layout] = await Promise.all([this.story.getProject(), this.api.getTimelineLayout()]);
+            const [project, layout] = await Promise.all([
+                this.story.getProject(),
+                this.chapterModule.getTimelineLayout(),
+            ]);
             // one unloadable chapter / trigger (e.g. 422) must not fail the whole timeline
             const [chapters, triggers] = await Promise.all([
-                Promise.all(project.chapters.map((c) => this.api.getChapter(c.id).catch(() => null))),
-                Promise.all(project.triggers.map((t) => this.api.getTrigger(t.id).catch(() => null))),
+                Promise.all(project.chapters.map((c) => this.chapterModule.getChapter(c.id).catch(() => null))),
+                Promise.all(project.triggers.map((t) => this.chapterModule.getTrigger(t.id).catch(() => null))),
             ]);
             runInAction(() => {
                 this.project = project;
@@ -306,7 +315,7 @@ export class TimelineStore {
 
     refetchChapter = async (chapterId: string) => {
         try {
-            const dto = await this.api.getChapter(chapterId);
+            const dto = await this.chapterModule.getChapter(chapterId);
             runInAction(() => this.chapters.set(chapterId, dto));
         } catch (e) {
             if (e instanceof ApiError && e.isNotFound) this.removeChapter(chapterId);
@@ -315,7 +324,7 @@ export class TimelineStore {
 
     refetchTrigger = async (triggerId: string) => {
         try {
-            const dto = await this.api.getTrigger(triggerId);
+            const dto = await this.chapterModule.getTrigger(triggerId);
             runInAction(() => this.triggers.set(triggerId, dto));
         } catch (e) {
             if (e instanceof ApiError && e.isNotFound) runInAction(() => this.removeTrigger(triggerId));
@@ -324,7 +333,7 @@ export class TimelineStore {
 
     refetchLayout = async () => {
         try {
-            const layout = await this.api.getTimelineLayout();
+            const layout = await this.chapterModule.getTimelineLayout();
             runInAction(() => (this.layout = layout));
         } catch {
             // keep the last layout
@@ -406,12 +415,13 @@ export class TimelineStore {
         return this.enqueue(`chapter:${chapterId}`, async () => {
             const version = this.chapters.get(chapterId)?.version ?? before.version;
             try {
-                const saved = await this.api.updateChapter(chapterId, { version, timeRange });
+                const saved = await this.chapterModule.updateChapter(chapterId, { version, timeRange });
                 runInAction(() => this.chapters.set(chapterId, saved));
             } catch (e) {
+                const stale = this.chapterModule.staleChapter(e);
                 this.rejectEdit(e, _('Chapter %s', chapterId), () => {
-                    if (isStaleError(e, isChapterDto)) {
-                        const current = e.current;
+                    if (stale) {
+                        const current = stale.current;
                         if (current) this.chapters.set(chapterId, current);
                         else this.removeChapter(chapterId);
                     } else {
@@ -434,7 +444,7 @@ export class TimelineStore {
         runInAction(() => (this.layout = apply(this.layout)));
         return this.enqueue('layout', async () => {
             const put = async (layout: TTimelineLayoutDto) => {
-                const saved = await this.api.updateTimelineLayout(apply(layout));
+                const saved = await this.chapterModule.saveTimelineLayout(apply(layout));
                 runInAction(() => (this.layout = saved));
             };
             let error: unknown;
@@ -446,7 +456,7 @@ export class TimelineStore {
             }
             if (isStaleError(error)) {
                 try {
-                    await put(apply(await this.api.getTimelineLayout()));
+                    await put(apply(await this.chapterModule.getTimelineLayout()));
                     return;
                 } catch (e) {
                     error = e;
@@ -468,12 +478,13 @@ export class TimelineStore {
         await this.enqueue(`trigger:${triggerId}`, async () => {
             const version = this.triggers.get(triggerId)?.version ?? before.version;
             try {
-                const saved = await this.api.updateTrigger(triggerId, { version, time: formatted });
+                const saved = await this.chapterModule.updateTrigger(triggerId, { version, time: formatted });
                 runInAction(() => this.triggers.set(triggerId, saved));
             } catch (e) {
+                const stale = this.chapterModule.staleTrigger(e);
                 this.rejectEdit(e, _('Trigger %s', triggerId), () => {
-                    if (isStaleError(e, isTriggerDto)) {
-                        const current = e.current;
+                    if (stale) {
+                        const current = stale.current;
                         if (current) this.triggers.set(triggerId, current);
                         else this.removeTrigger(triggerId);
                     } else {
@@ -487,7 +498,9 @@ export class TimelineStore {
     };
 
     updateTrigger = async (triggerId: string, body: TUpdateTriggerBody) => {
-        const saved = await this.enqueue(`trigger:${triggerId}`, () => this.api.updateTrigger(triggerId, body));
+        const saved = await this.enqueue(`trigger:${triggerId}`, () =>
+            this.chapterModule.updateTrigger(triggerId, body)
+        );
         runInAction(() => this.triggers.set(triggerId, saved));
         return saved;
     };
@@ -526,8 +539,8 @@ export class TimelineStore {
                     (isChapter ? this.chapters.get(selection.id) : this.triggers.get(selection.id))?.version ??
                     dto.version;
                 return isChapter
-                    ? this.api.deleteChapter(selection.id, { version })
-                    : this.api.deleteTrigger(selection.id, { version });
+                    ? this.chapterModule.deleteChapter(selection.id, version)
+                    : this.chapterModule.deleteTrigger(selection.id, version);
             });
             runInAction(() => {
                 if (isChapter) this.removeChapter(selection.id);
@@ -538,16 +551,16 @@ export class TimelineStore {
             if (trigger) await this.refetchChapter(trigger.chapterId);
             return true;
         } catch (e) {
+            const staleChapter = isChapter ? this.chapterModule.staleChapter(e) : null;
+            const staleTrigger = isChapter ? null : this.chapterModule.staleTrigger(e);
             if (e instanceof ApiError && e.isReferenced) {
                 this.deps.showReferences(_('%s is still referenced', name), e.references);
-            } else if (isStaleError<TChapterDto | TTriggerDto>(e, isChapter ? isChapterDto : isTriggerDto)) {
-                const current = e.current;
+            } else if (staleChapter || staleTrigger) {
                 runInAction(() => {
-                    if (!current) {
-                        if (isChapter) this.removeChapter(selection.id);
-                        else this.removeTrigger(selection.id);
-                    } else if (isTriggerDto(current)) this.triggers.set(selection.id, current);
-                    else this.chapters.set(selection.id, current);
+                    if (staleChapter?.current) this.chapters.set(selection.id, staleChapter.current);
+                    else if (staleTrigger?.current) this.triggers.set(selection.id, staleTrigger.current);
+                    else if (isChapter) this.removeChapter(selection.id);
+                    else this.removeTrigger(selection.id);
                 });
                 this.deps.notify(_('%s changed on disk; reloaded it, nothing was deleted.', name), 'warning');
             } else {
@@ -559,7 +572,7 @@ export class TimelineStore {
 
     createChapter = async (body: { chapterId: string; location: string; start: number; title?: string }) => {
         const start = Math.round(body.start);
-        const dto = await this.api.createChapter({
+        const dto = await this.chapterModule.createChapter({
             chapterId: body.chapterId,
             title: body.title || body.chapterId,
             location: body.location,
@@ -574,7 +587,7 @@ export class TimelineStore {
     };
 
     createTrigger = async (body: { chapterId: string; triggerId: string; time: number; name?: string }) => {
-        const dto = await this.api.createTrigger(body.chapterId, {
+        const dto = await this.chapterModule.createTrigger(body.chapterId, {
             triggerId: body.triggerId,
             name: body.name || body.triggerId,
             time: formatTime(Math.round(body.time)),

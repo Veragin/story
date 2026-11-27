@@ -29,11 +29,10 @@ describe('ChapterGraphCanvas', () => {
 
     beforeEach(async () => {
         sessionStorage.clear();
-        const { api, events, modules } = createMockModules();
+        const { events, modules } = createMockModules();
         store = new ChapterGraphStore({
             chapterId: 'kingdom',
-            api,
-            story: modules.story,
+            modules,
             events,
         });
         release = store.start();

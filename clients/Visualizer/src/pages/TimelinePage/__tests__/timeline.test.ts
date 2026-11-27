@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_S, HOUR_S, TimeManager } from '@story/shared';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { mockProjectReads } from '../../../test-utils/mockModules';
+import type { TMockApi } from '../../../api/mockApi';
+import { createMockModules } from '../../../test-utils/mockModules';
+import type { ChapterModule } from '../../../modules/ChapterModule/ChapterModule';
 import { ApiError } from '../../../core/http/ApiError';
 import {
     click,
@@ -59,6 +60,7 @@ describe('timeScale', () => {
 
 type TSetup = {
     api: TMockApi;
+    chapter: ChapterModule;
     events: StoryEvents;
     store: TimelineStore;
     deps: { [K in keyof TTimelineDeps]: ReturnType<typeof vi.fn> };
@@ -66,18 +68,17 @@ type TSetup = {
 };
 
 const setup = async (): Promise<TSetup> => {
-    const events = new StoryEvents({ createEventSource: undefined });
-    const api = createMockApi({ events });
+    const { api, events, modules } = createMockModules();
     const deps = {
         confirm: vi.fn(() => Promise.resolve(true)),
         showReferences: vi.fn(),
         notify: vi.fn(),
         openChapter: vi.fn(),
     };
-    const store = new TimelineStore(api, events, deps as unknown as TTimelineDeps, mockProjectReads(api));
+    const store = new TimelineStore({ modules, events, deps: deps as unknown as TTimelineDeps });
     const release = store.start();
     await vi.waitFor(() => expect(store.status).toBe('ready'));
-    return { api, events, store, deps, release };
+    return { api, chapter: modules.chapter, events, store, deps, release };
 };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -110,40 +111,40 @@ describe('TimelineStore', () => {
     });
 
     it('saves a moved time range through the chapter update, with the version', async () => {
-        const before = await s.api.getChapter('village');
-        const update = vi.spyOn(s.api, 'updateChapter');
+        const before = await s.chapter.getChapter('village');
+        const update = vi.spyOn(s.chapter, 'updateChapter');
         await s.store.commitChapter('village', { start: VILLAGE_START + 2 * HOUR_S, end: VILLAGE_END + 2 * HOUR_S });
         expect(update).toHaveBeenCalledWith('village', {
             version: before.version,
             timeRange: { start: '2.1. 10:00', end: '5.1. 10:00' },
         });
-        const after = await s.api.getChapter('village');
+        const after = await s.chapter.getChapter('village');
         expect(after.timeRange).toEqual({ start: '2.1. 10:00', end: '5.1. 10:00' });
         expect(s.store.chapters.get('village')?.version).toBe(after.version);
     });
 
     it('saves a y-move in the timeline layout only', async () => {
-        const update = vi.spyOn(s.api, 'updateChapter');
+        const update = vi.spyOn(s.chapter, 'updateChapter');
         await s.store.commitChapter('village', { start: VILLAGE_START, end: VILLAGE_END, y: 123 });
         expect(update).not.toHaveBeenCalled();
-        const layout = await s.api.getTimelineLayout();
+        const layout = await s.chapter.getTimelineLayout();
         expect(layout.chapters.village).toEqual({ y: 123 });
         expect(s.store.layout?.version).toBe(layout.version);
         expect(s.store.chapterY('village')).toBe(123);
         // a second move uses the new version
         await s.store.commitChapter('kingdom', { y: 300 });
-        expect((await s.api.getTimelineLayout()).chapters).toEqual({ village: { y: 123 }, kingdom: { y: 300 } });
+        expect((await s.chapter.getTimelineLayout()).chapters).toEqual({ village: { y: 123 }, kingdom: { y: 300 } });
     });
 
     it('re-applies a y-move onto a layout that changed on disk', async () => {
-        await s.api.updateTimelineLayout({ version: '', chapters: { wedding: { y: 5 } }, triggers: {} });
+        await s.chapter.saveTimelineLayout({ version: '', chapters: { wedding: { y: 5 } }, triggers: {} });
         await s.store.commitChapter('village', { y: 40 });
-        expect((await s.api.getTimelineLayout()).chapters).toEqual({ wedding: { y: 5 }, village: { y: 40 } });
+        expect((await s.chapter.getTimelineLayout()).chapters).toEqual({ wedding: { y: 5 }, village: { y: 40 } });
     });
 
     it('on a stale chapter save takes the file version and tells the user', async () => {
-        await s.api.updateChapter('village', {
-            version: (await s.api.getChapter('village')).version,
+        await s.chapter.updateChapter('village', {
+            version: (await s.chapter.getChapter('village')).version,
             title: 'Changed elsewhere',
         });
         await s.store.commitChapter('village', { start: VILLAGE_START + HOUR_S, end: VILLAGE_END + HOUR_S });
@@ -154,12 +155,12 @@ describe('TimelineStore', () => {
 
     it('moves a trigger in time', async () => {
         await s.store.commitTrigger('nobleHouseRobbery', 3 * DAY_S);
-        expect((await s.api.getTrigger('nobleHouseRobbery')).time).toBe('4.1. 0:00');
+        expect((await s.chapter.getTrigger('nobleHouseRobbery')).time).toBe('4.1. 0:00');
     });
 
     it('on a stale trigger move takes the file version and tells the user', async () => {
-        const trigger = await s.api.getTrigger('nobleHouseRobbery');
-        await s.api.updateTrigger('nobleHouseRobbery', { version: trigger.version, name: 'Changed elsewhere' });
+        const trigger = await s.chapter.getTrigger('nobleHouseRobbery');
+        await s.chapter.updateTrigger('nobleHouseRobbery', { version: trigger.version, name: 'Changed elsewhere' });
         await s.store.commitTrigger('nobleHouseRobbery', 3 * DAY_S);
         expect(s.deps.notify).toHaveBeenCalledWith(expect.stringContaining('changed on disk'), 'warning');
         expect(s.store.triggers.get('nobleHouseRobbery')?.name).toBe('Changed elsewhere');
@@ -167,19 +168,19 @@ describe('TimelineStore', () => {
     });
 
     it('on a stale delete takes the file version of the chapter or trigger and deletes nothing', async () => {
-        const chapter = await s.api.getChapter('wedding');
-        await s.api.updateChapter('wedding', { version: chapter.version, title: 'Changed elsewhere' });
+        const chapter = await s.chapter.getChapter('wedding');
+        await s.chapter.updateChapter('wedding', { version: chapter.version, title: 'Changed elsewhere' });
         s.store.select({ kind: 'chapter', id: 'wedding' });
         expect(await s.store.deleteSelected()).toBe(false);
         expect(s.store.chapters.get('wedding')?.title).toBe('Changed elsewhere');
-        await expect(s.api.getChapter('wedding')).resolves.toBeTruthy();
+        await expect(s.chapter.getChapter('wedding')).resolves.toBeTruthy();
 
-        const trigger = await s.api.getTrigger('nobleHouseRobbery');
-        await s.api.updateTrigger('nobleHouseRobbery', { version: trigger.version, name: 'Changed elsewhere' });
+        const trigger = await s.chapter.getTrigger('nobleHouseRobbery');
+        await s.chapter.updateTrigger('nobleHouseRobbery', { version: trigger.version, name: 'Changed elsewhere' });
         s.store.select({ kind: 'trigger', id: 'nobleHouseRobbery' });
         expect(await s.store.deleteSelected()).toBe(false);
         expect(s.store.triggers.get('nobleHouseRobbery')?.name).toBe('Changed elsewhere');
-        await expect(s.api.getTrigger('nobleHouseRobbery')).resolves.toBeTruthy();
+        await expect(s.chapter.getTrigger('nobleHouseRobbery')).resolves.toBeTruthy();
 
         expect(s.deps.notify).toHaveBeenCalledTimes(2);
         expect(s.deps.notify).toHaveBeenCalledWith(expect.stringContaining('nothing was deleted'), 'warning');
@@ -190,10 +191,10 @@ describe('TimelineStore', () => {
         s.deps.confirm.mockResolvedValueOnce(false);
         expect(await s.store.deleteSelected()).toBe(false);
         expect(s.deps.confirm).toHaveBeenCalledWith(expect.objectContaining({ danger: true }));
-        await expect(s.api.getChapter('wedding')).resolves.toBeTruthy();
+        await expect(s.chapter.getChapter('wedding')).resolves.toBeTruthy();
 
         expect(await s.store.deleteSelected()).toBe(true);
-        await expect(s.api.getChapter('wedding')).rejects.toBeInstanceOf(ApiError);
+        await expect(s.chapter.getChapter('wedding')).rejects.toBeInstanceOf(ApiError);
         expect(s.store.chapters.has('wedding')).toBe(false);
         expect(s.store.selected).toBeNull();
     });
@@ -202,7 +203,9 @@ describe('TimelineStore', () => {
         const references = [
             { file: 'data/chapters/kingdom/annie.passages/x.ts', line: 3, passageId: 'kingdom-annie-x' },
         ];
-        vi.spyOn(s.api, 'deleteChapter').mockRejectedValueOnce(new ApiError(409, { error: 'referenced', references }));
+        vi.spyOn(s.chapter, 'deleteChapter').mockRejectedValueOnce(
+            new ApiError(409, { error: 'referenced', references })
+        );
         s.store.select({ kind: 'chapter', id: 'village' });
         expect(await s.store.deleteSelected()).toBe(false);
         expect(s.deps.showReferences).toHaveBeenCalledWith(expect.any(String), references);
@@ -213,7 +216,7 @@ describe('TimelineStore', () => {
         s.store.select({ kind: 'trigger', id: 'nobleHouseRobbery' });
         expect(await s.store.deleteSelected()).toBe(true);
         expect(s.store.triggers.has('nobleHouseRobbery')).toBe(false);
-        expect(s.store.chapters.get('village')?.version).toBe((await s.api.getChapter('village')).version);
+        expect(s.store.chapters.get('village')?.version).toBe((await s.chapter.getChapter('village')).version);
 
         await s.store.createChapter({ chapterId: 'harbor', location: 'village', start: 10 * DAY_S });
         await s.store.createTrigger({ chapterId: 'harbor', triggerId: 'storm', time: 10 * DAY_S });
@@ -225,24 +228,24 @@ describe('TimelineStore', () => {
     });
 
     it('refetches only the changed resource on a live event', async () => {
-        const getChapter = vi.spyOn(s.api, 'getChapter');
+        const getChapter = vi.spyOn(s.chapter, 'getChapter');
         s.api.simulateExternalChange('chapter', 'kingdom');
         await flush();
         await flush();
         expect(getChapter).toHaveBeenCalledTimes(1);
         expect(getChapter).toHaveBeenCalledWith('kingdom');
-        expect(s.store.chapters.get('kingdom')?.version).toBe((await s.api.getChapter('kingdom')).version);
+        expect(s.store.chapters.get('kingdom')?.version).toBe((await s.chapter.getChapter('kingdom')).version);
     });
 
     it('ignores the echo of its own saves', async () => {
-        const getChapter = vi.spyOn(s.api, 'getChapter');
+        const getChapter = vi.spyOn(s.chapter, 'getChapter');
         await s.store.commitChapter('village', { start: VILLAGE_START + HOUR_S, end: VILLAGE_END + HOUR_S });
         await flush();
         expect(getChapter).not.toHaveBeenCalled();
     });
 
     it('picks up a chapter created elsewhere', async () => {
-        await s.api.createChapter({
+        await s.chapter.createChapter({
             chapterId: 'harbor',
             title: 'Harbor',
             location: 'village',
@@ -264,10 +267,10 @@ describe('TimelineStore', () => {
 
     it('creates a chapter and a trigger from "Add"', async () => {
         await s.store.createChapter({ chapterId: 'harbor', location: 'village', start: 10 * DAY_S });
-        expect((await s.api.getChapter('harbor')).timeRange).toEqual({ start: '11.1. 0:00', end: '12.1. 0:00' });
+        expect((await s.chapter.getChapter('harbor')).timeRange).toEqual({ start: '11.1. 0:00', end: '12.1. 0:00' });
         expect(s.store.selected).toEqual({ kind: 'chapter', id: 'harbor' });
         await s.store.createTrigger({ chapterId: 'harbor', triggerId: 'storm', time: 10 * DAY_S + HOUR_S });
-        expect((await s.api.getTrigger('storm')).time).toBe('11.1. 1:00');
+        expect((await s.chapter.getTrigger('storm')).time).toBe('11.1. 1:00');
         expect(s.store.triggers.has('storm')).toBe(true);
     });
 });
@@ -311,14 +314,14 @@ describe('TimelineView', () => {
     };
 
     it('a plain drag of the selected chapter moves nothing', async () => {
-        const update = vi.spyOn(s.api, 'updateChapter');
+        const update = vi.spyOn(s.chapter, 'updateChapter');
         const r = screenRect('chapter', 'village');
         const at: [number, number] = [r.x + 40, r.y + 20];
         click(canvas, ...at);
         drag(canvas, at, [at[0] + 100, at[1] + 100]);
         await flush();
         expect(update).not.toHaveBeenCalled();
-        expect((await s.api.getTimelineLayout()).chapters.village).toBeUndefined();
+        expect((await s.chapter.getTimelineLayout()).chapters.village).toBeUndefined();
         expect(screenRect('chapter', 'village')).toEqual(r);
     });
 
@@ -328,9 +331,14 @@ describe('TimelineView', () => {
         click(canvas, ...at);
         drag(canvas, at, [at[0] + 14 * HOUR_S * s.store.pps, at[1] + 200], 4, { shiftKey: true });
         await vi.waitFor(async () =>
-            expect((await s.api.getChapter('village')).timeRange).toEqual({ start: '2.1. 22:00', end: '5.1. 22:00' })
+            expect((await s.chapter.getChapter('village')).timeRange).toEqual({
+                start: '2.1. 22:00',
+                end: '5.1. 22:00',
+            })
         );
-        await vi.waitFor(async () => expect((await s.api.getTimelineLayout()).chapters.village).toEqual({ y: 200 }));
+        await vi.waitFor(async () =>
+            expect((await s.chapter.getTimelineLayout()).chapters.village).toEqual({ y: 200 })
+        );
     });
 
     it('dragging the selected chapter with X saves only the shifted time range', async () => {
@@ -341,9 +349,12 @@ describe('TimelineView', () => {
         const dx = 14 * HOUR_S * s.store.pps;
         dragHolding('KeyX', 'x', at, [at[0] + dx, at[1] + 200]);
         await vi.waitFor(async () =>
-            expect((await s.api.getChapter('village')).timeRange).toEqual({ start: '2.1. 22:00', end: '5.1. 22:00' })
+            expect((await s.chapter.getChapter('village')).timeRange).toEqual({
+                start: '2.1. 22:00',
+                end: '5.1. 22:00',
+            })
         );
-        expect((await s.api.getTimelineLayout()).chapters.village).toBeUndefined();
+        expect((await s.chapter.getTimelineLayout()).chapters.village).toBeUndefined();
     });
 
     it('dragging the right edge resizes, a drag with Y saves only y', async () => {
@@ -352,17 +363,19 @@ describe('TimelineView', () => {
         const right: [number, number] = [r.x + r.width, r.y + 20];
         drag(canvas, right, [right[0] + 7 * HOUR_S * s.store.pps, right[1]]);
         await vi.waitFor(async () =>
-            expect((await s.api.getChapter('village')).timeRange).toEqual({ start: '2.1. 8:00', end: '5.1. 15:00' })
+            expect((await s.chapter.getChapter('village')).timeRange).toEqual({ start: '2.1. 8:00', end: '5.1. 15:00' })
         );
 
         const r2 = screenRect('chapter', 'village');
         dragHolding('KeyZ', 'y', [r2.x + 40, r2.y + 20], [r2.x + 140, r2.y + 220]);
-        await vi.waitFor(async () => expect((await s.api.getTimelineLayout()).chapters.village).toEqual({ y: 200 }));
-        expect((await s.api.getChapter('village')).timeRange).toEqual({ start: '2.1. 8:00', end: '5.1. 15:00' });
+        await vi.waitFor(async () =>
+            expect((await s.chapter.getTimelineLayout()).chapters.village).toEqual({ y: 200 })
+        );
+        expect((await s.chapter.getChapter('village')).timeRange).toEqual({ start: '2.1. 8:00', end: '5.1. 15:00' });
     });
 
     it('dragging an unselected chapter pans instead of saving', async () => {
-        const update = vi.spyOn(s.api, 'updateChapter');
+        const update = vi.spyOn(s.chapter, 'updateChapter');
         const r = screenRect('chapter', 'village');
         const x0 = view.camera.x;
         drag(canvas, [r.x + 40, r.y + 20], [r.x + 140, r.y + 20]);
@@ -398,7 +411,7 @@ describe('TimelineView', () => {
         click(canvas, p.x, p.y);
         expect(s.store.selected).toEqual({ kind: 'trigger', id: 'nobleHouseRobbery' });
         drag(canvas, [p.x, p.y], [p.x + DAY_S * s.store.pps, p.y - 50]);
-        await vi.waitFor(async () => expect((await s.api.getTrigger('nobleHouseRobbery')).time).toBe('2.12. 0:00'));
+        await vi.waitFor(async () => expect((await s.chapter.getTrigger('nobleHouseRobbery')).time).toBe('2.12. 0:00'));
 
         view.camera.set({ x: s.store.timeToX(VILLAGE_START) - 100 });
         const r = screenRect('chapter', 'wedding');
@@ -413,8 +426,8 @@ describe('TimelineView', () => {
         expect(view.shapeOf('chapter', 'village')!.visible).toBe(false);
         expect(view.shapeOf('chapter', 'kingdom')!.visible).toBe(true);
 
-        const chapter = await s.api.getChapter('wedding');
-        await s.api.updateChapter('wedding', {
+        const chapter = await s.chapter.getChapter('wedding');
+        await s.chapter.updateChapter('wedding', {
             version: chapter.version,
             timeRange: { start: '10.1. 8:00', end: '11.1. 8:00' },
         });

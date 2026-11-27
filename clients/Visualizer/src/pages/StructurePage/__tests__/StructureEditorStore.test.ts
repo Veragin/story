@@ -3,7 +3,7 @@ import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TItemDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { mockProjectReads } from '../../../test-utils/mockModules';
+import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { StructureModule } from '../../../modules/StructureModule/StructureModule';
 import { StructureEditorStore } from '../StructureEditorStore';
@@ -23,7 +23,12 @@ describe('StructureEditorStore', () => {
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        entities = new EntitiesModule({ api: api.apis.entities, story: mockProjectReads(api), chapters: api, events });
+        entities = new EntitiesModule({
+            api: api.apis.entities,
+            story: mockProjectReads(api),
+            chapters: mockChapterModule(api),
+            events,
+        });
         structure = new StructureModule({ api: api.apis.structure, events, entities });
         editor = new StructureEditorStore({ structure, entities });
         const releaseEntities = entities.start();

@@ -27,12 +27,7 @@ describe('ChapterInfoDialog', () => {
     const open = async (chapterId: string) => {
         await mountAsync(
             <ModulesContext.Provider value={stores.modules}>
-                <ChapterInfoDialog
-                    chapterId={chapterId}
-                    api={stores.api}
-                    events={stores.events}
-                    onClose={onClose}
-                />
+                <ChapterInfoDialog chapterId={chapterId} onClose={onClose} />
             </ModulesContext.Provider>
         );
         await act(settle);
@@ -91,7 +86,7 @@ describe('ChapterInfoDialog', () => {
         );
         act(() => saveButton().click());
         await act(settle);
-        const saved = await stores.api.getChapter('village');
+        const saved = await stores.modules.chapter.getChapter('village');
         expect(saved.timeRange).toEqual({
             start: '2.1. 8:00',
             end: '6.1. 8:00',
@@ -102,7 +97,7 @@ describe('ChapterInfoDialog', () => {
 
     it('saves the author description apart from the in-game one', async () => {
         await open('village');
-        const updateChapter = vi.spyOn(stores.api, 'updateChapter');
+        const updateChapter = vi.spyOn(stores.modules.chapter, 'updateChapter');
         typeInto(
             get<HTMLTextAreaElement>('textarea[data-field="docComment"]'),
             'Thomas wakes up'
@@ -134,7 +129,7 @@ describe('ChapterInfoDialog', () => {
         ).toBeNull();
         act(() => saveButton().click());
         await act(settle);
-        const saved = await stores.api.getChapter('wedding');
+        const saved = await stores.modules.chapter.getChapter('wedding');
         expect(saved.init).toEqual({ mood: '' });
         expect(saved.dataType?.fields?.map((f) => f.key)).toEqual(['mood']);
     });
@@ -160,7 +155,7 @@ describe('ChapterInfoDialog', () => {
             message,
             field,
         });
-        vi.spyOn(stores.api, 'updateChapter').mockRejectedValue(
+        vi.spyOn(stores.modules.chapter, 'updateChapter').mockRejectedValue(
             new ApiError(422, {
                 error: 'invalid',
                 diagnostics: [

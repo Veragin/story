@@ -1,21 +1,24 @@
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TChapterDto, TDiagnosticDto, TUpdateChapterBody } from '@story/protocol';
-import type { TVisualizerApi } from '../../api';
+import type { TModules } from '../../app/useModules';
+import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
-import { isStaleError } from '../../core/http/staleConflict';
-import { isChapterDto } from '../../domain/dtoGuards';
 import { NO_DIAGNOSTICS } from '../../components/inputs/inputTypes';
 import type { IEditorSource } from '../resourceEditor/editorSource';
 import { getUiState, removeUiState, setUiState } from '../../core/uiState';
 import { mapDiagnostics, type TDiagnosticIndex } from '../../domain/diagnostics';
 import { CHAPTER_INFO_FIELDS, chapterFieldPaths, chapterInfoOf, type TChapterInfoValue } from './chapterInfo';
-import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
 const draftKey = (chapterId: string) => `chapter-info-draft:${chapterId}`;
 const NO_DIAGNOSTIC_INDEX: TDiagnosticIndex = { byField: new Map(), unmapped: [] };
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+type TChapterInfoEditorOptions = {
+    chapterId: string;
+    modules: Pick<TModules, 'chapter'>;
+};
 
 export class ChapterInfoEditorStore implements IEditorSource {
     chapter: TChapterDto | null = null;
@@ -26,22 +29,21 @@ export class ChapterInfoEditorStore implements IEditorSource {
     // current: null when the chapter was deleted
     conflict: { current: TChapterDto | null } | null = null;
 
+    readonly chapterId: string;
+    private readonly chapters: ChapterModule;
     private readonly subscriptions: Subscriptions;
 
-    constructor(
-        readonly chapterId: string,
-        private readonly api: TVisualizerApi,
-        events?: StoryEvents
-    ) {
+    constructor({ chapterId, modules }: TChapterInfoEditorOptions) {
+        this.chapterId = chapterId;
+        this.chapters = modules.chapter;
         this.subscriptions = new Subscriptions({
-            events,
-            subscribe: (events) => [events.subscribe({ kind: 'chapter', id: chapterId }, () => void this.onExternal())],
+            acquire: () => [this.chapters.watch({ kind: 'chapter', id: chapterId }, () => void this.onExternal())],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<ChapterInfoEditorStore, 'api'>(
+        makeAutoObservable<ChapterInfoEditorStore, 'chapters'>(
             this,
             {
-                api: false,
+                chapters: false,
                 chapter: observable.ref,
                 draft: observable.ref,
                 diagnostics: observable.ref,
@@ -88,7 +90,7 @@ export class ChapterInfoEditorStore implements IEditorSource {
 
     async load() {
         try {
-            const chapter = await this.api.getChapter(this.chapterId);
+            const chapter = await this.chapters.getChapter(this.chapterId);
             runInAction(() => {
                 this.chapter = chapter;
                 const saved = getUiState<{ version: string; draft: TChapterInfoValue } | null>(
@@ -118,7 +120,7 @@ export class ChapterInfoEditorStore implements IEditorSource {
         });
         try {
             const body: TUpdateChapterBody = { version: this.chapter.version, ...this.patch };
-            const saved = await this.api.updateChapter(this.chapterId, body);
+            const saved = await this.chapters.updateChapter(this.chapterId, body);
             runInAction(() => {
                 this.chapter = saved;
                 this.draft = chapterInfoOf(saved);
@@ -129,9 +131,10 @@ export class ChapterInfoEditorStore implements IEditorSource {
             removeUiState(draftKey(this.chapterId));
             return true;
         } catch (e) {
+            const stale = this.chapters.staleChapter(e);
             runInAction(() => {
                 this.saving = false;
-                if (isStaleError(e, isChapterDto)) this.conflict = { current: e.current };
+                if (stale) this.conflict = stale;
                 else if (e instanceof ApiError && e.isInvalid) this.diagnostics = e.diagnostics;
                 else this.error = errorMessage(e);
             });
@@ -172,7 +175,7 @@ export class ChapterInfoEditorStore implements IEditorSource {
     }
 
     async onExternal() {
-        const current = await this.api.getChapter(this.chapterId).catch(() => null);
+        const current = await this.chapters.getChapter(this.chapterId).catch(() => null);
         runInAction(() => {
             if (!current) {
                 this.conflict = { current: null };
