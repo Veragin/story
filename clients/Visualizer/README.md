@@ -16,7 +16,7 @@ In docker: `make start` runs everything. Or run `make up` and then `make dev-ser
 
 Open a story from the landing page (http://localhost:8153): the client runs on http://localhost:8151/?story=<id>. Without `?story=` it goes back to the landing page; with it, it asks for the story's password when this browser has no grant for it (and again when the 24 h grant expires; Cancel goes back to the story list). The client calls `/api/...` on its own origin, and Vite proxies that to the server. `curl localhost:8154/api/health` (or `localhost:8151/api/health` through the proxy) answers `{"ok":true,...}`.
 
-**Mock mode.** `VITE_VISUALIZER_API=mock yarn dev:visualizer` runs the client on an in-memory implementation of the API (`clients/Visualizer/src/api/mockApi.ts`, seed data in `mockData.ts`) with no server, no login and no `?story=` needed. Nothing is saved; this mode is for UI work.
+**Mock mode.** `VITE_VISUALIZER_API=mock yarn dev:visualizer` runs the client on an in-memory implementation of the API (`clients/Visualizer/src/api/mockApi.ts`, seed data in each module's `xxxSeed.ts`) with no server, no login and no `?story=` needed. Nothing is saved; this mode is for UI work.
 
 | Env var               | Where        | Default                 | Meaning                                                                                                               |
 | --------------------- | ------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
