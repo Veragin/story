@@ -4,7 +4,7 @@ import { observable, runInAction } from 'mobx';
 import { observer } from 'mobx-react-lite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TEngineSection } from '@story/protocol';
-import { createMockApi } from '../../../api';
+import { createMockApi } from '../../../api/mockApi';
 import {
     $,
     $$,

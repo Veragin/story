@@ -2,7 +2,7 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TimeManager } from '@story/shared';
-import { createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import {
     $$,
     get,

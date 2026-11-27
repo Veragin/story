@@ -12,12 +12,8 @@ import {
 import { act, useState, type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TImageDto, TMaybeCode, TProjectDto } from '@story/protocol';
-import {
-    createMockApi,
-    type TMockApi,
-    type TStoryImageFile,
-    type TVisualizerApi,
-} from '../../../api';
+import { type TStoryImageFile, type TVisualizerApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import type { TMentionStores } from '../../../ai/aiMentions';
 import { AiStore } from '../../../ai/AiStore';
 import { modals } from '../../../shell/modals';

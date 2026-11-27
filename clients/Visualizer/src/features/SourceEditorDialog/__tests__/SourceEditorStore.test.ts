@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createMockApi } from '../../../api';
+import { createMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
 import { SourceEditorStore } from '../SourceEditorStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';

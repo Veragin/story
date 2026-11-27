@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_S, HOUR_S, TimeManager } from '@story/shared';
-import { createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
 import {
     click,

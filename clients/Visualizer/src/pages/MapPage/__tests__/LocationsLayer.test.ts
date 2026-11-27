@@ -1,6 +1,6 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi } from '../../../api';
+import { createMockApi } from '../../../api/mockApi';
 import { PolygonShape, Scene } from '../../../canvas';
 import {
     createCanvas,

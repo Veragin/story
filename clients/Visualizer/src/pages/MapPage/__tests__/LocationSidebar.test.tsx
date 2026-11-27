@@ -2,7 +2,7 @@
 import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi } from '../../../api';
+import { createMockApi } from '../../../api/mockApi';
 import { InStructure } from '../../../test-utils/harness';
 import {
     $,

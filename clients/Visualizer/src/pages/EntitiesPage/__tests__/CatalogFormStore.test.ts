@@ -1,7 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { EntityStore } from '../../../stores/EntityStore';
 import { CatalogFormStore } from '../CatalogFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';

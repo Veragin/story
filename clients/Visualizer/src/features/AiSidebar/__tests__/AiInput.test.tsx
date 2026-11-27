@@ -3,7 +3,7 @@ import { observable } from 'mobx';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TAiStatus, TProjectDto } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { $, $$, get, mount, typeInto, unmount } from '../../../test-utils/dom';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { AiInput } from '../AiInput';

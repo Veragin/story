@@ -10,7 +10,7 @@ import type {
     TScreenPassageDto,
     TStartPassageDto,
 } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import {
     $,
     click,

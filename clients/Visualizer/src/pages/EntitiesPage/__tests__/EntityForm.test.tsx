@@ -2,7 +2,8 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto } from '@story/protocol';
-import { createMockApi, createMockSeed, type TMockApi } from '../../../api';
+import { createMockSeed } from '../../../api/mockData';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { StructureContext } from '../../../domain/structure/structureContext';
 import {
     $,

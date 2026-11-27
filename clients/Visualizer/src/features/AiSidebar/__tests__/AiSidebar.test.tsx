@@ -2,7 +2,7 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TAiMessageDto } from '@story/protocol';
-import { createMockApi } from '../../../api';
+import { createMockApi } from '../../../api/mockApi';
 import { $, $$, get, mount, unmount } from '../../../test-utils/dom';
 import { AiSidebar } from '../AiSidebar';
 import { AiStore } from '../../../ai/AiStore';

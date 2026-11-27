@@ -1,7 +1,7 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TPassageDto, TScreenPassageDto } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
 import { ChapterGraphStore, ReferencedError } from '../ChapterGraphStore';
 import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';

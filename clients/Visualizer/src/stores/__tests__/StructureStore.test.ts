@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api/mockApi';
 import { EntityStore } from '../EntityStore';
 import { StructureStore } from '../StructureStore';
 import { StoryEvents } from '../../core/events/StoryEvents';

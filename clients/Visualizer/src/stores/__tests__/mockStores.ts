@@ -1,4 +1,4 @@
-import { createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api/mockApi';
 import { EntityStore } from '../EntityStore';
 import { StructureStore } from '../StructureStore';
 import { StoryEvents } from '../../core/events/StoryEvents';

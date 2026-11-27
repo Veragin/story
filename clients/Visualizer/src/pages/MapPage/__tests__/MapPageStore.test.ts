@@ -1,6 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi, createMockSeed, type TMockApi } from '../../../api';
+import { createMockSeed } from '../../../api/mockData';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
 import { MapPageStore, type TMapPageStoreOptions } from '../MapPageStore';
 import { getUiState } from '../../../core/uiState';

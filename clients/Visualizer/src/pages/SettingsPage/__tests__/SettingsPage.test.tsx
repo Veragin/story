@@ -3,7 +3,7 @@ import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RIFF_SIGNATURE, WEBP_SIGNATURE } from '@story/protocol';
 import { AiStore } from '../../../ai/AiStore';
-import { createMockApi, type TMockApi } from '../../../api';
+import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import {
     $,
     $$,

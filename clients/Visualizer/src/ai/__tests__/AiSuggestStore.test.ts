@@ -2,7 +2,7 @@ import '@story/shared';
 import { observable } from 'mobx';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TProjectDto } from '@story/protocol';
-import { createMockApi } from '../../api';
+import { createMockApi } from '../../api/mockApi';
 import type { TPassageEntry } from '../aiMentions';
 import { AiStore } from '../AiStore';
 import { PASSAGE_SUGGESTION_LIMIT, SUGGESTION_LIMIT } from '../AiSuggestStore';
@@ -44,7 +44,12 @@ describe('AiSuggestStore', () => {
         });
         store = new AiStore({ api: createMockApi(), entities, passages });
         store.applyEvent({ type: 'status', status: 'ready' });
-        store.applyEvent({ type: 'usage', credits: 10, turnCredits: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 } });
+        store.applyEvent({
+            type: 'usage',
+            credits: 10,
+            turnCredits: 0,
+            tokens: { input: 0, output: 0, cacheRead: 0, cacheCreation: 0 },
+        });
     });
 
     it('Tab accepts the arrow selection first', () => {

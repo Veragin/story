@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi } from '../../../api';
+import { createMockApi } from '../../../api/mockApi';
 import {
     click,
     get,

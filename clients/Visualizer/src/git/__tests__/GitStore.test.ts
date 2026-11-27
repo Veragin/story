@@ -1,7 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TSetupGitBody } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api/mockApi';
 import { settle } from '../../stores/__tests__/mockStores';
 import { GitStore } from '../GitStore';
 import { StoryEvents } from '../../core/events/StoryEvents';

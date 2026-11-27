@@ -2,7 +2,7 @@ import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiStore } from '../../../ai/AiStore';
-import { createMockApi } from '../../../api';
+import { createMockApi } from '../../../api/mockApi';
 import { click, doubleClick, drag } from '../../../canvas/__tests__/helpers';
 import { get, mount, unmount } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';

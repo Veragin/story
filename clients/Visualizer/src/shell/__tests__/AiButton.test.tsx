@@ -2,7 +2,7 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TStoryInfoDto } from '@story/protocol';
-import { createMockApi } from '../../api';
+import { createMockApi } from '../../api/mockApi';
 import { $, get, mountAsync, unmount } from '../../test-utils/dom';
 import { AI_OPEN_KEY, AiStore } from '../../ai/AiStore';
 import { settle } from '../../stores/__tests__/mockStores';

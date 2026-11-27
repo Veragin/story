@@ -1,7 +1,7 @@
 import '@story/shared';
 import { observable } from 'mobx';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api/mockApi';
 import { settle } from '../../stores/__tests__/mockStores';
 import { PassageIndex } from '../PassageIndex';
 import { StoryEvents } from '../../core/events/StoryEvents';
