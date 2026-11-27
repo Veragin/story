@@ -14,6 +14,7 @@ import {
     type TScenePointerEvent,
 } from '../../../canvas';
 import { displayText } from '../../../domain/passageText';
+import { hashColor, type THashHsl } from '../../../utils/hashColor';
 import { CHAPTER_HEIGHT, type TimelineStore } from '../TimelineStore';
 import { snapStep, snapTime } from './timeScale';
 import { STRIP_HEIGHT, TimeStripShape, TRIGGER_DOT_OFFSET } from './TimeStripShape';
@@ -41,12 +42,10 @@ const timelineDataOf = (shape: Shape | null | undefined): TTimelineShapeData | n
     return (kind === 'chapter' || kind === 'trigger') && typeof id === 'string' ? { kind, id } : null;
 };
 
-export const locationColor = (location: TMaybeCode<string>) => {
-    const key = typeof location === 'string' ? location : location.code;
-    let hash = 0;
-    for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
-    return `hsl(${Math.abs(hash) % 360}, 40%, 34%)`;
-};
+const LOCATION_HSL: THashHsl = { saturation: 40, lightness: 34 };
+
+const locationColor = (location: TMaybeCode<string>) =>
+    hashColor(typeof location === 'string' ? location : location.code, LOCATION_HSL);
 
 export class TimelineView {
     readonly camera: Camera;

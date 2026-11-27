@@ -7,7 +7,9 @@ import { FormSection } from '../../components/form/FormSection';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import type { ChapterGraphStore } from './ChapterGraphStore';
 import { confirmRemoveCharacter, openAddCharacter } from './chapterDialogs';
-import { characterColor } from './canvas/colors';
+import { hashColor, type THashHsl } from '../../utils/hashColor';
+
+const CHARACTER_HSL: THashHsl = { saturation: 65, lightness: 62, hue: 'mod360' };
 
 type TProps = {
     store: ChapterGraphStore;
@@ -32,7 +34,7 @@ export const ChapterCharacters = observer(({ store }: TProps) => (
                 {store.chapterCharacters.map((c) => (
                     <SCharacter key={c.id}>
                         <SSwatch
-                            style={{ borderColor: characterColor(c.id) }}
+                            style={{ borderColor: hashColor(c.id, CHARACTER_HSL) }}
                         />
                         <span>
                             {c.name} —{' '}

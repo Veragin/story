@@ -11,6 +11,7 @@ import {
 import { isOneOf } from '@story/shared';
 import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
 import { displayText } from '../../domain/passageText';
+import { hashColor } from '../../utils/hashColor';
 import { Camera, type TCameraState, type TPoint, type TSize } from '../../canvas';
 import { createDefaultMapData } from './tiles/createDefaultMapData';
 import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from './tiles/MapEngine/constants';
@@ -61,11 +62,7 @@ const LOCATION_FILL_ALPHA = '73';
 
 const LOCATION_COLORS = ['#e57373', '#64b5f6', '#81c784', '#ffb74d', '#ba68c8', '#4db6ac', '#f06292', '#aed581'];
 
-export const defaultLocationColor = (id: string) => {
-    let h = 0;
-    for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    return LOCATION_COLORS[h % LOCATION_COLORS.length];
-};
+export const defaultLocationColor = (id: string) => hashColor(id, LOCATION_COLORS);
 
 export const locationColor = (id: string, shape: TLocationShapeDto | undefined): string => {
     for (const candidate of [shape?.stroke, shape?.fill]) {
