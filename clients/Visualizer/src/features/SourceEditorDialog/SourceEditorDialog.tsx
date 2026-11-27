@@ -7,7 +7,7 @@ import {
     apiEvents,
     type ApiEvents,
     type TVisualizerApi,
-} from '../../api/index';
+} from '../../api';
 import { modals } from '../../shell/modals';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';

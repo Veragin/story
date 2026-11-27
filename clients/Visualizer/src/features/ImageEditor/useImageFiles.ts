@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { errorMessage, type TStoryImageFile, type TVisualizerApi } from '../../api/index';
+import { errorMessage, type TStoryImageFile, type TVisualizerApi } from '../../api';
 
 type TImageFiles = { files: readonly TStoryImageFile[] | null; error: string | null };
 

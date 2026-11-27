@@ -5,7 +5,7 @@ import { AuthStore } from '../auth';
 import { ApiEvents, matchesFilter } from '../events';
 import { createHttpApi } from '../httpApi';
 import { AI_IMAGE_CREDITS } from '../mockAiApi';
-import { createMockApi, extractEdges } from '../mockApi';
+import { createMockApi } from '../mockApi';
 
 const ev = (e: Partial<TChangeEvent>): TChangeEvent => ({ kind: 'passage', id: 'a-b-c', version: 'v1', ...e });
 
@@ -635,48 +635,5 @@ describe('mockApi image generation', () => {
         const running = generate(api, 'Thomas waving');
         await expect(generate(api, 'Thomas again')).rejects.toMatchObject({ code: 'ai_image_busy' });
         await running;
-    });
-});
-
-describe('extractEdges', () => {
-    it('finds passage ids inside code fields as conditional edges', () => {
-        const edges = extractEdges([
-            {
-                passageId: 'c-a-x',
-                chapterId: 'c',
-                characterId: 'a',
-                localId: 'x',
-                version: 'v',
-                file: 'f',
-                params: ['s'],
-                docComment: '',
-                type: 'screen',
-                title: 'X',
-                image: '',
-                body: [{ links: { code: "s.ok ? [{ text: 'a', passageId: 'c-a-y' }] : []" } }],
-            },
-        ]);
-        expect(edges).toEqual([{ from: 'c-a-x', to: 'c-a-y', kind: 'link', conditional: true, resolved: false }]);
-    });
-
-    it('finds the targets of a redirect passage as redirect edges', () => {
-        const edges = extractEdges([
-            {
-                passageId: 'c-a-x',
-                chapterId: 'c',
-                characterId: 'a',
-                localId: 'x',
-                version: 'v',
-                file: 'f',
-                params: ['s'],
-                docComment: '',
-                type: 'redirect',
-                body: [{ condition: { code: 's.ok' }, redirect: 'c-a-y' }, { redirect: 'c-a-z' }],
-            },
-        ]);
-        expect(edges).toEqual([
-            { from: 'c-a-x', to: 'c-a-y', kind: 'redirect', conditional: true, resolved: false },
-            { from: 'c-a-x', to: 'c-a-z', kind: 'redirect', conditional: false, resolved: false },
-        ]);
     });
 });

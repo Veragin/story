@@ -11,7 +11,8 @@ import {
     type TReferenceDto,
     type TSourceOwner,
 } from '@story/protocol';
-import { ApiError, displayText, errorMessage, extractEdges, type ApiEvents, type TVisualizerApi } from '../../api';
+import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import { displayText, extractEdges } from '../../domain/passageText';
 import type { TOption } from '../../domain/structure/option';
 import { getUiState, setUiState } from '../../core/uiState';
 import type { TSaveStatus } from '../../components/feedback/SaveStatus';

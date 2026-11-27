@@ -8,7 +8,7 @@ import {
 import { Paper, Popper, styled, TextField } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { IMAGE_LINK_PREFIX, imageLinkPath, relativePath } from '@story/shared';
-import type { TStoryImageFile } from '../../api/index';
+import type { TStoryImageFile } from '../../api';
 import {
     mentionSuggestions,
     type TMentionResult,

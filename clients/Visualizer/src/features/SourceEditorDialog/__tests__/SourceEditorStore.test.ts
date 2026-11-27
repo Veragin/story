@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, ApiEvents, createMockApi } from '../../../api/index';
+import { ApiError, ApiEvents, createMockApi } from '../../../api';
 import { SourceEditorStore } from '../SourceEditorStore';
 
 const flush = async () => {

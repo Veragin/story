@@ -13,7 +13,7 @@ import {
     type TSceneEvents,
     type TScenePointerEvent,
 } from '../../../canvas';
-import { displayText } from '../../../api';
+import { displayText } from '../../../domain/passageText';
 import { CHAPTER_HEIGHT, type TimelineStore } from '../TimelineStore';
 import { snapStep, snapTime } from './timeScale';
 import { STRIP_HEIGHT, TimeStripShape, TRIGGER_DOT_OFFSET } from './TimeStripShape';

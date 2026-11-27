@@ -1,4 +1,4 @@
-import { wrapText, type Camera, type TSize } from '../../../../canvas/index';
+import { wrapText, type Camera, type TSize } from '../../../../canvas';
 import type { MapStore } from '../MapStore';
 import type { TMapDocument, TTile } from '../types';
 import {

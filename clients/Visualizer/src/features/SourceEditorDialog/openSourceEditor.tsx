@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
 import type { TSourceOwner } from '@story/protocol';
-import type { ApiEvents, TVisualizerApi } from '../../api/index';
+import type { ApiEvents, TVisualizerApi } from '../../api';
 import { modals } from '../../shell/modals';
 
 // lazy: CodeMirror is heavy and rarely opened

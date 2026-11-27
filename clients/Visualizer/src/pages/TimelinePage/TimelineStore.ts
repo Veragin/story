@@ -9,7 +9,8 @@ import type {
     TTriggerDto,
     TUpdateTriggerBody,
 } from '@story/protocol';
-import { ApiError, displayText, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import { displayText } from '../../domain/passageText';
 import { getUiState, setUiState } from '../../core/uiState';
 import {
     clampPxPerSecond,

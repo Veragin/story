@@ -1,6 +1,7 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { TPassageDto } from '@story/protocol';
-import { displayText, type ApiEvents, type TVisualizerApi } from '../api';
+import { type ApiEvents, type TVisualizerApi } from '../api';
+import { displayText } from '../domain/passageText';
 import type { EntityStore } from '../stores/EntityStore';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
 

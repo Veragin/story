@@ -9,7 +9,8 @@ import {
     type TUpdateEntityBody,
 } from '@story/protocol';
 import { isOneOf } from '@story/shared';
-import { ApiError, displayText, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import { displayText } from '../../domain/passageText';
 import { Camera, type TCameraState, type TPoint, type TSize } from '../../canvas';
 import { createDefaultMapData } from './tiles/createDefaultMapData';
 import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from './tiles/MapEngine/constants';

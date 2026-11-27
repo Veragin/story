@@ -22,7 +22,7 @@ import {
     isImageDto,
     isStaleError,
     type TVisualizerApi,
-} from '../../api/index';
+} from '../../api';
 import { modals } from '../../shell/modals';
 import {
     storyInfo as defaultStoryInfo,

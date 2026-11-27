@@ -12,7 +12,7 @@ import { Notices } from '../../features/resourceEditor/Notices';
 import { router } from '../../shell';
 import type { CatalogFormStore } from './CatalogFormStore';
 import { confirmDelete } from './entityDialogs';
-import { displayText } from '../../api';
+import { displayText } from '../../domain/passageText';
 
 type TProps = {
     store: CatalogFormStore;

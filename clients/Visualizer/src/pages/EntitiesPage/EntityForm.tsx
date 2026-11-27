@@ -11,7 +11,7 @@ import type { StructureStore } from '../../stores/StructureStore';
 import { confirmDelete } from './entityDialogs';
 import { EntityFields } from './EntityFields';
 import type { EntityFormStore } from './EntityFormStore';
-import { displayText } from '../../api';
+import { displayText } from '../../domain/passageText';
 
 type TProps = {
     store: EntityFormStore;

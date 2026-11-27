@@ -17,7 +17,7 @@ import {
     type TMockApi,
     type TStoryImageFile,
     type TVisualizerApi,
-} from '../../../api/index';
+} from '../../../api';
 import type { TMentionStores } from '../../../ai/aiMentions';
 import { AiStore } from '../../../ai/AiStore';
 import { modals } from '../../../shell/modals';

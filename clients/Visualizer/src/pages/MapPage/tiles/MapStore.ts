@@ -1,5 +1,5 @@
 import { action, makeObservable, observable } from 'mobx';
-import type { Camera, TPoint, TSize } from '../../../canvas/index';
+import type { Camera, TPoint, TSize } from '../../../canvas';
 import { getUiState, setUiState } from '../../../core/uiState';
 import { Draw } from './MapEngine/Draw';
 import { MouseListener } from './MapEngine/MouseListener';

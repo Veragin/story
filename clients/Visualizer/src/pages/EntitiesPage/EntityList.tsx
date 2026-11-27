@@ -4,7 +4,7 @@ import { router } from '../../shell';
 import type { StructureStore } from '../../stores/StructureStore';
 import { openCreateEntity } from './entityDialogs';
 import type { EntityFormStore } from './EntityFormStore';
-import { displayText } from '../../api';
+import { displayText } from '../../domain/passageText';
 
 type TProps = {
     store: EntityFormStore;

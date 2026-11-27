@@ -10,7 +10,7 @@ export { formatDiagnostic, NO_DIAGNOSTICS } from './diagnostics';
 export { errorBodyMessage, errorMessage } from './errorMessage';
 export { isImageDto, isLocationDto, isSourceDto, isStaleError } from './staleConflict';
 export { ApiEvents } from './events';
-export { createMockApi, displayText, extractEdges, type TMockApi } from './mockApi';
+export { createMockApi, type TMockApi } from './mockApi';
 export { createMockSeed } from './mockData';
 export { goToLanding, landingUrl, playerUrl, STORY_ID } from './story';
 export type { TStoryImageFile, TVisualizerApi } from './types';

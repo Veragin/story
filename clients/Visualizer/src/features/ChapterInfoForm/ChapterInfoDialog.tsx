@@ -1,12 +1,8 @@
 import { observer } from 'mobx-react-lite';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
-import {
-    apiEvents,
-    displayText,
-    type ApiEvents,
-    type TVisualizerApi,
-} from '../../api';
+import { apiEvents, type ApiEvents, type TVisualizerApi } from '../../api';
+import { displayText } from '../../domain/passageText';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
 import { ChapterInfoAlerts } from './ChapterInfoAlerts';

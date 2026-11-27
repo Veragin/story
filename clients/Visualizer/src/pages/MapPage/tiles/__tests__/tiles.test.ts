@@ -1,6 +1,6 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Camera } from '../../../../canvas/index';
+import { Camera } from '../../../../canvas';
 import {
     createCanvas,
     fire,

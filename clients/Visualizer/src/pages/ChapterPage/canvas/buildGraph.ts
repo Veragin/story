@@ -1,5 +1,5 @@
 import type { TPassageDto, TPassageEdgeDto, TPassageType } from '@story/protocol';
-import { displayText } from '../../../api';
+import { displayText } from '../../../domain/passageText';
 
 export type TGraphNode = {
     id: string;

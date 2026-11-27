@@ -5,7 +5,7 @@ import { ThemeProvider } from '@mui/material';
 import { GlobalThemeWrapper } from '@story/ui';
 import { darkTheme } from './theme';
 import '@story/ui/index.css';
-import { goToLanding, STORY_ID } from '../api/index';
+import { goToLanding, STORY_ID } from '../api';
 
 const rootElement = document.getElementById('root');
 

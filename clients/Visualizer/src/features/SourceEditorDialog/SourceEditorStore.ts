@@ -7,7 +7,7 @@ import {
     isStaleError,
     type ApiEvents,
     type TVisualizerApi,
-} from '../../api/index';
+} from '../../api';
 
 export class SourceEditorStore {
     base: TSourceDto | null = null;
