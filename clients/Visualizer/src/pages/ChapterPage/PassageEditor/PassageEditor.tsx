@@ -12,7 +12,6 @@ import { Sidebar } from '../../../components/layout/Sidebar';
 import { SidebarMeta } from '../../../components/layout/SidebarMeta';
 import { SidebarToolbar } from '../../../components/layout/SidebarToolbar';
 import type { TOption } from '../../../domain/structure/option';
-import type { TVisualizerApi } from '../../../api';
 import type { PassageEditorStore } from './PassageEditorStore';
 import { PassageAlerts } from './PassageAlerts';
 import { PassageFields } from './PassageFields';
@@ -29,7 +28,6 @@ type TProps = {
     onDelete: () => void;
     onEditSource: () => void;
     deleteBlocker?: string;
-    api?: TVisualizerApi;
 };
 
 export const PassageEditor = observer(
@@ -43,7 +41,6 @@ export const PassageEditor = observer(
         onDelete,
         onEditSource,
         deleteBlocker,
-        api,
     }: TProps) => {
         const { draft, base, diagnosticIndex } = store;
         const diag: TDiag = (path) => diagnosticIndex.byField.get(path) ?? [];
@@ -112,7 +109,6 @@ export const PassageEditor = observer(
                         passageCreator={passageCreator}
                         finishOptions={finishOptions}
                         itemOptions={itemOptions}
-                        api={api}
                         preamble={base.preamble}
                     />
                 </FormFields>

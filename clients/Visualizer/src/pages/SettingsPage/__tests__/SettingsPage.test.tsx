@@ -59,7 +59,7 @@ describe('SettingsPage', () => {
         showSection = setSection;
         return (
             <ModulesContext.Provider value={{ ...modules, git }}>
-                <SettingsPage section={section} api={api} />
+                <SettingsPage section={section} />
             </ModulesContext.Provider>
         );
     };

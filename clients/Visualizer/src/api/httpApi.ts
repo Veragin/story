@@ -1,7 +1,4 @@
-import { buildPath } from '@story/protocol';
-import { isStoryImageFile } from '@story/shared';
 import { createRequest, type TRequestOptions } from '../core/http/request';
-import { STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
 export type THttpApiOptions = TRequestOptions;
@@ -27,16 +24,6 @@ export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => 
         getTrigger: (triggerId) => request('getTrigger', { triggerId }),
         updateTrigger: (triggerId, body) => request('updateTrigger', { triggerId }, body),
         deleteTrigger: (triggerId, body) => request('deleteTrigger', { triggerId }, body),
-
-        getImage: (owner, id) => request('getImage', { owner, id }),
-        uploadImage: (owner, id, body) => request('uploadImage', { owner, id }, body),
-        deleteImage: (owner, id, body) => request('deleteImage', { owner, id }, body),
-        generateImage: (owner, id, body) => request('generateImage', { owner, id }, body),
-        listImageFiles: async () =>
-            (await request('getPlayManifest', {})).files.filter(isStoryImageFile).map((file) => ({
-                file,
-                url: (options.baseUrl ?? '') + buildPath(options.storyId ?? STORY_ID, 'getPlayFile', { file }),
-            })),
 
         getMap: (mapId) => request('getMap', { mapId }),
         updateMap: (mapId, body) => request('updateMap', { mapId }, body),

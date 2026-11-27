@@ -144,7 +144,10 @@ describe('AiModule', () => {
 
         await openReady();
         expect(store.credits).toBe(10);
-        const generated = await mock.generateImage('characters', 'thomas', { prompt: 'Thomas waving', version: '' });
+        const generated = await mock.apis.image.generateImage(
+            { owner: 'characters', id: 'thomas' },
+            { prompt: 'Thomas waving', version: '' }
+        );
         expect(generated.credits).toBe(6);
         await vi.waitFor(() => expect(store.credits).toBe(6));
     });

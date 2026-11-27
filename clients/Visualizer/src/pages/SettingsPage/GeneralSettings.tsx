@@ -2,7 +2,6 @@ import { Button, styled } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { STORY_LANDING_IMAGE_ID } from '@story/protocol';
 import { showToast } from '@story/ui';
-import type { TVisualizerApi } from '../../api';
 import { ConflictAlert } from '../../features/resourceEditor/ConflictAlert';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { ImageEditor } from '../../features/ImageEditor/ImageEditor';
@@ -14,11 +13,10 @@ import type { SettingsStore } from './SettingsStore';
 
 type TProps = {
     store: SettingsStore;
-    api: TVisualizerApi;
     story: Pick<StoryModule, 'reload'>;
 };
 
-export const GeneralSettings = observer(({ store, api, story }: TProps) => {
+export const GeneralSettings = observer(({ store, story }: TProps) => {
     const save = async () => {
         if (await store.save()) {
             showToast(_('Story settings saved'), { variant: 'success' });
@@ -51,7 +49,6 @@ export const GeneralSettings = observer(({ store, api, story }: TProps) => {
                 <ImageEditor
                     owner="story"
                     id={STORY_LANDING_IMAGE_ID}
-                    api={api}
                     ariaLabel={_('Landing image')}
                     onImageChange={() => void story.reload()}
                 />

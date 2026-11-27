@@ -4,7 +4,7 @@ import type { TVisualizerApi } from './types';
 export { createMockApi, type TMockApi } from './mockApi';
 export { createMockSeed } from './mockData';
 export { goToLanding, landingUrl, playerUrl, STORY_ID } from '../core/story';
-export type { TStoryImageFile, TVisualizerApi } from './types';
+export type { TVisualizerApi } from './types';
 
 const { api: legacyApi, events } = legacyBackend();
 

@@ -16,7 +16,6 @@ import {
     resolvePath,
 } from '@story/shared';
 import { spacingCss } from '@story/ui';
-import { api as defaultApi, type TVisualizerApi } from '../../api';
 import { isStaleError } from '../../core/http/staleConflict';
 import { isImageDto } from '../../domain/dtoGuards';
 import { errorMessage } from '../../core/http/errorMessage';
@@ -59,7 +58,6 @@ type TProps = Omit<
     onImageChange?: (image: TImageDto) => void;
     // the owner's source file; with it the description may link another image with `@<path relative to it>`
     linkFrom?: string;
-    api?: TVisualizerApi;
     info?: Pick<StoryModule, 'info'>;
     mentions?: TMentionStores;
 };
@@ -88,11 +86,10 @@ export const ImageEditor = observer(
         ariaLabel,
         dataField,
         linkFrom,
-        api = defaultApi,
         info: infoOverride,
         mentions: mentionsOverride,
     }: TProps) => {
-        const { ai, entities, story } = useModules();
+        const { ai, entities, story, image: images } = useModules();
         const info = infoOverride ?? story;
         const mentions = mentionsOverride ?? {
             entities,
@@ -106,7 +103,7 @@ export const ImageEditor = observer(
         const input = useRef<HTMLInputElement>(null);
         const linkDir =
             onChange && linkFrom !== undefined ? dirName(linkFrom) : undefined;
-        const imageFiles = useImageFiles(api, linkDir !== undefined);
+        const imageFiles = useImageFiles(images, linkDir !== undefined);
         // a late response for a previous owner is dropped
         const current = useRef({ owner, id });
         current.current = { owner, id };
@@ -119,7 +116,7 @@ export const ImageEditor = observer(
             setBusy(null);
             const load = async () => {
                 try {
-                    const dto = await api.getImage(owner, id);
+                    const dto = await images.get(owner, id);
                     if (alive) setImage(dto);
                 } catch (e) {
                     if (alive) setError(errorMessage(e));
@@ -129,7 +126,7 @@ export const ImageEditor = observer(
             return () => {
                 alive = false;
             };
-        }, [api, owner, id]);
+        }, [images, owner, id]);
 
         const clearError = () => {
             blocked.current = false;
@@ -181,10 +178,12 @@ export const ImageEditor = observer(
             await save(
                 'upload',
                 async () =>
-                    api.uploadImage(owner, id, {
-                        version: image?.version ?? '',
-                        data: await readBase64(await toStoredImage(file)),
-                    }),
+                    images.upload(
+                        owner,
+                        id,
+                        image?.version ?? '',
+                        await readBase64(await toStoredImage(file))
+                    ),
                 _('The image changed on disk. Upload again to replace it.')
             );
         };
@@ -201,7 +200,7 @@ export const ImageEditor = observer(
             clearError();
             await save(
                 'remove',
-                () => api.deleteImage(owner, id, { version: image.version }),
+                () => images.remove(owner, id, image.version),
                 _(
                     'The image changed on disk. Remove it again if you still want to.'
                 )
@@ -227,15 +226,7 @@ export const ImageEditor = observer(
             }
             await save(
                 'generate',
-                async () => {
-                    const { credits, ...generated } = await api.generateImage(
-                        owner,
-                        id,
-                        { prompt: text, version: image?.version ?? '' }
-                    );
-                    ai.setCredits(credits);
-                    return generated;
-                },
+                () => images.generate(owner, id, image?.version ?? '', text),
                 _('The image changed on disk. Generate again to replace it.')
             );
         };

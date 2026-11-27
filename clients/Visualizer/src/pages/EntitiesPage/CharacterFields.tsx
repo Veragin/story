@@ -32,7 +32,6 @@ export const CharacterFields = observer(
             />
             <FormImageEditor
                 label={_('Image')}
-                api={store.api}
                 owner="characters"
                 id={draft.id}
                 value={draft.image}

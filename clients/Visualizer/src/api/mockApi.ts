@@ -1,12 +1,9 @@
 import {
-    LANDING_IMAGE_FILE,
     STORY_LANDING_IMAGE_ID,
     type TChangeEvent,
     type TChapterDto,
     type TChapterLayoutDto,
     type TChapterPassagesDto,
-    type TImageDto,
-    type TImageOwner,
     type TMapDto,
     type TPassageDto,
     type TTimelineLayoutDto,
@@ -27,12 +24,10 @@ import { createEntitiesMock } from '../modules/EntitiesModule/entitiesMock';
 import { createAiMock } from '../modules/AiModule/aiMock';
 import { createEngineMock } from '../modules/EngineModule/engineMock';
 import { createSourceMock } from '../modules/SourceModule/sourceMock';
+import { createImageMock } from '../modules/ImageModule/imageMock';
 import { createAuthMock } from '../modules/AuthModule/authMock';
 import type { TAuthApi } from '../modules/AuthModule/authApi';
 import { createStoryMock, MOCK_STORY } from '../modules/StoryModule/storyMock';
-
-// base64 of `RIFF`, how a webp starts
-const WEBP_BASE64_PREFIX = 'UklGR';
 
 export type TMockApiOptions = {
     seed?: TMockSeed;
@@ -71,7 +66,6 @@ export const createMockApi = ({
     let maps = new Map<string, TMapDto>();
     let timelineLayout: TTimelineLayoutDto;
     let chapterLayouts = new Map<string, TChapterLayoutDto>();
-    let images = new Map<string, TImageDto>();
 
     const load = (s: TMockSeed) => {
         const withVersion = <T>(x: T) => ({ ...clone(x), version: nextVersion() });
@@ -83,10 +77,10 @@ export const createMockApi = ({
         chapterLayouts = new Map(
             Object.entries(s.chapterLayouts).map(([id, l]) => [id, { ...withVersion(l), chapterId: id }])
         );
-        images = new Map();
         storyMock.load();
         for (const part of [structureMock, entitiesMock, engineMock]) part.load(s);
         sourceMock.load();
+        imageMock.load();
         git.load();
         ai.load();
         refreshDerived();
@@ -131,42 +125,13 @@ export const createMockApi = ({
             })
             .map((e) => ({ file: passages.get(e.from)?.file ?? '', line: 1, passageId: e.from }));
 
-    const imageFileOf = (owner: TImageOwner, id: string): string => {
-        if (owner === 'story') {
-            return id === STORY_LANDING_IMAGE_ID ? LANDING_IMAGE_FILE : notFound(`story image "${id}"`);
-        }
-        const { file } =
-            owner === 'passages'
-                ? get(passages, id, 'passage')
-                : (entitiesMock.find(owner, id) ?? notFound(`${owner}/${id} "${id}"`));
-        return file.replace(/\.ts$/, '.png');
-    };
-
-    const imageOf = (owner: TImageOwner, id: string): TImageDto =>
-        images.get(`${owner}/${id}`) ?? { owner, id, file: imageFileOf(owner, id), version: '', url: null };
-
-    // no change event, like the server: an image is not a resource of `dto/events.ts`
-    const storeImage = (owner: TImageOwner, id: string, version: TVersion, data: string): TImageDto => {
-        const current = imageOf(owner, id);
-        checkVersion(current, version);
-        const type = data.startsWith(WEBP_BASE64_PREFIX) ? 'webp' : 'png';
-        const next: TImageDto = {
-            ...current,
-            file: current.file.replace(/\.[^./]+$/, `.${type}`),
-            version: nextVersion(),
-            url: `data:image/${type};base64,${data}`,
-        };
-        images.set(`${owner}/${id}`, next);
-        return next;
-    };
-
     const ai = createAiMock(ctx, {
         available: aiAvailable,
         imageGeneration: aiImageGeneration,
         enabled: () => storyMock.aiFeature(),
         credits: aiCredits,
         stepMs: aiStepMs,
-        storeImage,
+        images: { store: (owner, id, version, data) => imageMock.store(owner, id, version, data) },
     });
 
     const chapterHolder = (c: TChapterDto): TMockHolder => ({
@@ -197,13 +162,19 @@ export const createMockApi = ({
 
     const engineMock = createEngineMock(ctx);
 
+    const imageMock = createImageMock(ctx, {
+        entities: entitiesMock,
+        passage: (passageId) => get(passages, passageId, 'passage'),
+        ai,
+    });
+
     const sourceMock = createSourceMock(ctx, {
         chapter: (chapterId) => get(chapters, chapterId, 'chapter'),
         passage: (passageId) => get(passages, passageId, 'passage'),
     });
 
     const storyMock = createStoryMock(ctx, {
-        hasLandingImage: () => images.has(`story/${STORY_LANDING_IMAGE_ID}`),
+        hasLandingImage: () => imageMock.exists('story', STORY_LANDING_IMAGE_ID),
         git,
         entities: entitiesMock,
         chapters: () => [...chapters.values()],
@@ -446,19 +417,6 @@ export const createMockApi = ({
                 return { ok: true as const };
             }),
 
-        getImage: (owner, id) => reply(() => imageOf(owner, id)),
-        uploadImage: (owner, id, { version, data }) => write('uploadImage', () => storeImage(owner, id, version, data)),
-        deleteImage: (owner, id, { version }) =>
-            write('deleteImage', () => {
-                const current = imageOf(owner, id);
-                checkVersion(current, version);
-                images.delete(`${owner}/${id}`);
-                return imageOf(owner, id);
-            }),
-        generateImage: (owner, id, body) => ai.generateImage({ owner, id }, body),
-        listImageFiles: () =>
-            reply(() => [...images.values()].flatMap(({ file, url }) => (url === null ? [] : [{ file, url }]))),
-
         getMap: (mapId) => reply(() => get(maps, mapId, `map "${mapId}"`)),
         updateMap: (mapId, { version, ...file }) =>
             write('updateMap', () => {
@@ -527,6 +485,7 @@ export const createMockApi = ({
             ai: ai.routes,
             engine: engineMock.routes,
             source: sourceMock.routes,
+            image: imageMock.routes,
         },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),

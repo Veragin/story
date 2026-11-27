@@ -9,14 +9,12 @@ export const IllustrationFields = observer(
         draft,
         edit,
         diag,
-        api,
     }: Pick<
         TFieldsProps<TIllustratedPassageDto>,
-        'draft' | 'edit' | 'diag' | 'api'
+        'draft' | 'edit' | 'diag'
     >) => (
         <FormImageEditor
             label={_('Image')}
-            api={api}
             owner="passages"
             id={draft.passageId}
             linkFrom={draft.file}

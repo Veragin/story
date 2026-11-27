@@ -1,6 +1,5 @@
 import type { TDiagnosticDto, TPassageDto } from '@story/protocol';
 import type { TOption } from '../../../domain/structure/option';
-import type { TVisualizerApi } from '../../../api';
 
 export type TDiag = (path: string) => TDiagnosticDto[];
 
@@ -22,7 +21,6 @@ export type TFieldsProps<D extends TPassageDto = TPassageDto> = TOptionsProps & 
     finishOptions: TOption[];
     edit: TEditFn;
     diag: TDiag;
-    api?: TVisualizerApi;
     preamble?: string;
 };
 

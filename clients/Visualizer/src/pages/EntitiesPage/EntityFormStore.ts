@@ -11,14 +11,12 @@ import { getUiState, setUiState } from '../../core/uiState';
 import { diffEditable, editableOf, withFields } from './entityFields';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
-import type { TVisualizerApi } from '../../api/types';
 
 type TSavedDraft = { baseVersion: TVersion; draft: TEntityDto };
 
 type TEntityFormStoreOptions = {
     entities: EntitiesModule;
     // the images of the form, until there is an ImageModule
-    api?: TVisualizerApi;
     events?: StoryEvents;
     persist?: boolean;
 };
@@ -51,15 +49,13 @@ export class EntityFormStore {
     lastIds: Partial<Record<TEntityKind, string>> = {};
 
     readonly entities: EntitiesModule;
-    readonly api: TVisualizerApi | undefined;
     readonly resource: DraftResource<TEntityDto, TEntityDto>;
     private readonly persist: boolean;
     private readonly subscriptions: Subscriptions;
     private loadToken = 0;
 
-    constructor({ entities, api, events, persist = true }: TEntityFormStoreOptions) {
+    constructor({ entities, events, persist = true }: TEntityFormStoreOptions) {
         this.entities = entities;
-        this.api = api;
         this.subscriptions = new Subscriptions({
             events,
             subscribe: (events) => [events.subscribe('entity', this.onEntityEvent)],
@@ -87,7 +83,7 @@ export class EntityFormStore {
             onChange: () => this.afterEdit(),
             onGone: () => this.onGone(),
         });
-        makeAutoObservable(this, { entities: false, api: false, drafts: observable.ref }, { autoBind: true });
+        makeAutoObservable(this, { entities: false, drafts: observable.ref }, { autoBind: true });
     }
 
     get base() {

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Typography } from '@mui/material';
 import { observer } from 'mobx-react-lite';
-import { api as defaultApi, type TVisualizerApi } from '../../api';
 import { FormPage } from '../../components/layout/FormPage';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import {
@@ -30,11 +29,10 @@ const SECTION_TITLES: Record<TSettingsSection, () => string> = {
 
 type TProps = {
     section?: TSettingsSection;
-    api?: TVisualizerApi;
 };
 
 export const SettingsPage = observer(
-    ({ section = DEFAULT_SECTION, api = defaultApi }: TProps) => {
+    ({ section = DEFAULT_SECTION }: TProps) => {
         const { git, ai, story } = useModules();
         const [store] = useState(() => new SettingsStore({ story, git }));
 
@@ -56,13 +54,7 @@ export const SettingsPage = observer(
         const renderSection = () => {
             switch (section) {
                 case 'general':
-                    return (
-                        <GeneralSettings
-                            store={store}
-                            api={api}
-                            story={story}
-                        />
-                    );
+                    return <GeneralSettings store={store} story={story} />;
                 case 'ai':
                     return (
                         <AiSettings aiFeature={store.info?.aiFeature} ai={ai} />

@@ -21,6 +21,8 @@ import { createEngineApi, type TEngineApi } from '../modules/EngineModule/engine
 import { EngineModule } from '../modules/EngineModule/EngineModule';
 import { createSourceApi, type TSourceApi } from '../modules/SourceModule/sourceApi';
 import { SourceModule } from '../modules/SourceModule/SourceModule';
+import { createImageApi, type TImageApi } from '../modules/ImageModule/imageApi';
+import { ImageModule } from '../modules/ImageModule/ImageModule';
 
 // no `auth`: AuthModule is built first, on its own slice, because the request needs its login prompt
 export type TModuleApis = {
@@ -31,6 +33,7 @@ export type TModuleApis = {
     ai: TAiApi;
     engine: TEngineApi;
     source: TSourceApi;
+    image: TImageApi;
 };
 
 export type TModules = {
@@ -42,6 +45,7 @@ export type TModules = {
     ai: AiModule;
     engine: EngineModule;
     source: SourceModule;
+    image: ImageModule;
 };
 
 export type TModuleDeps = {
@@ -59,25 +63,28 @@ export const createModuleApis = (request: TRequest, aiStream: TAiStreamOptions =
     ai: createAiApi(request, aiStream),
     engine: createEngineApi(request),
     source: createSourceApi(request),
+    image: createImageApi(request),
 });
 
 export const buildModules = (apis: TModuleApis, { auth, events, legacy }: TModuleDeps): TModules => {
     const story = new StoryModule({ api: apis.story, auth });
     const entities = new EntitiesModule({ api: apis.entities, story, chapters: legacy, events });
+    const ai = new AiModule({
+        api: apis.ai,
+        auth,
+        entities,
+        passages: new PassageIndex({ story, chapters: legacy, events, entities }),
+    });
     return {
         auth,
         story,
         git: new GitModule({ api: apis.git, auth, events }),
         structure: new StructureModule({ api: apis.structure, events, entities }),
         entities,
-        ai: new AiModule({
-            api: apis.ai,
-            auth,
-            entities,
-            passages: new PassageIndex({ story, chapters: legacy, events, entities }),
-        }),
+        ai,
         engine: new EngineModule({ api: apis.engine }),
         source: new SourceModule({ api: apis.source, events }),
+        image: new ImageModule({ api: apis.image, ai }),
     };
 };
 

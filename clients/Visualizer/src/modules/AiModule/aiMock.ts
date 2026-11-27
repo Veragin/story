@@ -4,12 +4,10 @@ import {
     type TAiMessageDto,
     type TAiSessionDto,
     type TAiStatus,
-    type TImageDto,
     type TImageOwner,
     type TRouteBody,
     type TRouteParams,
     type TRouteResponse,
-    type TVersion,
 } from '@story/protocol';
 import { imageLinkPath } from '@story/shared';
 import type { TMockContext } from '../../core/mock/mockContext';
@@ -17,6 +15,7 @@ import { clone, fail, notFound } from '../../core/mock/mockHelpers';
 import { commandHelp } from './aiCommands';
 import type { TAiApi } from './aiApi';
 import type { TAiEventListener } from './aiEvents';
+import type { TImageMock } from '../ImageModule/imageMock';
 
 type TMockAiOptions = {
     available: boolean;
@@ -24,7 +23,7 @@ type TMockAiOptions = {
     enabled: () => boolean;
     credits: number;
     stepMs: number;
-    storeImage: (owner: TImageOwner, id: string, version: TVersion, data: string) => TImageDto;
+    images: Pick<TImageMock, 'store'>;
 };
 
 export type TAiMock = {
@@ -330,7 +329,7 @@ export const createAiMock = (ctx: TMockContext, options: TMockAiOptions): TAiMoc
                 credits -= AI_IMAGE_CREDITS;
                 emit({ type: 'credits', credits });
                 // charged before the version check: like the server, a stale result was still generated
-                return { ...options.storeImage(owner, id, version, PLACEHOLDER_WEBP), credits };
+                return { ...options.images.store(owner, id, version, PLACEHOLDER_WEBP), credits };
             });
         } finally {
             generating.delete(key);

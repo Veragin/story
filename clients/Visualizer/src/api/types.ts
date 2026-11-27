@@ -7,10 +7,6 @@ import type {
     TCreatePassageBody,
     TCreateTriggerBody,
     TDeleteMapBody,
-    TGenerateImageBody,
-    TGenerateImageResult,
-    TImageDto,
-    TImageOwner,
     TMapDto,
     TOkDto,
     TPassageDto,
@@ -22,15 +18,8 @@ import type {
     TUpdatePassageBody,
     TUpdateTimelineLayoutBody,
     TUpdateTriggerBody,
-    TUploadImageBody,
     TVersionedBody,
 } from '@story/protocol';
-
-export type TStoryImageFile = {
-    /** Relative to the story folder, `/`-separated. */
-    file: string;
-    url: string;
-};
 
 export type TVisualizerApi = {
     createChapter(body: TCreateChapterBody): Promise<TChapterDto>;
@@ -50,12 +39,6 @@ export type TVisualizerApi = {
     getTrigger(triggerId: string): Promise<TTriggerDto>;
     updateTrigger(triggerId: string, body: TUpdateTriggerBody): Promise<TTriggerDto>;
     deleteTrigger(triggerId: string, body: TVersionedBody): Promise<TOkDto>;
-
-    getImage(owner: TImageOwner, id: string): Promise<TImageDto>;
-    uploadImage(owner: TImageOwner, id: string, body: TUploadImageBody): Promise<TImageDto>;
-    deleteImage(owner: TImageOwner, id: string, body: TVersionedBody): Promise<TImageDto>;
-    generateImage(owner: TImageOwner, id: string, body: TGenerateImageBody): Promise<TGenerateImageResult>;
-    listImageFiles(): Promise<TStoryImageFile[]>;
 
     getMap(mapId: string): Promise<TMapDto>;
     updateMap(mapId: string, body: TUpdateMapBody): Promise<TMapDto>;

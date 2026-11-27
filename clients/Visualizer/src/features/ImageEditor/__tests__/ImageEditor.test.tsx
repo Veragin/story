@@ -11,12 +11,17 @@ import {
 } from '../../../test-utils/dom';
 import { act, useState, type ComponentProps, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TImageDto, TMaybeCode, TProjectDto } from '@story/protocol';
-import { type TStoryImageFile, type TVisualizerApi } from '../../../api';
+import type {
+    TImageDto,
+    TImageOwner,
+    TMaybeCode,
+    TProjectDto,
+} from '@story/protocol';
 import type { TMockApi, TMockApiOptions } from '../../../api/mockApi';
 import type { TModules } from '../../../app/modules';
 import { ModulesContext } from '../../../app/useModules';
 import type { TMentionStores } from '../../../modules/AiModule/aiMentions';
+import type { TStoryImageFile } from '../../../modules/ImageModule/imageApi';
 import { createMockModules } from '../../../test-utils/mockModules';
 import { modals } from '../../../shell/modals';
 import { ImageEditor } from '../ImageEditor';
@@ -29,12 +34,17 @@ const image = (url: string | null): TImageDto => ({
     url,
 });
 
-const fakeApi = (dto: TImageDto, files: TStoryImageFile[] = []) =>
-    ({
-        getImage: vi.fn(() => Promise.resolve(dto)),
-        uploadImage: vi.fn(),
-        listImageFiles: vi.fn(() => Promise.resolve(files)),
-    }) as unknown as TVisualizerApi;
+const fakeModules = (dto: TImageDto, files: TStoryImageFile[] = []) => {
+    const { api, modules } = createMockModules();
+    vi.spyOn(api.apis.image, 'getImage').mockResolvedValue(dto);
+    vi.spyOn(api.apis.image, 'listImageFiles').mockResolvedValue(files);
+    return modules;
+};
+
+const THOMAS: { owner: TImageOwner; id: string } = {
+    owner: 'characters',
+    id: 'thomas',
+};
 
 const PROJECT: TProjectDto = {
     version: 'v1',
@@ -135,14 +145,14 @@ describe('ImageEditor', () => {
     ) => {
         await mountWith(
             <ImageEditor
-                api={fakeApi(dto)}
                 owner="characters"
                 id="annie"
                 value={description}
                 onChange={onDescriptionChange}
                 ariaLabel="Image"
                 mentions={testMentions()}
-            />
+            />,
+            fakeModules(dto)
         );
         return onDescriptionChange;
     };
@@ -196,23 +206,15 @@ describe('ImageEditor', () => {
 
     it('has no description without onChange', async () => {
         await mountWith(
-            <ImageEditor
-                api={fakeApi(image('data:image/png;base64,AAAA'))}
-                owner="characters"
-                id="annie"
-                ariaLabel="Image"
-            />
+            <ImageEditor owner="characters" id="annie" ariaLabel="Image" />,
+            fakeModules(image('data:image/png;base64,AAAA'))
         );
         expect(textarea()).toBeNull();
         expect($('[data-action="remove-image"]')).not.toBeNull();
         unmount();
         await mountWith(
-            <ImageEditor
-                api={fakeApi(image(null))}
-                owner="characters"
-                id="annie"
-                ariaLabel="Image"
-            />
+            <ImageEditor owner="characters" id="annie" ariaLabel="Image" />,
+            fakeModules(image(null))
         );
         expect(textarea()).toBeNull();
         expect($('[data-action="upload-image"]')).not.toBeNull();
@@ -250,12 +252,12 @@ describe('ImageEditor image links', () => {
             <Editable
                 initial={initial}
                 onChange={onChange}
-                api={fakeApi(passageImage, FILES)}
                 owner="passages"
                 id="village-thomas-forest"
                 linkFrom={PASSAGE_FILE}
                 mentions={testMentions()}
-            />
+            />,
+            fakeModules(passageImage, FILES)
         );
         await flush();
         return onChange;
@@ -353,11 +355,11 @@ describe('ImageEditor mentions', () => {
             <Editable
                 initial={initial}
                 onChange={onChange}
-                api={fakeApi(image(null))}
                 owner="characters"
                 id="annie"
                 mentions={mentions}
-            />
+            />,
+            fakeModules(image(null))
         );
         return { onChange, mentions };
     };
@@ -405,14 +407,14 @@ describe('ImageEditor mentions', () => {
     it('shows mentions by name in the image alt', async () => {
         await mountWith(
             <ImageEditor
-                api={fakeApi(image('data:image/png;base64,AAAA'))}
                 owner="characters"
                 id="annie"
                 value="Annie with @character:thomas in @location:nowhere"
                 onChange={vi.fn()}
                 ariaLabel="Image"
                 mentions={testMentions()}
-            />
+            />,
+            fakeModules(image('data:image/png;base64,AAAA'))
         );
         expect(get<HTMLImageElement>('img').getAttribute('alt')).toBe(
             'Annie with Thomas in nowhere'
@@ -454,7 +456,6 @@ describe('ImageEditor generation', () => {
             <Editable
                 initial={initial}
                 onChange={vi.fn()}
-                api={api}
                 owner="characters"
                 id="thomas"
                 info={info}
@@ -482,9 +483,9 @@ describe('ImageEditor generation', () => {
 
     it('generates the image from the draft description, charges credits and stores it', async () => {
         const { ai, onImageChange } = await render('Thomas waving');
-        const generate = vi.spyOn(api, 'generateImage');
+        const generate = vi.spyOn(api.apis.image, 'generateImage');
         click(GENERATE);
-        expect(generate).toHaveBeenCalledWith('characters', 'thomas', {
+        expect(generate).toHaveBeenCalledWith(THOMAS, {
             prompt: 'Thomas waving',
             version: '',
         });
@@ -493,7 +494,7 @@ describe('ImageEditor generation', () => {
         expect(onImageChange).toHaveBeenCalledWith(
             expect.not.objectContaining({ credits: expect.anything() })
         );
-        const stored = await api.getImage('characters', 'thomas');
+        const stored = await api.apis.image.getImage(THOMAS);
         expect(stored.file).toBe('data/characters/thomas.webp');
         expect(stored.version).not.toBe('');
         expect(get<HTMLImageElement>('img').getAttribute('src')).toBe(
@@ -505,10 +506,10 @@ describe('ImageEditor generation', () => {
         await render('Thomas waving');
         click(GENERATE);
         await generated();
-        const first = await api.getImage('characters', 'thomas');
+        const first = await api.apis.image.getImage(THOMAS);
 
         const confirm = vi.spyOn(modals, 'confirm').mockResolvedValue(false);
-        const generate = vi.spyOn(api, 'generateImage');
+        const generate = vi.spyOn(api.apis.image, 'generateImage');
         click(GENERATE);
         await flush();
         expect(confirm).toHaveBeenCalledWith(
@@ -522,14 +523,13 @@ describe('ImageEditor generation', () => {
         click(GENERATE);
         await flush();
         expect(generate).toHaveBeenCalledWith(
-            'characters',
-            'thomas',
+            THOMAS,
             expect.objectContaining({ version: first.version })
         );
         await vi.waitFor(async () =>
-            expect(
-                (await api.getImage('characters', 'thomas')).version
-            ).not.toBe(first.version)
+            expect((await api.apis.image.getImage(THOMAS)).version).not.toBe(
+                first.version
+            )
         );
     });
 
@@ -537,11 +537,13 @@ describe('ImageEditor generation', () => {
         await render('Thomas waving');
         let finish: () => void = () => {};
         const pending = new Promise<void>((resolve) => (finish = resolve));
-        const generate = api.generateImage;
-        vi.spyOn(api, 'generateImage').mockImplementation(async (...args) => {
-            await pending;
-            return generate(...args);
-        });
+        const generate = api.apis.image.generateImage;
+        vi.spyOn(api.apis.image, 'generateImage').mockImplementation(
+            async (...args) => {
+                await pending;
+                return generate(...args);
+            }
+        );
         click(GENERATE);
         await flush();
         expect(generateButton().disabled).toBe(true);
@@ -581,7 +583,6 @@ describe('ImageEditor generation', () => {
             <Editable
                 initial="@intro.png"
                 onChange={vi.fn()}
-                api={api}
                 owner="passages"
                 id="village-thomas-forest"
                 linkFrom="data/chapters/village/thomas.passages/forest.ts"
@@ -590,7 +591,7 @@ describe('ImageEditor generation', () => {
             />
         );
         await flush();
-        const generate = vi.spyOn(api, 'generateImage');
+        const generate = vi.spyOn(api.apis.image, 'generateImage');
         click(GENERATE);
         await flush();
         const LINKED =
@@ -622,7 +623,6 @@ describe('ImageEditor generation', () => {
             <Editable
                 initial="Thomas"
                 onChange={vi.fn()}
-                api={api}
                 owner="characters"
                 id="thomas"
                 info={info}
@@ -635,7 +635,6 @@ describe('ImageEditor generation', () => {
         const withAi = await setup();
         await mountHere(
             <ImageEditor
-                api={api}
                 owner="characters"
                 id="thomas"
                 ariaLabel="Image"
@@ -651,7 +650,6 @@ describe('ImageEditor generation', () => {
             <Editable
                 initial="Thomas"
                 onChange={vi.fn()}
-                api={api}
                 owner="characters"
                 id="thomas"
                 info={info}

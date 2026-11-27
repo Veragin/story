@@ -6,7 +6,6 @@ import { createSourceApi } from '../../modules/SourceModule/sourceApi';
 import { matchesFilter } from '../../core/events/eventFilter';
 import { createHttpApi } from '../httpApi';
 import { createRequest, routeEffect } from '../../core/http/request';
-import { AI_IMAGE_CREDITS } from '../../modules/AiModule/aiMock';
 import { createMockApi } from '../mockApi';
 import { StoryEvents } from '../../core/events/StoryEvents';
 
@@ -593,88 +592,5 @@ describe('mockApi', () => {
         expect(saved.version).not.toBe('');
         const again = await api.updateChapterLayout('village', { version: '', passages: {} }).catch((e: unknown) => e);
         expect((again as ApiError).isStale).toBe(true);
-    });
-});
-
-describe('mockApi images', () => {
-    it('has no images until one is uploaded, and keeps it in memory', async () => {
-        const api = createMockApi();
-        const none = await api.getImage('passages', 'village-thomas-intro');
-        expect(none).toMatchObject({ file: 'data/chapters/village/thomas.passages/intro.png', version: '', url: null });
-        const up = await api.uploadImage('npcs', 'franta', { version: '', data: 'iVBORw0KGgo=' });
-        expect(up.file).toBe('data/npcs/Franta.png');
-        expect(up.url).toBe('data:image/png;base64,iVBORw0KGgo=');
-        expect(await api.getImage('npcs', 'franta')).toEqual(up);
-        await expect(api.uploadImage('npcs', 'franta', { version: '', data: 'x' })).rejects.toMatchObject({
-            isStale: true,
-        });
-        await expect(api.getImage('characters', 'nobody')).rejects.toBeInstanceOf(ApiError);
-    });
-
-    it('keeps the story landing image, reflected in the story info, until it is deleted', async () => {
-        const api = createMockApi();
-        expect(await api.getImage('story', 'landing')).toMatchObject({ file: 'data/assets/landing.png', url: null });
-        await expect(api.getImage('story', 'cover')).rejects.toBeInstanceOf(ApiError);
-        const up = await api.uploadImage('story', 'landing', { version: '', data: 'iVBORw0KGgo=' });
-        expect(await api.apis.story.getStoryInfo({})).toMatchObject({ hasLandingImage: true });
-        await expect(api.deleteImage('story', 'landing', { version: '' })).rejects.toMatchObject({ isStale: true });
-        expect(await api.deleteImage('story', 'landing', { version: up.version })).toMatchObject({ url: null });
-        expect(await api.apis.story.getStoryInfo({})).toMatchObject({ hasLandingImage: false });
-    });
-});
-
-describe('mockApi image generation', () => {
-    const generate = (api: ReturnType<typeof createMockApi>, prompt: string, version = '') =>
-        api.generateImage('characters', 'thomas', { prompt, version });
-
-    it('stores a WebP placeholder with a new version and charges AI_IMAGE_CREDITS', async () => {
-        const api = createMockApi({ aiCredits: 10, aiStepMs: 0 });
-        expect((await api.apis.ai.getAi({})).imageGeneration).toBe(true);
-        const first = await generate(api, 'Thomas waving');
-        expect(first).toMatchObject({ file: 'data/characters/thomas.webp', credits: 10 - AI_IMAGE_CREDITS });
-        expect(first.url).toMatch(/^data:image\/webp;base64,UklGR/);
-        const { credits, ...stored } = first;
-        expect(await api.getImage('characters', 'thomas')).toEqual(stored);
-        expect(credits).toBe((await api.apis.ai.getAi({})).credits);
-
-        const second = await generate(api, 'Thomas sitting', first.version);
-        expect(second.version).not.toBe(first.version);
-    });
-
-    it('refuses a stale version after charging, like the server', async () => {
-        const api = createMockApi({ aiCredits: 10, aiStepMs: 0 });
-        await generate(api, 'Thomas waving');
-        await expect(generate(api, 'Thomas again', '')).rejects.toMatchObject({ isStale: true });
-        expect((await api.apis.ai.getAi({})).credits).toBe(10 - 2 * AI_IMAGE_CREDITS);
-    });
-
-    it('fails on the word fail, without a charge', async () => {
-        const api = createMockApi({ aiCredits: 10, aiStepMs: 0 });
-        await expect(generate(api, 'Please fail now')).rejects.toMatchObject({ code: 'ai_image_failed' });
-        expect((await api.apis.ai.getAi({})).credits).toBe(10);
-    });
-
-    it('checks availability, credits, the owner and the prompt first', async () => {
-        const unavailable = createMockApi({ aiImageGeneration: false });
-        expect((await unavailable.apis.ai.getAi({})).imageGeneration).toBe(false);
-        await expect(generate(unavailable, 'Thomas')).rejects.toMatchObject({ code: 'ai_unavailable' });
-        await expect(generate(createMockApi({ aiCredits: 0 }), 'Thomas')).rejects.toMatchObject({
-            code: 'ai_no_credits',
-        });
-        const api = createMockApi({ aiStepMs: 0 });
-        await expect(api.generateImage('story', 'landing', { prompt: 'A castle', version: '' })).rejects.toMatchObject({
-            code: 'bad_request',
-        });
-        await expect(generate(api, '  ')).rejects.toMatchObject({ code: 'bad_request' });
-        await expect(
-            api.generateImage('passages', 'village-thomas-intro', { prompt: '@forest.png', version: '' })
-        ).rejects.toMatchObject({ code: 'bad_request' });
-    });
-
-    it('refuses a second generation of the same owner while one runs', async () => {
-        const api = createMockApi({ aiStepMs: 20 });
-        const running = generate(api, 'Thomas waving');
-        await expect(generate(api, 'Thomas again')).rejects.toMatchObject({ code: 'ai_image_busy' });
-        await running;
     });
 });

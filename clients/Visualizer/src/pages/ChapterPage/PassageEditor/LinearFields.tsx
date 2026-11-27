@@ -12,16 +12,10 @@ export const LinearFields = observer(
         edit,
         diag,
         passageOptions,
-        api,
         preamble,
     }: TFieldsProps<TLinearPassageDto>) => (
         <>
-            <IllustrationFields
-                draft={draft}
-                edit={edit}
-                diag={diag}
-                api={api}
-            />
+            <IllustrationFields draft={draft} edit={edit} diag={diag} />
             <ExecuteField
                 draft={draft}
                 edit={edit}

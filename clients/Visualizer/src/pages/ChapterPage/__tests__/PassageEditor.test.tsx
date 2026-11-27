@@ -74,7 +74,6 @@ describe('PassageEditor', () => {
                         onClose={() => undefined}
                         onDelete={() => undefined}
                         onEditSource={() => undefined}
-                        api={api}
                     />
                 </InStructure>
             </ModulesContext.Provider>

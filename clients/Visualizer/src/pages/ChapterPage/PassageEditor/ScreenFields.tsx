@@ -15,16 +15,10 @@ export const ScreenFields = observer(
         passageOptions,
         itemOptions,
         passageCreator,
-        api,
         preamble,
     }: TFieldsProps<TScreenPassageDto>) => (
         <>
-            <IllustrationFields
-                draft={draft}
-                edit={edit}
-                diag={diag}
-                api={api}
-            />
+            <IllustrationFields draft={draft} edit={edit} diag={diag} />
             <ExecuteField
                 draft={draft}
                 edit={edit}
