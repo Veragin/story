@@ -1,14 +1,12 @@
 import { makeAutoObservable, runInAction } from 'mobx';
-import type { TCatalogEntryDto, TChangeEvent, TValueRecord } from '@story/protocol';
+import type { TCatalogEntryDto, TValueRecord } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import { errorMessage } from '../../core/http/errorMessage';
-import { ApiError } from '../../core/http/ApiError';
-import { DraftResource } from '../../core/DraftResource/DraftResource';
+import type { DraftResource } from '../../core/DraftResource/DraftResource';
+import { SelectedResourceLoader } from '../../core/DraftResource/SelectedResourceLoader';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import { writeResult } from '../../core/http/writeResult';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
-import { Latest } from '../../core/Latest';
 
 type TCatalogFormStoreOptions = {
     entities: EntitiesModule;
@@ -20,25 +18,17 @@ const isCatalogEntry = (value: unknown): value is TCatalogEntryDto =>
 
 export class CatalogFormStore {
     catalog: string | null = null;
-    selectedId: string | null = null;
-    loading = false;
-    notFound = false;
 
     readonly entities: EntitiesModule;
+    readonly loader: SelectedResourceLoader<TCatalogEntryDto, TValueRecord>;
     readonly resource: DraftResource<TCatalogEntryDto, TValueRecord>;
     private lastIds: Record<string, string> = {};
     private readonly subscriptions: Subscriptions;
-    private readonly latestLoad = new Latest();
 
     constructor({ entities, events }: TCatalogFormStoreOptions) {
         this.entities = entities;
-        this.subscriptions = new Subscriptions({
-            events,
-            subscribe: (events) => [events.subscribe('catalog', this.onCatalogEvent)],
-            resync: () => void this.refreshSelected(),
-            acquire: () => [this.entities.start()],
-        });
-        this.resource = new DraftResource<TCatalogEntryDto, TValueRecord>({
+        this.loader = new SelectedResourceLoader<TCatalogEntryDto, TValueRecord>({
+            fetch: ({ scope, id }) => this.entities.fetchCatalogEntry(scope, id),
             toDraft: (base) => base.values,
             sameDraft: deepEqual,
             parseCurrent: (current) => (isCatalogEntry(current) ? current : null),
@@ -46,19 +36,23 @@ export class CatalogFormStore {
             write: (base, values, version) =>
                 writeResult(() => this.entities.updateCatalogEntry(base.catalog, base.id, { version, values })),
             recreate: (values) => this.recreate(values),
-            onGone: () => {
-                this.notFound = true;
-            },
         });
-        makeAutoObservable<CatalogFormStore, 'latestLoad'>(
-            this,
-            { entities: false, latestLoad: false },
-            { autoBind: true }
-        );
+        this.resource = this.loader.resource;
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.subscribe('catalog', this.loader.onChange)],
+            resync: () => void this.loader.refresh(),
+            acquire: () => [this.entities.start()],
+        });
+        makeAutoObservable(this, { entities: false, loader: false, resource: false }, { autoBind: true });
     }
 
     get list(): TCatalogEntryDto[] {
         return this.catalog ? this.entities.catalogOf(this.catalog) : [];
+    }
+
+    get selectedId(): string | null {
+        return this.loader.selectedId;
     }
 
     lastIdOf(catalog: string): string | undefined {
@@ -70,20 +64,18 @@ export class CatalogFormStore {
     }
 
     async show(catalog: string, id?: string) {
-        const nextId = id ?? null;
-        const changed = catalog !== this.catalog || nextId !== this.selectedId;
         this.catalog = catalog;
-        if (nextId) this.lastIds[catalog] = nextId;
+        if (id) this.lastIds[catalog] = id;
         if (!(catalog in this.entities.catalogs)) void this.entities.loadCatalog(catalog);
-        if (!changed) return;
-        this.selectedId = nextId;
-        this.notFound = false;
-        this.resource.reset();
-        if (nextId) await this.load(catalog, nextId);
+        await this.loader.select(id ? { scope: catalog, id } : null);
     }
 
     setValues(values: TValueRecord) {
         this.resource.edit(values);
+    }
+
+    refreshSelected(): Promise<void> {
+        return this.loader.refresh();
     }
 
     async remove(): Promise<boolean> {
@@ -95,65 +87,15 @@ export class CatalogFormStore {
         if (removed) {
             runInAction(() => {
                 if (this.lastIds[base.catalog] === base.id) delete this.lastIds[base.catalog];
-                if (this.catalog === base.catalog && this.selectedId === base.id) this.selectedId = null;
+                if (this.loader.isSelected(base.catalog, base.id)) this.loader.deselect();
             });
         }
         return removed;
     }
 
-    async refreshSelected(force = false) {
-        const catalog = this.catalog;
-        const id = this.selectedId;
-        if (!catalog || !id) return;
-        const isLatest = this.latestLoad.next();
-        let current: TCatalogEntryDto | null;
-        try {
-            current = await this.entities.fetchCatalogEntry(catalog, id);
-        } catch (e) {
-            if (!(e instanceof ApiError && e.isNotFound)) {
-                runInAction(() => this.resource.showLoadError(errorMessage(e)));
-                return;
-            }
-            current = null;
-        }
-        runInAction(() => {
-            if (!isLatest() || this.catalog !== catalog || this.selectedId !== id) return;
-            this.resource.external(current, force);
-            if (current) this.notFound = false;
-        });
-    }
-
-    private async load(catalog: string, id: string) {
-        const isLatest = this.latestLoad.next();
-        this.loading = true;
-        try {
-            const entry = await this.entities.fetchCatalogEntry(catalog, id);
-            runInAction(() => {
-                if (isLatest()) this.resource.load(entry);
-            });
-        } catch (e) {
-            runInAction(() => {
-                if (!isLatest()) return;
-                if (e instanceof ApiError && e.isNotFound) this.notFound = true;
-                else this.resource.showLoadError(errorMessage(e));
-            });
-        } finally {
-            runInAction(() => {
-                if (isLatest()) this.loading = false;
-            });
-        }
-    }
-
     private recreate(values: TValueRecord) {
-        const { catalog, selectedId } = this;
-        if (!catalog || !selectedId) return Promise.resolve({ status: 'error' as const, message: 'Nothing selected' });
-        return writeResult(() => this.entities.createCatalogEntry(catalog, { id: selectedId, values }));
-    }
-
-    private onCatalogEvent(event: TChangeEvent) {
-        const [catalog, id = '*'] = event.id.split('/');
-        if (catalog === this.catalog && this.selectedId && (id === '*' || id === this.selectedId)) {
-            void this.refreshSelected();
-        }
+        const selection = this.loader.selection;
+        if (!selection) return Promise.resolve({ status: 'error' as const, message: 'Nothing selected' });
+        return writeResult(() => this.entities.createCatalogEntry(selection.scope, { id: selection.id, values }));
     }
 }

@@ -24,13 +24,13 @@ export const CatalogEntryForm = observer(({ store, type }: TProps) => {
     const { base, draft } = resource;
     const notices = <Notices store={resource} what={_('entry')} />;
 
-    if (store.loading && !draft)
+    if (store.loader.loading && !draft)
         return (
             <FormCenter>
                 <LoadingState />
             </FormCenter>
         );
-    if (store.notFound) {
+    if (store.loader.notFound) {
         return (
             <FormCenter>
                 <div>
