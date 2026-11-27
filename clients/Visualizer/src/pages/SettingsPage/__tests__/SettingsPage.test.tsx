@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RIFF_SIGNATURE, WEBP_SIGNATURE } from '@story/protocol';
 import { AiStore } from '../../../ai/AiStore';
 import { ModulesContext } from '../../../app/useModules';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import type { TMockApi } from '../../../api/mockApi';
+import type { TModules } from '../../../app/modules';
+import { createMockModules } from '../../../test-utils/mockModules';
 import {
     $,
     $$,
@@ -22,18 +24,19 @@ import type { TSettingsSection } from '../../../shell/router';
 import { StoryInfoStore } from '../../../shell/storyInfoStore';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { SettingsPage } from '../SettingsPage';
-import { StoryEvents } from '../../../core/events/StoryEvents';
+import type { StoryEvents } from '../../../core/events/StoryEvents';
 
 describe('SettingsPage', () => {
     let api: TMockApi;
+    let modules: TModules;
     let git: GitModule;
     let ai: AiStore;
     let info: StoryInfoStore;
     let release: () => void;
 
     beforeEach(async () => {
-        const events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events, aiCredits: 42 });
+        let events: StoryEvents;
+        ({ api, events, modules } = createMockModules({ aiCredits: 42 }));
         ai = new AiStore({ api });
         git = new GitModule({
             api: api.apis.git,
@@ -58,7 +61,7 @@ describe('SettingsPage', () => {
         const [section, setSection] = useState(initial);
         showSection = setSection;
         return (
-            <ModulesContext.Provider value={{ git }}>
+            <ModulesContext.Provider value={{ ...modules, git }}>
                 <SettingsPage
                     section={section}
                     api={api}

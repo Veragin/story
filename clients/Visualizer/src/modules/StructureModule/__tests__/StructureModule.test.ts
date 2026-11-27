@@ -1,33 +1,21 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { createMockApi, type TMockApi } from '../../api/mockApi';
-import { EntityStore } from '../EntityStore';
-import { StructureStore } from '../StructureStore';
-import { StoryEvents } from '../../core/events/StoryEvents';
+import type { TMockApi } from '../../../api/mockApi';
+import { settle } from '../../../core/mock/mockHelpers';
+import { createMockModules } from '../../../test-utils/mockModules';
+import type { StructureModule } from '../StructureModule';
 
-const flush = async () => {
-    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
-};
-
-describe('StructureStore', () => {
-    let events: StoryEvents;
+describe('StructureModule', () => {
     let api: TMockApi;
-    let entities: EntityStore;
-    let store: StructureStore;
+    let store: StructureModule;
     let release: () => void;
 
     beforeEach(async () => {
-        events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events });
-        entities = new EntityStore({ api, events });
-        store = new StructureStore({ api, events, entities });
-        const releaseEntities = entities.start();
-        const releaseStructure = store.start();
-        release = () => {
-            releaseStructure();
-            releaseEntities();
-        };
-        await flush();
+        const mock = createMockModules();
+        api = mock.api;
+        store = mock.modules.structure;
+        release = store.start();
+        await settle();
     });
 
     afterEach(() => release());
@@ -92,7 +80,7 @@ describe('StructureStore', () => {
     it('lists the private members of a class, visible only to that class', async () => {
         await store.createType({ kind: 'type', name: 'TRaceTrait', fields: [], owner: 'Race' });
         await store.createLiteral({ name: 'TRaceTone', values: ['low'], owner: 'Race' });
-        await flush();
+        await settle();
         const members = store.privateOf('Race');
         expect(members.types.map((t) => t.name)).toEqual(['TRaceTrait']);
         expect(members.literals.map((l) => l.name)).toEqual(['TRaceTone']);
@@ -123,7 +111,7 @@ describe('StructureStore', () => {
         expect(race).toBeDefined();
         if (!race) return;
         expect((await store.deleteType('Race', race.version)).status).toBe('ok');
-        await flush();
+        await settle();
         expect(store.type('TRaceTrait')).toBeUndefined();
         expect(store.literal('TRaceTone')).toBeUndefined();
     });
@@ -166,7 +154,7 @@ describe('StructureStore', () => {
     it('reloads on a structure event', async () => {
         const before = store.structure;
         api.simulateExternalChange('structure', 'structure');
-        await flush();
+        await settle();
         expect(store.structure).not.toBe(before);
     });
 
@@ -175,12 +163,12 @@ describe('StructureStore', () => {
         release();
         const before = store.structure;
         api.simulateExternalChange('structure', 'structure');
-        await flush();
+        await settle();
         expect(store.structure).not.toBe(before);
         second();
         const after = store.structure;
         api.simulateExternalChange('structure', 'structure');
-        await flush();
+        await settle();
         expect(store.structure).toBe(after);
         release = () => {};
     });

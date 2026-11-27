@@ -16,7 +16,7 @@ import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEdi
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { typeContextOf } from '../../domain/structure/structureContext';
 import type { EntityStore } from '../../stores/EntityStore';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { failureOf } from '../../core/http/writeResult';
 import { idErrorMessage, validateEntityId } from './entityFields';
 
@@ -24,14 +24,14 @@ type TProps = {
     type: TStructTypeDto;
     catalog: string;
     entities: EntityStore;
-    structure: StructureStore;
+    structure: StructureModule;
     onCreated: (entry: TCatalogEntryDto) => void;
     onClose: () => void;
 };
 
 const initialValues = (
     type: TStructTypeDto,
-    structure: StructureStore
+    structure: StructureModule
 ): TValueRecord => {
     const values = typeDefault(
         { t: 'object', fields: type.fields },

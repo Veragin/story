@@ -3,14 +3,14 @@ import type { TStructTypeDto } from '@story/protocol';
 import { capitalize } from '@story/shared';
 import { SideMenu } from '../../components/layout/SideMenu';
 import { router } from '../../shell';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { CatalogFormStore } from './CatalogFormStore';
 import { openCreateCatalogEntry } from './entityDialogs';
 import { displayText } from '../../domain/passageText';
 
 type TProps = {
     store: CatalogFormStore;
-    structure: StructureStore;
+    structure: StructureModule;
     catalog: string;
     type: TStructTypeDto | undefined;
 };

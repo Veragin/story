@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../core/http/ApiError';
+import { ModulesContext } from '../../../app/useModules';
 import {
     $,
     $$,
@@ -25,14 +26,14 @@ describe('ChapterInfoDialog', () => {
 
     const open = async (chapterId: string) => {
         await mountAsync(
-            <ChapterInfoDialog
-                chapterId={chapterId}
-                api={stores.api}
-                structure={stores.structure}
-                entities={stores.entities}
-                events={stores.events}
-                onClose={onClose}
-            />
+            <ModulesContext.Provider value={stores.modules}>
+                <ChapterInfoDialog
+                    chapterId={chapterId}
+                    api={stores.api}
+                    events={stores.events}
+                    onClose={onClose}
+                />
+            </ModulesContext.Provider>
         );
         await act(settle);
     };

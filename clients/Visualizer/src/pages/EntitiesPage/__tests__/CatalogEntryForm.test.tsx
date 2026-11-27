@@ -104,19 +104,22 @@ describe('CatalogEntryForm', () => {
 
     it('shows the cleared notice after a delete', async () => {
         const { api } = stores;
-        const character = (await api.getStructure()).types.find(
-            (t) => t.name === 'Character'
+        const character = (
+            await api.apis.structure.getStructure({})
+        ).types.find((t) => t.name === 'Character');
+        await api.apis.structure.updateType(
+            { name: 'Character' },
+            {
+                version: character?.version ?? '',
+                fields: [
+                    {
+                        key: 'race',
+                        type: { t: 'ref', name: 'Race' },
+                        optional: true,
+                    },
+                ],
+            }
         );
-        await api.updateType('Character', {
-            version: character?.version ?? '',
-            fields: [
-                {
-                    key: 'race',
-                    type: { t: 'ref', name: 'Race' },
-                    optional: true,
-                },
-            ],
-        });
         const thomas = await api.getEntity('characters', 'thomas');
         await api.updateEntity('characters', 'thomas', {
             version: thomas.version,

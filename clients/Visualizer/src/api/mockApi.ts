@@ -31,10 +31,10 @@ import { displayText, extractEdges } from '../domain/passageText';
 import { clone, fail, notFound } from '../core/mock/mockHelpers';
 import { createMockContext } from '../core/mock/mockContext';
 import { createMockSeed, type TMockSeed } from './mockData';
-import type { TMockHolder } from './mockInstances';
+import type { TMockHolder } from '../modules/StructureModule/mockInstances';
 import { createMockAiApi } from './mockAiApi';
 import { createMockEngineApi } from './mockEngineApi';
-import { createMockStructureApi } from './mockStructureApi';
+import { createStructureMock } from '../modules/StructureModule/structureMock';
 import type { TVisualizerApi } from './types';
 import type { StoryEvents } from '../core/events/StoryEvents';
 import type { TModuleApis } from '../app/modules';
@@ -125,7 +125,7 @@ export const createMockApi = ({
         images = new Map();
         sources = new Map();
         story = clone(MOCK_STORY);
-        for (const part of [structureApi, engineApi, ai]) part.load(s);
+        for (const part of [structureMock, engineApi, ai]) part.load(s);
         git.load();
         refreshDerived();
     };
@@ -297,7 +297,7 @@ export const createMockApi = ({
         ...[...chapters.values()].map(chapterHolder),
     ];
 
-    const structureApi = createMockStructureApi(ctx, {
+    const structureMock = createStructureMock(ctx, {
         holders,
         builtInIds: (target) =>
             target.source === 'chapters' ? [...chapters.keys()] : [...entities[target.kind].keys()],
@@ -307,7 +307,7 @@ export const createMockApi = ({
 
     const deletePlan = (kind: TEntityKind, id: string) => {
         const remaining = [...entities[kind].keys()].filter((key) => key !== id);
-        return structureApi.referencesTo(ENTITY_REF_NAMES[kind], id, remaining, `${kind}/${id}`);
+        return structureMock.referencesTo(ENTITY_REF_NAMES[kind], id, remaining, `${kind}/${id}`);
     };
 
     load(seed ?? createMockSeed());
@@ -561,8 +561,15 @@ export const createMockApi = ({
                 return { ok: true as const };
             }),
 
-        ...structureApi.routes,
         ...engineApi.routes,
+
+        listCatalogEntries: (name) => structureMock.catalogRoutes.listCatalogEntries({ name }),
+        createCatalogEntry: (name, body) => structureMock.catalogRoutes.createCatalogEntry({ name }, body),
+        getCatalogEntry: (name, id) => structureMock.catalogRoutes.getCatalogEntry({ name, id }),
+        updateCatalogEntry: (name, id, body) => structureMock.catalogRoutes.updateCatalogEntry({ name, id }, body),
+        deleteCatalogEntry: (name, id, body) => structureMock.catalogRoutes.deleteCatalogEntry({ name, id }, body),
+        getCatalogEntryReferences: (name, id) => structureMock.catalogRoutes.getCatalogEntryReferences({ name, id }),
+
         ...ai.routes,
 
         getSource: (owner, id) => reply(() => sourceOf(owner, id)),
@@ -650,10 +657,10 @@ export const createMockApi = ({
                 // as on the server: defaults for the author's required fields
                 const own =
                     kind === 'items'
-                        ? { props: { ...structureApi.userDefaults('TItemInfo'), ...given(body.props) } }
+                        ? { props: { ...structureMock.userDefaults('TItemInfo'), ...given(body.props) } }
                         : {
                               userFields: {
-                                  ...structureApi.userDefaults(ENTITY_REF_NAMES[kind]),
+                                  ...structureMock.userDefaults(ENTITY_REF_NAMES[kind]),
                                   ...given(body.userFields),
                               },
                           };
@@ -775,7 +782,7 @@ export const createMockApi = ({
                             : nextVersion();
             ctx.broadcast({ kind, id, version, op: 'updated' });
         },
-        apis: { git: git.routes },
+        apis: { git: git.routes, structure: structureMock.routes },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),
     };

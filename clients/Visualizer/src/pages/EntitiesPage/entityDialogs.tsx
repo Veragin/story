@@ -4,7 +4,7 @@ import type {
     TStructTypeDto,
 } from '@story/protocol';
 import { modals, router } from '../../shell';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { EntityStore } from '../../stores/EntityStore';
 import { CreateCatalogEntryDialog } from './CreateCatalogEntryDialog';
 import { CreateEntityDialog } from './CreateEntityDialog';
@@ -31,7 +31,7 @@ export const confirmDelete = (options: TConfirmDelete): Promise<boolean> =>
 export const openCreateEntity = (
     kind: TEntityKind,
     entities: EntityStore,
-    structure: StructureStore
+    structure: StructureModule
 ) =>
     modals.open((close) => (
         <CreateEntityDialog
@@ -50,7 +50,7 @@ export const openCreateCatalogEntry = (
     type: TStructTypeDto,
     catalog: string,
     entities: EntityStore,
-    structure: StructureStore
+    structure: StructureModule
 ) =>
     modals.open((close) => (
         <CreateCatalogEntryDialog

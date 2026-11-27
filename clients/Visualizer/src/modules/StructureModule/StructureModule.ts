@@ -8,6 +8,7 @@ import {
     type TFieldDesc,
     type TLiteralDto,
     type TOkDto,
+    type TRefTarget,
     type TStructTypeDto,
     type TStructureDto,
     type TUpdateLiteralBody,
@@ -15,31 +16,36 @@ import {
     type TUpdateTypeDto,
     type TVersion,
 } from '@story/protocol';
-import type { TVisualizerApi } from '../api';
-import { errorMessage } from '../core/http/errorMessage';
-import { ApiError } from '../core/http/ApiError';
-import { failureMessage, failureOf, type TWriteResult } from '../core/http/writeResult';
-import type { TOption } from '../domain/structure/option';
+import { errorMessage } from '../../core/http/errorMessage';
+import { ApiError } from '../../core/http/ApiError';
+import { failureMessage, failureOf, type TWriteResult } from '../../core/http/writeResult';
+import type { TOption } from '../../domain/structure/option';
 import {
     literalsVisibleIn,
     refTypeNamesOf,
     structNamesVisibleIn,
     type IStructureContext,
     type TVisibilityScope,
-} from '../domain/structure/structureContext';
-import type { EntityStore } from './EntityStore';
-import type { StoryEvents } from '../core/events/StoryEvents';
-import { Subscriptions } from '../core/events/Subscriptions';
+} from '../../domain/structure/structureContext';
+import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
+import type { TStructureApi } from './structureApi';
 
 export type TPrivateMembers = {
     types: readonly TStructTypeDto[];
     literals: readonly TLiteralDto[];
 };
 
-type TStructureStoreOptions = {
-    api: TVisualizerApi;
+type TStructureEntities = {
+    optionsOf(target: TRefTarget): TOption[];
+    ensureCatalogs(names: readonly string[]): void;
+    start(): () => void;
+};
+
+type TStructureModuleOptions = {
+    api: TStructureApi;
     events?: StoryEvents;
-    entities: EntityStore;
+    entities: TStructureEntities;
 };
 
 const EMPTY_STRUCTURE: TStructureDto = { version: '', literals: [], types: [] };
@@ -50,28 +56,29 @@ const replaceByName = <T extends { name: string }>(list: readonly T[], item: T):
 const withoutName = <T extends { name: string }>(list: readonly T[], name: string): T[] =>
     list.filter((x) => x.name !== name);
 
-export class StructureStore implements IStructureContext {
+export class StructureModule implements IStructureContext {
     structure: TStructureDto | null = null;
     loading = false;
     error: string | null = null;
     // a refused write the author did not see as a returned result (the LiteralInput "+ Add" path)
     writeError: string | null = null;
 
-    private readonly api: TVisualizerApi;
-    private readonly entities: EntityStore;
+    private readonly api: TStructureApi;
+    private readonly entities: TStructureEntities;
     private readonly subscriptions: Subscriptions;
     private loadToken = 0;
 
-    constructor({ api, events, entities }: TStructureStoreOptions) {
+    constructor({ api, events, entities }: TStructureModuleOptions) {
         this.api = api;
         this.entities = entities;
         this.subscriptions = new Subscriptions({
             events,
             subscribe: (events) => [events.subscribe('structure', () => void this.load())],
             resync: () => void this.load(),
+            acquire: () => [this.entities.start()],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<StructureStore, 'api' | 'entities'>(
+        makeAutoObservable<StructureModule, 'api' | 'entities'>(
             this,
             { api: false, entities: false, structure: observable.ref },
             { autoBind: true }
@@ -188,7 +195,7 @@ export class StructureStore implements IStructureContext {
         const token = ++this.loadToken;
         this.loading = true;
         try {
-            const structure = await this.api.getStructure();
+            const structure = await this.api.getStructure({});
             runInAction(() => {
                 if (token !== this.loadToken) return;
                 this.structure = structure;
@@ -209,7 +216,7 @@ export class StructureStore implements IStructureContext {
     async addLiteralValue(name: string, value: string): Promise<boolean> {
         this.writeError = null;
         const result = await this.mutate(
-            () => this.api.addLiteralValue(name, { value }),
+            () => this.api.addLiteralValue({ name }, { value }),
             (literal) => this.patch({ literals: replaceByName(this.literals, literal) })
         );
         if (result.status === 'ok' || result.status === 'exists') return true;
@@ -225,42 +232,42 @@ export class StructureStore implements IStructureContext {
 
     createType(body: TCreateTypeBody): Promise<TWriteResult<TStructTypeDto>> {
         return this.mutate(
-            () => this.api.createType(body),
+            () => this.api.createType({}, body),
             (type) => this.patch({ types: replaceByName(this.types, type) })
         );
     }
 
     updateType(name: string, body: TUpdateTypeBody): Promise<TWriteResult<TUpdateTypeDto>> {
         return this.mutate(
-            () => this.api.updateType(name, body),
+            () => this.api.updateType({ name }, body),
             ({ type }) => this.patch({ types: replaceByName(this.types, type) })
         );
     }
 
     deleteType(name: string, version: TVersion): Promise<TWriteResult<TOkDto>> {
         return this.mutate(
-            () => this.api.deleteType(name, { version }),
+            () => this.api.deleteType({ name }, { version }),
             () => this.patch({ types: withoutName(this.types, name) })
         );
     }
 
     createLiteral(body: TCreateLiteralBody): Promise<TWriteResult<TLiteralDto>> {
         return this.mutate(
-            () => this.api.createLiteral(body),
+            () => this.api.createLiteral({}, body),
             (literal) => this.patch({ literals: replaceByName(this.literals, literal) })
         );
     }
 
     updateLiteral(name: string, body: TUpdateLiteralBody): Promise<TWriteResult<TLiteralDto>> {
         return this.mutate(
-            () => this.api.updateLiteral(name, body),
+            () => this.api.updateLiteral({ name }, body),
             (literal) => this.patch({ literals: replaceByName(this.literals, literal) })
         );
     }
 
     deleteLiteral(name: string, version: TVersion): Promise<TWriteResult<TOkDto>> {
         return this.mutate(
-            () => this.api.deleteLiteral(name, { version }),
+            () => this.api.deleteLiteral({ name }, { version }),
             () => this.patch({ literals: withoutName(this.literals, name) })
         );
     }

@@ -4,7 +4,8 @@ import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
 import type { TEntityKind } from '@story/protocol';
 import { storyEvents } from '../../api';
-import { entityStore, structureStore } from '../../context';
+import { useModules } from '../../app/useModules';
+import type { TModules } from '../../app/modules';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import { PageContainer, router } from '../../shell';
 import { CatalogEntryForm } from './CatalogEntryForm';
@@ -31,26 +32,22 @@ let store: EntityFormStore | null = null;
 let catalogStore: CatalogFormStore | null = null;
 
 // module-level so switching tabs keeps the selection and drafts
-const getEntityFormStore = () =>
-    (store ??= new EntityFormStore({
-        entities: entityStore,
-        events: storyEvents,
-    }));
+const getEntityFormStore = ({ entities }: TModules) =>
+    (store ??= new EntityFormStore({ entities, events: storyEvents }));
 
-const getCatalogFormStore = () =>
-    (catalogStore ??= new CatalogFormStore({
-        entities: entityStore,
-        events: storyEvents,
-    }));
+const getCatalogFormStore = ({ entities }: TModules) =>
+    (catalogStore ??= new CatalogFormStore({ entities, events: storyEvents }));
 
 const catalogTab = (catalog: string) => `catalog:${catalog}`;
 
 export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
-    const s = getEntityFormStore();
-    const c = getCatalogFormStore();
+    const modules = useModules();
+    const { structure } = modules;
+    const s = getEntityFormStore(modules);
+    const c = getCatalogFormStore(modules);
 
     useEffect(() => {
-        const releaseStructure = structureStore.start();
+        const releaseStructure = structure.start();
         const dispose = s.start();
         const disposeCatalogs = c.start();
         void s.refreshSelected();
@@ -60,7 +57,7 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
             dispose();
             releaseStructure();
         };
-    }, [s, c]);
+    }, [s, c, structure]);
 
     useEffect(() => {
         if (catalog) {
@@ -78,7 +75,7 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
     }, [s, c, kind, catalog, id]);
 
     const current = catalog ? catalogTab(catalog) : (kind ?? s.kind);
-    const catalogType = structureStore.types.find(
+    const catalogType = structure.types.find(
         (type) => type.catalog?.name === catalog
     );
     const kindLabel =
@@ -93,7 +90,7 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
                 id: s.lastIdOf(k.kind),
             }),
         })),
-        ...structureStore.storyClasses.flatMap(({ catalog: ref }) =>
+        ...structure.storyClasses.flatMap(({ catalog: ref }) =>
             ref
                 ? [
                       {
@@ -137,14 +134,14 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
                     catalog ? (
                         <CatalogList
                             store={c}
-                            structure={structureStore}
+                            structure={structure}
                             catalog={catalog}
                             type={catalogType}
                         />
                     ) : (
                         <EntityList
                             store={s}
-                            structure={structureStore}
+                            structure={structure}
                             title={kindLabel}
                         />
                     )
@@ -153,7 +150,7 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
                 {catalog ? (
                     <CatalogEntryForm store={c} type={catalogType} />
                 ) : (
-                    <EntityForm store={s} structure={structureStore} />
+                    <EntityForm store={s} structure={structure} />
                 )}
             </MasterDetailPage>
         </PageContainer>

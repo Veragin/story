@@ -59,12 +59,15 @@ describe('CatalogFormStore', () => {
     });
 
     it('deletes an entry, clearing the values that pointed at it', async () => {
-        const structure = await api.getStructure();
+        const structure = await api.apis.structure.getStructure({});
         const character = structure.types.find((t) => t.name === 'Character');
-        await api.updateType('Character', {
-            version: character?.version ?? '',
-            fields: [{ key: 'race', type: { t: 'ref', name: 'Race' }, optional: true }],
-        });
+        await api.apis.structure.updateType(
+            { name: 'Character' },
+            {
+                version: character?.version ?? '',
+                fields: [{ key: 'race', type: { t: 'ref', name: 'Race' }, optional: true }],
+            }
+        );
         const thomas = await api.getEntity('characters', 'thomas');
         await api.updateEntity('characters', 'thomas', { version: thomas.version, userFields: { race: 'elf' } });
 
@@ -83,12 +86,15 @@ describe('CatalogFormStore', () => {
     });
 
     it('sets a required reference to the first remaining id, and refuses when none is left', async () => {
-        const structure = await api.getStructure();
+        const structure = await api.apis.structure.getStructure({});
         const character = structure.types.find((t) => t.name === 'Character');
-        await api.updateType('Character', {
-            version: character?.version ?? '',
-            fields: [{ key: 'race', type: { t: 'ref', name: 'Race' }, optional: false }],
-        });
+        await api.apis.structure.updateType(
+            { name: 'Character' },
+            {
+                version: character?.version ?? '',
+                fields: [{ key: 'race', type: { t: 'ref', name: 'Race' }, optional: false }],
+            }
+        );
         expect(((await api.getEntity('characters', 'thomas')) as TCharacterDto).userFields).toEqual({ race: 'elf' });
 
         await store.show('races', 'elf');

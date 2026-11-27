@@ -13,6 +13,7 @@ import {
     settle,
     type TMockStores,
 } from '../../../stores/__tests__/mockStores';
+import { ModulesContext } from '../../../app/useModules';
 import { TimelineStore } from '../TimelineStore';
 import { ChapterSidebar } from '../ChapterSidebar';
 
@@ -36,12 +37,9 @@ describe('ChapterSidebar', () => {
         await store.load();
         store.select({ kind: 'chapter', id: CHAPTER });
         await mountAsync(
-            <ChapterSidebar
-                store={store}
-                chapterId={CHAPTER}
-                entities={stores.entities}
-                structure={stores.structure}
-            />
+            <ModulesContext.Provider value={stores.modules}>
+                <ChapterSidebar store={store} chapterId={CHAPTER} />
+            </ModulesContext.Provider>
         );
         await act(settle);
     });

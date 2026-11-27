@@ -6,11 +6,11 @@ import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { structNameMessage } from '../../domain/structure/structureRows';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { failureMessage } from '../../core/http/writeResult';
 
 type TProps = {
-    structure: StructureStore;
+    structure: StructureModule;
     owner?: string;
     onCreated: (type: TStructTypeDto) => void;
     onClose: () => void;

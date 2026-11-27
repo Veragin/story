@@ -14,7 +14,8 @@ import { EntitiesPage } from '../pages/EntitiesPage/EntitiesPage';
 import { StructurePage } from '../pages/StructurePage/StructurePage';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { StructureContext } from '../domain/structure/structureContext';
-import { aiStore, structureStore } from '../context';
+import { useModules } from '../app/useModules';
+import { aiStore } from '../context';
 import { AiSidebar } from '../features/AiSidebar/AiSidebar';
 
 // CodeMirror stays out of the main bundle until the tab opens
@@ -62,6 +63,7 @@ const renderPage = (route: TRoute) => {
 };
 
 export const Shell = observer(() => {
+    const { structure } = useModules();
     useEffect(() => {
         router.start();
         return () => router.stop();
@@ -70,7 +72,7 @@ export const Shell = observer(() => {
     return (
         <SRoot>
             <TopBar />
-            <StructureContext.Provider value={structureStore}>
+            <StructureContext.Provider value={structure}>
                 <SMain>
                     {aiStore.visible && <AiSidebar store={aiStore} />}
                     <SPage>

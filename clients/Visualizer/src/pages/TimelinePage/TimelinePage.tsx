@@ -5,7 +5,7 @@ import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import { spacingCss } from '@story/ui';
 import { api, storyEvents } from '../../api';
-import { entityStore, structureStore, useVisualizerStore } from '../../context';
+import { useVisualizerStore } from '../../context';
 import { AddButton } from '../../components/buttons/AddButton';
 import { HelpButton } from '../../components/buttons/HelpButton';
 import { HintText } from '../../components/feedback/HintText';
@@ -180,8 +180,6 @@ export const TimelinePage = observer(() => {
                         key={selectedChapterId}
                         store={store}
                         chapterId={selectedChapterId}
-                        entities={entityStore}
-                        structure={structureStore}
                     />
                 )}
             </SStage>

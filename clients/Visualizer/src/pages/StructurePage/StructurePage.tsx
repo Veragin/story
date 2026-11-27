@@ -2,7 +2,8 @@ import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
-import { entityStore, structureStore } from '../../context';
+import { useModules } from '../../app/useModules';
+import type { TModules } from '../../app/modules';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
@@ -20,23 +21,13 @@ type TProps = {
 let editor: StructureEditorStore | null = null;
 
 // module-level so switching tabs keeps the selection and the draft
-const getEditor = () =>
-    (editor ??= new StructureEditorStore({
-        structure: structureStore,
-        entities: entityStore,
-    }));
+const getEditor = ({ structure, entities }: TModules) =>
+    (editor ??= new StructureEditorStore({ structure, entities }));
 
 export const StructurePage = observer(({ section, name }: TProps) => {
-    const e = getEditor();
+    const e = getEditor(useModules());
 
-    useEffect(() => {
-        const releaseEntities = entityStore.start();
-        const stop = e.start();
-        return () => {
-            stop();
-            releaseEntities();
-        };
-    }, [e]);
+    useEffect(() => e.start(), [e]);
 
     useEffect(() => {
         if (!section && e.name) {

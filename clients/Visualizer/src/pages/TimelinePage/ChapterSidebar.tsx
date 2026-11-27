@@ -12,97 +12,90 @@ import { SidebarHeading } from '../../components/layout/SidebarHeading';
 import { SidebarMeta } from '../../components/layout/SidebarMeta';
 import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SidebarToolbar } from '../../components/layout/SidebarToolbar';
-import type { EntityStore } from '../../stores/EntityStore';
-import type { StructureStore } from '../../stores/StructureStore';
+import { useEffect } from 'react';
+import { useModules } from '../../app/useModules';
 import { ChapterInfoAlerts } from '../../features/ChapterInfoForm/ChapterInfoAlerts';
 import { ChapterInfoEditorForm } from '../../features/ChapterInfoForm/ChapterInfoEditorForm';
 import { useChapterInfoEditor } from '../../features/ChapterInfoForm/useChapterInfoEditor';
-import { useStructureStores } from '../../features/ChapterInfoForm/useStructureStores';
 import type { TimelineStore } from './TimelineStore';
 import { ChapterParents } from './ChapterParents';
 
 type TProps = {
     store: TimelineStore;
     chapterId: string;
-    entities: EntityStore;
-    structure: StructureStore;
 };
 
-export const ChapterSidebar = observer(
-    ({ store, chapterId, entities, structure }: TProps) => {
-        useStructureStores(entities, structure);
-        const editor = useChapterInfoEditor(chapterId, store.api, store.events);
-        const title = store.chapterTitle(chapterId);
+export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
+    const { structure } = useModules();
+    useEffect(() => structure.start(), [structure]);
+    const editor = useChapterInfoEditor(chapterId, store.api, store.events);
+    const title = store.chapterTitle(chapterId);
 
-        return (
-            <SideDrawer>
-                <Sidebar
-                    label={_('Chapter %s', title)}
-                    data-testid="chapter-sidebar"
-                >
-                    <SidebarToolbar
-                        start={
-                            <>
-                                <TooltipIconButton
-                                    title={_('Delete chapter')}
-                                    icon={DeleteIcon}
-                                    tone="error"
-                                    disabled={editor.saving}
-                                    onClick={() => void store.deleteSelected()}
-                                    data-action="delete"
-                                />
-                                <TooltipIconButton
-                                    title={_('Open passages')}
-                                    icon={OpenInNewIcon}
-                                    tone="inherit"
-                                    onClick={() => store.openChapter(chapterId)}
-                                    data-action="open"
-                                />
-                                <TooltipIconButton
-                                    title={_('Edit chapter source')}
-                                    icon={CodeIcon}
-                                    tone="inherit"
-                                    onClick={() =>
-                                        openSourceEditor(
-                                            'chapter',
-                                            chapterId,
-                                            store.api,
-                                            store.events
-                                        )
-                                    }
-                                    data-action="edit-source"
-                                />
-                            </>
-                        }
-                        end={
-                            <>
-                                <SaveControls store={editor} />
-                                <TooltipIconButton
-                                    title={_('Close')}
-                                    icon={CloseIcon}
-                                    tone="inherit"
-                                    onClick={() => store.select(null)}
-                                    data-action="close"
-                                />
-                            </>
-                        }
-                    />
-                    <SidebarHeading title={title} badge={_('chapter')} />
-                    <SidebarMeta values={[chapterId]} />
-                    <ChapterInfoAlerts store={editor} />
-                    <ErrorAlert error={editor.error} />
-                    <ChapterInfoEditorForm
-                        store={editor}
-                        structure={structure}
-                        parents={
-                            <ChapterParents
-                                store={store}
-                                chapterId={chapterId}
+    return (
+        <SideDrawer>
+            <Sidebar
+                label={_('Chapter %s', title)}
+                data-testid="chapter-sidebar"
+            >
+                <SidebarToolbar
+                    start={
+                        <>
+                            <TooltipIconButton
+                                title={_('Delete chapter')}
+                                icon={DeleteIcon}
+                                tone="error"
+                                disabled={editor.saving}
+                                onClick={() => void store.deleteSelected()}
+                                data-action="delete"
                             />
-                        }
-                    />
-                </Sidebar>
-            </SideDrawer>
-        );
-    }
-);
+                            <TooltipIconButton
+                                title={_('Open passages')}
+                                icon={OpenInNewIcon}
+                                tone="inherit"
+                                onClick={() => store.openChapter(chapterId)}
+                                data-action="open"
+                            />
+                            <TooltipIconButton
+                                title={_('Edit chapter source')}
+                                icon={CodeIcon}
+                                tone="inherit"
+                                onClick={() =>
+                                    openSourceEditor(
+                                        'chapter',
+                                        chapterId,
+                                        store.api,
+                                        store.events
+                                    )
+                                }
+                                data-action="edit-source"
+                            />
+                        </>
+                    }
+                    end={
+                        <>
+                            <SaveControls store={editor} />
+                            <TooltipIconButton
+                                title={_('Close')}
+                                icon={CloseIcon}
+                                tone="inherit"
+                                onClick={() => store.select(null)}
+                                data-action="close"
+                            />
+                        </>
+                    }
+                />
+                <SidebarHeading title={title} badge={_('chapter')} />
+                <SidebarMeta values={[chapterId]} />
+                <ChapterInfoAlerts store={editor} />
+                <ErrorAlert error={editor.error} />
+                <ChapterInfoEditorForm
+                    store={editor}
+                    structure={structure}
+                    parents={
+                        <ChapterParents store={store} chapterId={chapterId} />
+                    }
+                />
+            </Sidebar>
+        </SideDrawer>
+    );
+});

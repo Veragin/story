@@ -1,12 +1,12 @@
 import { observer } from 'mobx-react-lite';
 import type { TValue, TValueRecord } from '@story/protocol';
 import { FormValueEditor } from '../../features/valueEditors/FormValueEditor';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { EntityFormStore } from './EntityFormStore';
 
 type TProps = {
     store: EntityFormStore;
-    structure: StructureStore;
+    structure: StructureModule;
     typeName: string;
     values: TValueRecord | undefined;
 };

@@ -12,12 +12,12 @@ import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { catalogNameError } from '../../components/dialog/idMessages';
 import { structNameMessage } from '../../domain/structure/structureRows';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { failureMessage } from '../../core/http/writeResult';
 import { catalogNameOf } from './structureText';
 
 type TProps = {
-    structure: StructureStore;
+    structure: StructureModule;
     onCreated: (type: TStructTypeDto) => void;
     onClose: () => void;
 };

@@ -3,34 +3,25 @@ import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { storyEvents, type TVisualizerApi } from '../../api';
 import { displayText } from '../../domain/passageText';
-import type { EntityStore } from '../../stores/EntityStore';
-import type { StructureStore } from '../../stores/StructureStore';
+import { useEffect } from 'react';
+import { useModules } from '../../app/useModules';
 import { ChapterInfoAlerts } from './ChapterInfoAlerts';
 import { ChapterInfoEditorForm } from './ChapterInfoEditorForm';
 import { useChapterInfoEditor } from './useChapterInfoEditor';
-import { useStructureStores } from './useStructureStores';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 
 type TProps = {
     chapterId: string;
     api: TVisualizerApi;
-    structure: StructureStore;
-    entities: EntityStore;
     events?: StoryEvents;
     onClose: () => void;
 };
 
 export const ChapterInfoDialog = observer(
-    ({
-        chapterId,
-        api,
-        structure,
-        entities,
-        events = storyEvents,
-        onClose,
-    }: TProps) => {
+    ({ chapterId, api, events = storyEvents, onClose }: TProps) => {
         const store = useChapterInfoEditor(chapterId, api, events);
-        useStructureStores(entities, structure);
+        const { structure } = useModules();
+        useEffect(() => structure.start(), [structure]);
 
         const close = () => {
             store.discard();

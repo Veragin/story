@@ -1,4 +1,3 @@
-import type { TStoryAccessDto } from '@story/protocol';
 import { createHttpApi } from '../api/httpApi';
 import type { TMockApi } from '../api/mockApi';
 import { auth, HTTP_OPTIONS, request, storyEvents } from '../api/session';
@@ -7,28 +6,41 @@ import type { StoryEvents } from '../core/events/StoryEvents';
 import type { TRequest } from '../core/http/request';
 import { createGitApi, type TGitApi } from '../modules/GitModule/gitApi';
 import { GitModule } from '../modules/GitModule/GitModule';
+import { createStructureApi, type TStructureApi } from '../modules/StructureModule/structureApi';
+import { StructureModule } from '../modules/StructureModule/StructureModule';
+import { EntityStore } from '../stores/EntityStore';
 
 export type TModuleApis = {
     git: TGitApi;
+    structure: TStructureApi;
 };
 
 export type TModules = {
     git: GitModule;
+    structure: StructureModule;
+    entities: EntityStore;
 };
 
 export type TModuleDeps = {
     events?: StoryEvents;
     auth?: { onLogin: (listener: () => void) => () => void };
-    storyAccess: () => Promise<TStoryAccessDto>;
+    // the flat API, for the domains that are not modules yet
+    legacy: TVisualizerApi;
 };
 
 export const createModuleApis = (request: TRequest): TModuleApis => ({
     git: createGitApi(request),
+    structure: createStructureApi(request),
 });
 
-export const buildModules = (apis: TModuleApis, { events, auth, storyAccess }: TModuleDeps): TModules => ({
-    git: new GitModule({ api: apis.git, storyAccess, events, auth }),
-});
+export const buildModules = (apis: TModuleApis, { events, auth, legacy }: TModuleDeps): TModules => {
+    const entities = new EntityStore({ api: legacy, events });
+    return {
+        git: new GitModule({ api: apis.git, storyAccess: legacy.getStoryAccess, events, auth }),
+        structure: new StructureModule({ api: apis.structure, events, entities }),
+        entities,
+    };
+};
 
 type TBackend = { api: TVisualizerApi; modules: TModules };
 
@@ -36,7 +48,7 @@ let backend: TBackend | null = null;
 
 const backendOn = (api: TVisualizerApi, apis: TModuleApis): TBackend => ({
     api,
-    modules: buildModules(apis, { events: storyEvents, auth, storyAccess: api.getStoryAccess }),
+    modules: buildModules(apis, { events: storyEvents, auth, legacy: api }),
 });
 
 export const legacyBackend = (): TBackend =>

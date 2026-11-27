@@ -46,6 +46,8 @@ const visualizerLayer = (layer, allowed) => ({
     except: [layer, ...allowed].map((l) => `**/${VISUALIZER_SRC}/${l}/**`),
 });
 
+const VISUALIZER_MODULES_ZONE = visualizerLayer('modules', ['core', 'domain', 'utils']);
+
 const boundaryZones = [
     zone(
         pkg('shared'),
@@ -146,7 +148,7 @@ const boundaryZones = [
     visualizerLayer('canvas', ['utils']),
     visualizerLayer('core', ['utils']),
     visualizerLayer('domain', ['utils']),
-    visualizerLayer('modules', ['core', 'domain', 'utils']),
+    VISUALIZER_MODULES_ZONE,
 ];
 
 // the template lies under the server but is a story, so it gets a story's zones
@@ -177,6 +179,19 @@ export default tseslint.config(
         },
         rules: {
             'import/no-restricted-paths': ['error', { basePath: import.meta.dirname, zones: boundaryZones }],
+        },
+    },
+    {
+        // a module's tests may run it against the whole mock backend (test-utils/mockModules)
+        files: [`${VISUALIZER_SRC}/modules/**/__tests__/**`],
+        rules: {
+            'import/no-restricted-paths': [
+                'error',
+                {
+                    basePath: import.meta.dirname,
+                    zones: boundaryZones.filter((z) => z !== VISUALIZER_MODULES_ZONE),
+                },
+            ],
         },
     },
     {

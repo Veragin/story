@@ -11,7 +11,7 @@ import {
 import type { TStructureSection } from '../../shell';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { TWriteResult } from '../../core/http/writeResult';
 import { Subscriptions } from '../../core/events/Subscriptions';
 import { privateOwnerOf } from '../../domain/structure/structureContext';
@@ -44,14 +44,14 @@ export class StructureEditorStore {
     // the last failed type save was refused by instances, which a reset can fix
     canResetIncompatible = false;
 
-    readonly structure: StructureStore;
+    readonly structure: StructureModule;
     readonly entities: EntityStore;
     readonly type: DraftResource<TStructTypeDto, TTypeDraft>;
     readonly literal: DraftResource<TLiteralDto, TLiteralValueRow[]>;
     private resetIncompatible = false;
     private readonly subscriptions: Subscriptions;
 
-    constructor({ structure, entities }: { structure: StructureStore; entities: EntityStore }) {
+    constructor({ structure, entities }: { structure: StructureModule; entities: EntityStore }) {
         this.structure = structure;
         this.entities = entities;
         this.subscriptions = new Subscriptions({

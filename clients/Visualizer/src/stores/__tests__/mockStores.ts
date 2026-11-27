@@ -1,35 +1,29 @@
-import { createMockApi, type TMockApi } from '../../api/mockApi';
-import { EntityStore } from '../EntityStore';
-import { StructureStore } from '../StructureStore';
-import { StoryEvents } from '../../core/events/StoryEvents';
+import type { TMockApi } from '../../api/mockApi';
+import type { EntityStore } from '../EntityStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
+import type { StoryEvents } from '../../core/events/StoryEvents';
+import type { TModules } from '../../app/modules';
+import { createMockModules } from '../../test-utils/mockModules';
+
+export { settle } from '../../core/mock/mockHelpers';
 
 export type TMockStores = {
     api: TMockApi;
     events: StoryEvents;
+    modules: TModules;
     entities: EntityStore;
-    structure: StructureStore;
+    structure: StructureModule;
     release: () => void;
 };
 
 export const createMockStores = (): TMockStores => {
-    const events = new StoryEvents({ createEventSource: undefined });
-    const api = createMockApi({ events });
-    const entities = new EntityStore({ api, events });
-    const structure = new StructureStore({ api, events, entities });
-    const releaseEntities = entities.start();
-    const releaseStructure = structure.start();
+    const { api, events, modules } = createMockModules();
     return {
         api,
         events,
-        entities,
-        structure,
-        release: () => {
-            releaseStructure();
-            releaseEntities();
-        },
+        modules,
+        entities: modules.entities,
+        structure: modules.structure,
+        release: modules.structure.start(),
     };
-};
-
-export const settle = async () => {
-    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };

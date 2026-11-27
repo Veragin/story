@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TItemDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { EntityStore } from '../../../stores/EntityStore';
-import { StructureStore } from '../../../stores/StructureStore';
+import { StructureModule } from '../../../modules/StructureModule/StructureModule';
 import { StructureEditorStore } from '../StructureEditorStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
@@ -15,7 +15,7 @@ const flush = async () => {
 describe('StructureEditorStore', () => {
     let api: TMockApi;
     let entities: EntityStore;
-    let structure: StructureStore;
+    let structure: StructureModule;
     let editor: StructureEditorStore;
     let stop: () => void;
 
@@ -23,7 +23,7 @@ describe('StructureEditorStore', () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         entities = new EntityStore({ api, events });
-        structure = new StructureStore({ api, events, entities });
+        structure = new StructureModule({ api: api.apis.structure, events, entities });
         editor = new StructureEditorStore({ structure, entities });
         const releaseEntities = entities.start();
         const stopEditor = editor.start();
@@ -117,10 +117,13 @@ describe('StructureEditorStore', () => {
         editor.show('types', 'Race');
         editor.setRows([...(editor.type.draft?.rows ?? []).slice(0, 1)]);
         const base = editor.type.base;
-        await api.updateType('Race', {
-            version: base?.version ?? '',
-            fields: [...(base?.fields ?? []), { key: 'note', type: { t: 'string' }, optional: true }],
-        });
+        await api.apis.structure.updateType(
+            { name: 'Race' },
+            {
+                version: base?.version ?? '',
+                fields: [...(base?.fields ?? []), { key: 'note', type: { t: 'string' }, optional: true }],
+            }
+        );
         await flush();
         expect(editor.type.stale?.current?.fields.map((f) => f.key)).toEqual(['name', 'strength', 'note']);
 

@@ -59,15 +59,6 @@ export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => 
         deleteEntity: (kind, id, body) => request('deleteEntity', { kind, id }, body),
         getEntityReferences: (kind, id) => request('getEntityReferences', { kind, id }),
 
-        getStructure: () => request('getStructure', {}),
-        createType: (body) => request('createType', {}, body),
-        updateType: (name, body) => request('updateType', { name }, body),
-        deleteType: (name, body) => request('deleteType', { name }, body),
-        createLiteral: (body) => request('createLiteral', {}, body),
-        updateLiteral: (name, body) => request('updateLiteral', { name }, body),
-        addLiteralValue: (name, body) => request('addLiteralValue', { name }, body),
-        deleteLiteral: (name, body) => request('deleteLiteral', { name }, body),
-
         listCatalogEntries: (name) => request('listCatalogEntries', { name }),
         createCatalogEntry: (name, body) => request('createCatalogEntry', { name }, body),
         getCatalogEntry: (name, id) => request('getCatalogEntry', { name, id }),

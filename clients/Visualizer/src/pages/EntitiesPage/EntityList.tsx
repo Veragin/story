@@ -1,14 +1,14 @@
 import { observer } from 'mobx-react-lite';
 import { SideMenu } from '../../components/layout/SideMenu';
 import { router } from '../../shell';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { openCreateEntity } from './entityDialogs';
 import type { EntityFormStore } from './EntityFormStore';
 import { displayText } from '../../domain/passageText';
 
 type TProps = {
     store: EntityFormStore;
-    structure: StructureStore;
+    structure: StructureModule;
     title: string;
 };
 

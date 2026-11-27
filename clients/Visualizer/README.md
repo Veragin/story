@@ -41,7 +41,8 @@ clients/
     src/canvas/       the Canvas library: Scene, Camera, shapes, selection / vertex / line controllers (#/_canvas playground)
     src/shell/        top bar, hash router, control-bar slot, modals, keyboard helper
     src/pages/        MapPage, TimelinePage, ChapterPage, EntitiesPage, StructurePage, EnginePage, SettingsPage
-    src/stores/       shared stores: StructureStore (literals, classes, types), EntityStore (entity and catalog lists), DraftResource
+    src/modules/      typed server agents: GitModule, StructureModule (literals, classes, types)
+    src/stores/       EntityStore (entity and catalog lists), DraftResource
     src/pages/MapPage/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
     src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/, ChapterInfoForm/, git/, AiSidebar/
     src/components/   basic shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (CodeEditor), list/, buttons/, dialog/, feedback/, layout/

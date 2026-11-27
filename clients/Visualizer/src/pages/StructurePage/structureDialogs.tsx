@@ -1,12 +1,12 @@
 import type { TLiteralDto, TStructTypeDto } from '@story/protocol';
 import { modals } from '../../shell';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { CreateClassDialog } from './CreateClassDialog';
 import { CreateLiteralDialog } from './CreateLiteralDialog';
 import { CreateTypeDialog } from './CreateTypeDialog';
 
 export const askNewClass = (
-    structure: StructureStore
+    structure: StructureModule
 ): Promise<TStructTypeDto | null> =>
     modals.ask<TStructTypeDto | null>(
         (answer) => (
@@ -20,7 +20,7 @@ export const askNewClass = (
     );
 
 export const askNewType = (
-    structure: StructureStore,
+    structure: StructureModule,
     owner?: string
 ): Promise<TStructTypeDto | null> =>
     modals.ask<TStructTypeDto | null>(
@@ -36,7 +36,7 @@ export const askNewType = (
     );
 
 export const askNewLiteral = (
-    structure: StructureStore,
+    structure: StructureModule,
     owner?: string
 ): Promise<TLiteralDto | null> =>
     modals.ask<TLiteralDto | null>(

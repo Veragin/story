@@ -2,13 +2,13 @@ import type { ReactNode } from 'react';
 import { observer } from 'mobx-react-lite';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { StructureContext } from '../../domain/structure/structureContext';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { ChapterInfoForm } from './ChapterInfoForm';
 import type { ChapterInfoEditorStore } from './ChapterInfoEditorStore';
 
 type TProps = {
     store: ChapterInfoEditorStore;
-    structure: StructureStore;
+    structure: StructureModule;
     parents?: ReactNode;
 };
 

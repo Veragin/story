@@ -7,7 +7,7 @@ import { FormPage } from '../../components/layout/FormPage';
 import { FormFields } from '../../components/form/FormFields';
 import { Notices } from '../../features/resourceEditor/Notices';
 import { router } from '../../shell';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { confirmDelete } from './entityDialogs';
 import { EntityFields } from './EntityFields';
 import type { EntityFormStore } from './EntityFormStore';
@@ -15,7 +15,7 @@ import { displayText } from '../../domain/passageText';
 
 type TProps = {
     store: EntityFormStore;
-    structure: StructureStore;
+    structure: StructureModule;
 };
 
 const KIND_LABEL = {

@@ -1,8 +1,8 @@
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { EntityFormStore } from './EntityFormStore';
 
 export type TEntityFieldsProps<D> = {
     store: EntityFormStore;
-    structure: StructureStore;
+    structure: StructureModule;
     draft: D;
 };

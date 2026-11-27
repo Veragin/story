@@ -10,11 +10,11 @@ import { FormStringListInput } from '../../components/form/FormStringListInput';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { optionsOf } from '../../domain/structure/option';
 import { structNameMessage } from '../../domain/structure/structureRows';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { failureMessage } from '../../core/http/writeResult';
 
 type TProps = {
-    structure: StructureStore;
+    structure: StructureModule;
     owner?: string;
     onCreated: (literal: TLiteralDto) => void;
     onClose: () => void;
@@ -29,7 +29,7 @@ const isScope = (value: string | undefined): value is TScope =>
 
 const LITERALS_FILE = 'types/literals.ts';
 
-const storyFiles = (structure: StructureStore): string[] =>
+const storyFiles = (structure: StructureModule): string[] =>
     [
         ...new Set([
             ...structure.types.flatMap((type) => [
@@ -43,7 +43,7 @@ const storyFiles = (structure: StructureStore): string[] =>
         .sort();
 
 // a private literal is declared in its class's file under types/
-const ownerClasses = (structure: StructureStore): string[] =>
+const ownerClasses = (structure: StructureModule): string[] =>
     structure.classes
         .filter((type) => type.file.startsWith('types/'))
         .map((type) => type.name);

@@ -1,12 +1,12 @@
 import { observer } from 'mobx-react-lite';
 import type { TDataTypeDto, TMaybeCode, TValueRecord } from '@story/protocol';
 import { FormObjectEditor } from '../../features/valueEditors/FormObjectEditor';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { EntityFormStore } from './EntityFormStore';
 
 type TProps = {
     store: EntityFormStore;
-    structure: StructureStore;
+    structure: StructureModule;
     baseType: string | null;
     dataType: TDataTypeDto | undefined;
     value: TMaybeCode<TValueRecord>;

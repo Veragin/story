@@ -17,7 +17,7 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import { EntityStore } from '../../../stores/EntityStore';
-import { StructureStore } from '../../../stores/StructureStore';
+import { StructureModule } from '../../../modules/StructureModule/StructureModule';
 import { EntityForm } from '../EntityForm';
 import { EntityFormStore } from '../EntityFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -41,7 +41,7 @@ const seedWithUserFields = () => {
 describe('EntityForm', () => {
     let api: TMockApi;
     let entities: EntityStore;
-    let structure: StructureStore;
+    let structure: StructureModule;
     let store: EntityFormStore;
     let release: () => void;
 
@@ -50,7 +50,11 @@ describe('EntityForm', () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, seed: seedWithUserFields() });
         entities = new EntityStore({ api, events });
-        structure = new StructureStore({ api, events, entities });
+        structure = new StructureModule({
+            api: api.apis.structure,
+            events,
+            entities,
+        });
         store = new EntityFormStore({ entities, events, persist: false });
         const releaseStructure = structure.start();
         const dispose = store.start();

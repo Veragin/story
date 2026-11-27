@@ -9,16 +9,13 @@ import type {
     TClearedReferencesDto,
     TCreateCatalogEntryBody,
     TDeleteReferencesDto,
-    TAddLiteralValueBody,
     TChapterDto,
     TChapterLayoutDto,
     TChapterPassagesDto,
     TCreateChapterBody,
     TCreateEntityBody,
-    TCreateLiteralBody,
     TCreatePassageBody,
     TCreateTriggerBody,
-    TCreateTypeBody,
     TDeleteMapBody,
     TEditStoryInfoDto,
     TEngineSection,
@@ -29,7 +26,6 @@ import type {
     TGenerateImageBody,
     TGenerateImageResult,
     THealthDto,
-    TLiteralDto,
     TImageDto,
     TImageOwner,
     TMapDto,
@@ -40,8 +36,6 @@ import type {
     TSourceOwner,
     TStoryAccessDto,
     TStoryInfoDto,
-    TStructTypeDto,
-    TStructureDto,
     TTimelineLayoutDto,
     TTriggerDto,
     TUpdateChapterBody,
@@ -49,15 +43,12 @@ import type {
     TUpdateEngineSectionBody,
     TUpdateCatalogEntryBody,
     TUpdateEntityBody,
-    TUpdateLiteralBody,
     TUpdateMapBody,
     TUpdatePassageBody,
     TUpdateSourceBody,
     TUpdateStoryBody,
     TUpdateTimelineLayoutBody,
     TUpdateTriggerBody,
-    TUpdateTypeBody,
-    TUpdateTypeDto,
     TUploadImageBody,
     TVersionedBody,
 } from '@story/protocol';
@@ -102,15 +93,6 @@ export type TVisualizerApi = {
     updateEntity<K extends TEntityKind>(kind: K, id: string, body: TUpdateEntityBody<K>): Promise<TEntityDtoByKind[K]>;
     deleteEntity(kind: TEntityKind, id: string, body: TVersionedBody): Promise<TClearedReferencesDto>;
     getEntityReferences(kind: TEntityKind, id: string): Promise<TDeleteReferencesDto>;
-
-    getStructure(): Promise<TStructureDto>;
-    createType(body: TCreateTypeBody): Promise<TStructTypeDto>;
-    updateType(name: string, body: TUpdateTypeBody): Promise<TUpdateTypeDto>;
-    deleteType(name: string, body: TVersionedBody): Promise<TOkDto>;
-    createLiteral(body: TCreateLiteralBody): Promise<TLiteralDto>;
-    updateLiteral(name: string, body: TUpdateLiteralBody): Promise<TLiteralDto>;
-    addLiteralValue(name: string, body: TAddLiteralValueBody): Promise<TLiteralDto>;
-    deleteLiteral(name: string, body: TVersionedBody): Promise<TOkDto>;
 
     listCatalogEntries(name: string): Promise<TCatalogListDto>;
     createCatalogEntry(name: string, body: TCreateCatalogEntryBody): Promise<TCatalogEntryDto>;

@@ -14,10 +14,9 @@ import type {
     TTypeRef,
     TTriggerDto,
 } from '@story/protocol';
+import type { TSeed } from '../core/mock/mockHelpers';
 
 // hand-written copy: the client must not import `@story/data` at runtime
-
-type TSeed<T> = T extends unknown ? Omit<T, 'version'> : never;
 
 export type TMockSeed = {
     chapters: TSeed<TChapterDto>[];

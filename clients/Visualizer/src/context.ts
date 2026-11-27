@@ -4,8 +4,7 @@ import type { TMentionStores } from './ai/aiMentions';
 import { AiStore } from './ai/AiStore';
 import { PassageIndex } from './ai/PassageIndex';
 import { api, storyEvents, auth } from './api';
-import { EntityStore } from './stores/EntityStore';
-import { StructureStore } from './stores/StructureStore';
+import { legacyBackend } from './app/modules';
 
 export type TVisualizerStore = {
     timeManager: TimeManager;
@@ -14,15 +13,13 @@ export type TVisualizerStore = {
 export const [visualizerStoreContext, useVisualizerStore] =
     createSafeContext<TVisualizerStore>('VisualizerStoreContext');
 
-export const entityStore = new EntityStore({ api, events: storyEvents });
-
-export const structureStore = new StructureStore({ api, events: storyEvents, entities: entityStore });
+const { entities } = legacyBackend().modules;
 
 export const aiStore = new AiStore({
     api,
     auth,
-    entities: entityStore,
-    passages: new PassageIndex({ api, events: storyEvents, entities: entityStore }),
+    entities,
+    passages: new PassageIndex({ api, events: storyEvents, entities }),
 });
 
-export const mentionStores: TMentionStores = { entities: entityStore, passages: aiStore.passages };
+export const mentionStores: TMentionStores = { entities, passages: aiStore.passages };

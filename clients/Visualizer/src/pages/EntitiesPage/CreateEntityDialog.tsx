@@ -13,7 +13,7 @@ import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
 import { optionsOf } from '../../domain/structure/option';
 import type { EntityStore } from '../../stores/EntityStore';
-import type { StructureStore } from '../../stores/StructureStore';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import {
     buildCreateBody,
     createFields,
@@ -34,7 +34,7 @@ const TITLE: Record<TEntityKind, () => string> = {
 type TProps = {
     kind: TEntityKind;
     entities: EntityStore;
-    structure: StructureStore;
+    structure: StructureModule;
     onCreated: (entity: TEntityDto) => void;
     onClose: () => void;
 };
@@ -43,7 +43,7 @@ type TFormFields = Omit<TCreateForm, 'id' | 'name'>;
 
 const ITEM_TYPE_LITERAL = 'TItemType';
 
-const itemTypeLiteral = (structure: StructureStore): string => {
+const itemTypeLiteral = (structure: StructureModule): string => {
     const type = structure
         .fieldsOf(ENTITY_TYPE_NAMES.items.entity)
         .find((field) => field.key === 'type')?.type;

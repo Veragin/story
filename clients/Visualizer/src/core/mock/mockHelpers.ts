@@ -14,3 +14,5 @@ export const clone = <T>(value: T): T => structuredClone(value);
 export const settle = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
 };
+
+export type TSeed<T> = T extends unknown ? Omit<T, 'version'> : never;
