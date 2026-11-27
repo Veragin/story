@@ -20,7 +20,8 @@ const splitItem = (value: TValueRecord) => {
 
 export const ItemFields = observer(
     ({ store, structure, draft }: TEntityFieldsProps<TItemDto>) => {
-        const base = store.base?.kind === 'items' ? store.base : null;
+        const { base: current } = store.resource;
+        const base = current?.kind === 'items' ? current : null;
         const target = itemSourceForType(draft.type);
         const onChange = (next: TValueRecord) => {
             const { name, type, props } = splitItem(next);

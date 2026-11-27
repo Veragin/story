@@ -1,10 +1,9 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { styled, Tab, Tabs } from '@mui/material';
 import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
 import type { TEntityKind } from '@story/protocol';
 import { useModules } from '../../app/useModules';
-import type { TModules } from '../../app/useModules';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import { PageContainer, router } from '../../shell';
 import { CatalogEntryForm } from './CatalogEntryForm';
@@ -27,23 +26,12 @@ const KINDS: { kind: TEntityKind; label: () => string }[] = [
     { kind: 'items', label: () => _('Items') },
 ];
 
-let store: EntityFormStore | null = null;
-let catalogStore: CatalogFormStore | null = null;
-
-// module-level so switching tabs keeps the selection and drafts
-const getEntityFormStore = ({ entities, events }: TModules) =>
-    (store ??= new EntityFormStore({ entities, events }));
-
-const getCatalogFormStore = ({ entities, events }: TModules) =>
-    (catalogStore ??= new CatalogFormStore({ entities, events }));
-
 const catalogTab = (catalog: string) => `catalog:${catalog}`;
 
 export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
-    const modules = useModules();
-    const { structure } = modules;
-    const s = getEntityFormStore(modules);
-    const c = getCatalogFormStore(modules);
+    const { structure, entities, events } = useModules();
+    const [s] = useState(() => new EntityFormStore({ entities, events }));
+    const [c] = useState(() => new CatalogFormStore({ entities, events }));
 
     useEffect(() => {
         const releaseStructure = structure.start();

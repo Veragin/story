@@ -117,7 +117,7 @@ describe('EntityForm', () => {
         expect(store.changes).toEqual({
             userFields: { energy: 7, nickname: 'Tom' },
         });
-        await act(() => store.save());
+        await act(() => store.resource.save());
         let saved = (await api.apis.entities.getEntity({
             kind: 'characters',
             id: 'thomas',
@@ -128,7 +128,7 @@ describe('EntityForm', () => {
         expect(store.changes).toEqual({
             userFields: { energy: 7, nickname: null },
         });
-        await act(() => store.save());
+        await act(() => store.resource.save());
         saved = (await api.apis.entities.getEntity({
             kind: 'characters',
             id: 'thomas',
@@ -140,7 +140,7 @@ describe('EntityForm', () => {
         click(
             '[data-form-section="dataType"] [data-action="add-structure-field"]'
         );
-        const dataType = (store.draft as TCharacterDto).dataType;
+        const dataType = (store.resource.draft as TCharacterDto).dataType;
         expect(dataType?.fields?.map((f) => f.key)).toEqual([
             'knowsMagic',
             'field',
@@ -158,11 +158,11 @@ describe('EntityForm', () => {
                 `${section} select[aria-label="field type"]`
             );
         selectOption(kind(), 'ref');
-        expect((store.draft as TCharacterDto).dataType?.code).toBe(
+        expect((store.resource.draft as TCharacterDto).dataType?.code).toBe(
             '{ knowsMagic: boolean; field: TLocationId }'
         );
         selectOption(kind(), 'struct');
-        expect((store.draft as TCharacterDto).dataType?.code).toBe(
+        expect((store.resource.draft as TCharacterDto).dataType?.code).toBe(
             '{ knowsMagic: boolean; field: TStats }'
         );
     });

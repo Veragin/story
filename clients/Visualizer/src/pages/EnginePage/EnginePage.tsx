@@ -1,11 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import {
     ENGINE_SECTIONS,
     type TEngineSection,
     type TEngineSectionDto,
 } from '@story/protocol';
-import { useModules, type TModules } from '../../app/useModules';
+import { useModules } from '../../app/useModules';
 import {
     SideMenu,
     type TSideMenuEntry,
@@ -21,15 +21,6 @@ type TProps = {
     editor?: EngineEditorStore;
 };
 
-let engineEditor: EngineEditorStore | null = null;
-
-// module-level so switching tabs keeps the selection and the draft
-const getEngineEditor = (modules: TModules) =>
-    (engineEditor ??= new EngineEditorStore({
-        modules,
-        events: modules.events,
-    }));
-
 const secondaryOf = (dto: TEngineSectionDto | undefined) => {
     if (!dto) return undefined;
     if (!dto.exists) return _('default');
@@ -39,7 +30,11 @@ const secondaryOf = (dto: TEngineSectionDto | undefined) => {
 export const EnginePage = observer(
     ({ section, editor: editorOverride }: TProps) => {
         const modules = useModules();
-        const editor = editorOverride ?? getEngineEditor(modules);
+        const [editor] = useState(
+            () =>
+                editorOverride ??
+                new EngineEditorStore({ modules, events: modules.events })
+        );
         useEffect(() => editor.start(), [editor]);
 
         useEffect(() => {

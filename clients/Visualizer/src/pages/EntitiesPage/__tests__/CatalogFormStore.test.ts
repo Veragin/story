@@ -131,4 +131,11 @@ describe('CatalogFormStore', () => {
         expect(store.keeps({ page: 'catalog', catalog: 'races' })).toBe(false);
         expect(store.keeps({ page: 'entities' })).toBe(false);
     });
+
+    it('remembers the last entry per catalog for the next page visit', async () => {
+        await store.show('races', 'dwarf');
+        expect(new CatalogFormStore({ entities }).lastIdOf('races')).toBe('dwarf');
+        expect(await store.remove()).toBe(true);
+        expect(new CatalogFormStore({ entities }).lastIdOf('races')).toBeUndefined();
+    });
 });

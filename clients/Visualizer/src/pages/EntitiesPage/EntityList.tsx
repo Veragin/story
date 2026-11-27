@@ -44,7 +44,6 @@ export const EntityList = observer(({ store, structure, title }: TProps) => {
                             id: e.id,
                         }),
                         selected: store.selectedId === e.id,
-                        unsaved: store.hasDraft(kind, e.id),
                     })),
                 },
             ]}

@@ -6,6 +6,7 @@ import { SelectedResourceLoader } from '../../core/DraftResource/SelectedResourc
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import { writeResult } from '../../core/http/writeResult';
 import type { TRoute } from '../../shell';
+import { getUiState, setUiState } from '../../core/uiState';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
@@ -13,6 +14,11 @@ type TCatalogFormStoreOptions = {
     entities: EntitiesModule;
     events?: StoryEvents;
 };
+
+const SELECTION_KEY = 'catalogs.selection';
+
+const isSelection = (value: unknown): value is Record<string, string> =>
+    typeof value === 'object' && value !== null && Object.values(value).every((id) => typeof id === 'string');
 
 const isCatalogEntry = (value: unknown): value is TCatalogEntryDto =>
     typeof value === 'object' && value !== null && 'kind' in value && value.kind === 'catalog';
@@ -23,11 +29,13 @@ export class CatalogFormStore {
     readonly entities: EntitiesModule;
     readonly loader: SelectedResourceLoader<TCatalogEntryDto, TValueRecord>;
     readonly resource: DraftResource<TCatalogEntryDto, TValueRecord>;
-    private lastIds: Record<string, string> = {};
+    private lastIds: Record<string, string>;
     private readonly subscriptions: Subscriptions;
 
     constructor({ entities, events }: TCatalogFormStoreOptions) {
         this.entities = entities;
+        const selection = getUiState<unknown>(SELECTION_KEY, {});
+        this.lastIds = isSelection(selection) ? selection : {};
         this.loader = new SelectedResourceLoader<TCatalogEntryDto, TValueRecord>({
             fetch: ({ scope, id }) => this.entities.fetchCatalogEntry(scope, id),
             toDraft: (base) => base.values,
@@ -70,7 +78,7 @@ export class CatalogFormStore {
 
     async show(catalog: string, id?: string) {
         this.catalog = catalog;
-        if (id) this.lastIds[catalog] = id;
+        if (id) this.remember(catalog, id);
         if (!(catalog in this.entities.catalogs)) void this.entities.loadCatalog(catalog);
         await this.loader.select(id ? { scope: catalog, id } : null);
     }
@@ -91,11 +99,19 @@ export class CatalogFormStore {
         );
         if (removed) {
             runInAction(() => {
-                if (this.lastIds[base.catalog] === base.id) delete this.lastIds[base.catalog];
+                if (this.lastIds[base.catalog] === base.id) this.remember(base.catalog, null);
                 if (this.loader.isSelected(base.catalog, base.id)) this.loader.deselect();
             });
         }
         return removed;
+    }
+
+    private remember(catalog: string, id: string | null) {
+        const next = { ...this.lastIds };
+        if (id === null) delete next[catalog];
+        else next[catalog] = id;
+        this.lastIds = next;
+        setUiState(SELECTION_KEY, this.lastIds);
     }
 
     private recreate(values: TValueRecord) {

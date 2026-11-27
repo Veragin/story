@@ -15,6 +15,7 @@ import { DraftResource } from '../../core/DraftResource/DraftResource';
 import { writeResult } from '../../core/http/writeResult';
 import { ENGINE_SECTION_INFO } from './engineSections';
 import type { TRoute } from '../../shell';
+import { getUiState, setUiState } from '../../core/uiState';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
@@ -36,10 +37,17 @@ const isEngineSectionDto = (value: unknown): value is TEngineSectionDto =>
     isEngineSection(value.section) &&
     'implemented' in value;
 
+const SECTION_KEY = 'engine.section';
+
+const rememberedSection = (): TEngineSection => {
+    const section = getUiState<unknown>(SECTION_KEY, null);
+    return typeof section === 'string' && isEngineSection(section) ? section : ENGINE_SECTIONS[0];
+};
+
 const toDraft = (base: TEngineSectionDto): TEngineDraft => ({ description: base.description, code: base.code });
 
 export class EngineEditorStore {
-    section: TEngineSection = ENGINE_SECTIONS[0];
+    section: TEngineSection = rememberedSection();
     sections: Partial<Record<TEngineSection, TEngineSectionDto>> = {};
     loaded = false;
     implementing = false;
@@ -98,6 +106,7 @@ export class EngineEditorStore {
     show(section: TEngineSection) {
         if (section === this.section) return;
         this.section = section;
+        setUiState(SECTION_KEY, section);
         this.implementing = false;
         this.resource.reset();
         const current = this.selected;

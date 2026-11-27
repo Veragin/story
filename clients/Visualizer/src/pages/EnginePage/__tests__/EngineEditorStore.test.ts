@@ -145,4 +145,10 @@ describe('EngineEditorStore', () => {
         expect(store.keeps({ page: 'engine', section: 'topbar' })).toBe(false);
         expect(store.keeps({ page: 'map' })).toBe(false);
     });
+
+    it('remembers the selected section for the next page visit', () => {
+        store.show('topbar');
+        const next = new EngineEditorStore({ modules: createMockModules().modules });
+        expect(next.section).toBe('topbar');
+    });
 });

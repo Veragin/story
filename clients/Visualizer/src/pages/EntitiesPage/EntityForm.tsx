@@ -27,20 +27,20 @@ const KIND_LABEL = {
 };
 
 export const EntityForm = observer(({ store, structure }: TProps) => {
-    const { draft, base } = store;
+    const { draft, base } = store.resource;
     useLeaveGuard(store.resource, {
         label: draft ? displayText(draft.name, draft.id) : '',
         keeps: store.keeps,
     });
     const notices = <Notices store={store.resource} what={_('entity')} />;
 
-    if (store.loading && !draft)
+    if (store.loader.loading && !draft)
         return (
             <FormCenter>
                 <LoadingState />
             </FormCenter>
         );
-    if (store.notFound) {
+    if (store.loader.notFound) {
         return (
             <FormCenter>
                 <div>
