@@ -13,7 +13,7 @@ import {
     ReconnectingEventSource,
     type TCreateEventSource,
 } from './ReconnectingEventSource';
-import { STORY_ID } from './story';
+import { STORY_ID } from '../core/story';
 
 export type TEventFilter = {
     kind: TResourceKind | '*';

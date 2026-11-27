@@ -2,17 +2,16 @@ import { AuthStore } from './auth';
 import { ApiEvents } from './events';
 import { createHttpApi, createRequest } from './httpApi';
 import { createMockApi } from './mockApi';
-import { goToLanding, STORY_ID } from './story';
+import { goToLanding, STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
 export { ApiError } from './ApiError';
-export { formatDiagnostic, NO_DIAGNOSTICS } from './diagnostics';
 export { errorBodyMessage, errorMessage } from './errorMessage';
 export { isImageDto, isLocationDto, isSourceDto, isStaleError } from './staleConflict';
 export { ApiEvents } from './events';
 export { createMockApi, type TMockApi } from './mockApi';
 export { createMockSeed } from './mockData';
-export { goToLanding, landingUrl, playerUrl, STORY_ID } from './story';
+export { goToLanding, landingUrl, playerUrl, STORY_ID } from '../core/story';
 export type { TStoryImageFile, TVisualizerApi } from './types';
 
 const useMock = import.meta.env.VITE_VISUALIZER_API === 'mock';

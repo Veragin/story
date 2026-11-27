@@ -1,5 +1,4 @@
 import type { TDiagnosticDto } from '@story/protocol';
-import { NO_DIAGNOSTICS } from '../../api/diagnostics';
 
 export type TInputProps<V, C = V> = {
     value: V;
@@ -10,6 +9,8 @@ export type TInputProps<V, C = V> = {
     ariaLabel: string;
     dataField?: string;
 };
+
+export const NO_DIAGNOSTICS: readonly TDiagnosticDto[] = [];
 
 export type TDiagnosticsOf = (path: string) => readonly TDiagnosticDto[];
 

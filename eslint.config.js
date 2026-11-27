@@ -144,6 +144,7 @@ const boundaryZones = [
     ),
 
     visualizerLayer('canvas', ['utils']),
+    visualizerLayer('core', ['utils']),
     visualizerLayer('domain', ['utils']),
 ];
 

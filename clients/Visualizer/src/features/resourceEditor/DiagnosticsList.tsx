@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Alert, AlertTitle, styled } from '@mui/material';
 import type { TDiagnosticDto } from '@story/protocol';
-import { formatDiagnostic } from '../../api/diagnostics';
+import { formatDiagnostic } from '../../domain/diagnostics';
 import { BulletList } from '../../components/feedback/BulletList';
 
 type TProps = {

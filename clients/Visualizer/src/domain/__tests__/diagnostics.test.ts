@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDiagnostic, NO_DIAGNOSTICS } from '../diagnostics';
+import { formatDiagnostic } from '../diagnostics';
 
 describe('formatDiagnostic', () => {
     it('formats position and message', () => {
@@ -10,11 +10,5 @@ describe('formatDiagnostic', () => {
         expect(formatDiagnostic({ file: 'a.ts', line: 1, column: 2, message: 'Nope', code: 2322 })).toBe(
             'a.ts:1:2 TS2322: Nope'
         );
-    });
-});
-
-describe('NO_DIAGNOSTICS', () => {
-    it('is empty', () => {
-        expect(NO_DIAGNOSTICS).toEqual([]);
     });
 });

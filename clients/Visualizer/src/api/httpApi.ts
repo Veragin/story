@@ -19,7 +19,7 @@ import { openAiEvents } from './aiEvents';
 import { ApiError } from './ApiError';
 import { errorMessage } from './errorMessage';
 import type { TCreateEventSource } from './ReconnectingEventSource';
-import { STORY_ID } from './story';
+import { STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
 export type THttpApiOptions = {

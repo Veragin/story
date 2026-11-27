@@ -1,6 +1,6 @@
 import type { TApiErrorBody, TApiErrorCode } from '@story/protocol';
 import { ApiError } from './ApiError';
-import { formatDiagnostic } from './diagnostics';
+import { formatDiagnostic } from '../domain/diagnostics';
 
 type TGitErrorCode = Extract<TApiErrorCode, `git_${string}`>;
 

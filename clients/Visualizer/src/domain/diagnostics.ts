@@ -1,5 +1,8 @@
 import { isCode, type TDiagnosticDto, type TPassageDto } from '@story/protocol';
 
+export const formatDiagnostic = (d: TDiagnosticDto) =>
+    `${d.file}:${d.line}:${d.column} ${d.code ? `TS${d.code}: ` : ''}${d.message}`;
+
 export type TDiagnosticIndex = {
     byField: Map<string, TDiagnosticDto[]>;
     unmapped: TDiagnosticDto[];
