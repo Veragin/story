@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import type { TLocationDto } from '@story/protocol';
 import { createDefaultMapData } from '../tiles/createDefaultMapData';
 import { mergeMaps } from '../mergeMap';
-import { locationPatch, rebaseDraft, toLocalCharacters, toLocationDraft } from '../LocationEditor/draft';
+import { locationPatch, toLocalCharacters, toLocationDraft } from '../LocationEditor/draft';
+import { mergeDraft } from '../../../core/DraftResource/mergeDraft';
 
 const clone = <T>(v: T): T => structuredClone(v);
 
@@ -96,13 +97,12 @@ describe('location form draft', () => {
         });
     });
 
-    it('keeps the edited fields and takes the rest from disk on Keep mine', () => {
+    it('keeps the edited fields, takes the rest from disk and names the fields changed on both sides', () => {
         const draft = { ...toLocationDraft(dto), description: 'Mine' };
         const disk: TLocationDto = { ...dto, version: 'v2', name: 'Kingdom', description: 'Theirs' };
-        expect(rebaseDraft(dto, draft, disk)).toEqual({
-            name: 'Kingdom',
-            description: 'Mine',
-            localCharacters: dto.localCharacters,
+        expect(mergeDraft(toLocationDraft(dto), draft, toLocationDraft(disk))).toEqual({
+            conflicts: ['description'],
+            draft: { name: 'Kingdom', description: 'Mine', localCharacters: dto.localCharacters },
         });
     });
 });

@@ -1,102 +1,50 @@
-import { makeAutoObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 import type { TLocationDto } from '@story/protocol';
-import { isStaleError } from '../../../core/http/staleConflict';
+import { deepEqual } from '@story/shared';
+import { writeResult } from '../../../core/http/writeResult';
+import { DraftResource } from '../../../core/DraftResource/DraftResource';
 import { isLocationDto } from '../../../domain/dtoGuards';
-import { errorMessage } from '../../../core/http/errorMessage';
-import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
-import { locationPatch, rebaseDraft, toLocationDraft, type TLocationDraft, type TLocationPatch } from './draft';
+import { locationPatch, toLocationDraft, type TLocationDraft, type TLocationPatch } from './draft';
 
 type TSaveLocation = (patch: TLocationPatch, version: string) => Promise<TLocationDto>;
 
-export class LocationEditorStore implements IEditorSource {
-    base: TLocationDto;
-    draft: TLocationDraft;
-    saving = false;
-    error: string | null = null;
-    conflict: TLocationDto | null = null;
+export class LocationEditorStore {
+    readonly resource: DraftResource<TLocationDto, TLocationDraft>;
+    private readonly location: TLocationDto;
 
-    constructor(
-        location: TLocationDto,
-        private readonly saveLocation: TSaveLocation
-    ) {
-        this.base = location;
-        this.draft = toLocationDraft(location);
-        makeAutoObservable<LocationEditorStore, 'saveLocation'>(
+    constructor(location: TLocationDto, saveLocation: TSaveLocation) {
+        this.location = location;
+        this.resource = new DraftResource<TLocationDto, TLocationDraft>({
+            toDraft: toLocationDraft,
+            sameDraft: deepEqual,
+            parseCurrent: (current) => (isLocationDto(current) ? current : null),
+            write: (base, draft, version) => writeResult(() => saveLocation(locationPatch(base, draft), version)),
+            persistKey: `location:${location.id}`,
+        });
+        this.resource.load(location);
+        makeAutoObservable<LocationEditorStore, 'location'>(
             this,
-            { saveLocation: false, base: observable.ref, draft: observable.ref, conflict: observable.ref },
+            { resource: false, location: false },
             { autoBind: true }
         );
     }
 
-    get patch(): TLocationPatch {
-        return locationPatch(this.base, this.draft);
-    }
-
-    get dirty() {
-        return Object.keys(this.patch).length > 0;
-    }
-
-    get stale() {
-        return this.conflict;
+    get draft(): TLocationDraft {
+        return this.resource.draft ?? toLocationDraft(this.location);
     }
 
     setDraft(change: Partial<TLocationDraft>) {
-        this.draft = { ...this.draft, ...change };
-        this.error = null;
+        this.resource.edit({ ...this.draft, ...change });
+        this.resource.dismissSaveError();
     }
 
-    discard() {
-        this.draft = toLocationDraft(this.base);
-        this.conflict = null;
-        this.error = null;
+    save(): Promise<boolean> {
+        if (!this.resource.dirty) return Promise.resolve(true);
+        return this.resource.save();
     }
 
     // live refresh: follow the file silently while there is no input, otherwise ask
     onExternal(location: TLocationDto) {
-        if (location.version === this.base.version || this.saving) return;
-        if (this.dirty) {
-            this.conflict = location;
-            return;
-        }
-        this.base = location;
-        this.draft = toLocationDraft(location);
-    }
-
-    reloadFromDisk() {
-        if (!this.conflict) return;
-        this.base = this.conflict;
-        this.discard();
-    }
-
-    async keepMine() {
-        if (!this.conflict) return;
-        this.draft = rebaseDraft(this.base, this.draft, this.conflict);
-        this.base = this.conflict;
-        this.conflict = null;
-        await this.save();
-    }
-
-    async save(): Promise<boolean> {
-        const { patch, base } = this;
-        if (Object.keys(patch).length === 0) return true;
-        this.saving = true;
-        this.error = null;
-        try {
-            const saved = await this.saveLocation(patch, base.version);
-            runInAction(() => {
-                this.base = saved;
-                this.draft = toLocationDraft(saved);
-                this.conflict = null;
-            });
-            return true;
-        } catch (e) {
-            runInAction(() => {
-                if (isStaleError(e, isLocationDto)) this.conflict = e.current ?? base;
-                else this.error = errorMessage(e);
-            });
-            return false;
-        } finally {
-            runInAction(() => (this.saving = false));
-        }
+        if (!this.resource.saving) this.resource.external(location);
     }
 }

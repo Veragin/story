@@ -16,6 +16,7 @@ describe('SettingsStore', () => {
     let store: SettingsStore;
 
     beforeEach(async () => {
+        sessionStorage.clear();
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockBackend({ events });
         git = new GitModule({ api: api.apis.git, auth: createMockAuth(api), events, refreshDelayMs: 0 });
@@ -38,7 +39,7 @@ describe('SettingsStore', () => {
         await store.load();
         expect(store.info?.version).toBe('mock-story');
         expect(store.value).toMatchObject({ name: 'Example (mock)', email: '', password: '', mapWidth: '40' });
-        expect(store.error).toBeNull();
+        expect(store.resource.loadError).toBeNull();
         expect(requireLogin).not.toHaveBeenCalled();
     });
 
@@ -61,6 +62,7 @@ describe('SettingsStore', () => {
         expect(store.value?.email).toBe('me@example.com');
         expect(store.submitted).toBe(false);
         expect(story.info).toMatchObject({ name: 'Renamed' });
+        expect(sessionStorage.length).toBe(0);
     });
 
     it('does not save an invalid form and blocks the submit', async () => {
@@ -81,23 +83,34 @@ describe('SettingsStore', () => {
 
         edit({ name: 'Mine' });
         expect(await store.save()).toBe(false);
-        expect(store.conflict?.name).toBe('Theirs');
+        expect(store.resource.stale?.current?.name).toBe('Theirs');
         expect(store.submitBlocked).toBe(true);
 
-        store.keepMine();
-        expect(store.conflict).toBeNull();
+        expect(await store.resource.keepMine()).toBe(true);
+        expect(store.resource.stale).toBeNull();
         expect(store.value?.name).toBe('Mine');
-        expect(await store.save()).toBe(true);
         expect(store.info?.name).toBe('Mine');
+        expect(store.submitted).toBe(false);
 
         const saved = store.info;
         if (!saved) throw new Error('Not saved');
         await api.apis.story.updateStoryInfo({}, { version: saved.version, name: 'Theirs again' });
         edit({ name: 'Mine again' });
         await store.save();
-        store.reload();
-        expect(store.conflict).toBeNull();
+        store.resource.reload();
+        expect(store.resource.stale).toBeNull();
         expect(store.value?.name).toBe('Theirs again');
+    });
+
+    it('keeps an unsaved form across a reload, without the password', async () => {
+        await store.load();
+        edit({ name: 'Mine', password: 'secret1234', passwordConfirm: 'secret1234' });
+        expect(JSON.stringify(Object.values({ ...sessionStorage }))).not.toContain('secret1234');
+
+        const reloaded = new SettingsStore({ story, git });
+        await reloaded.load();
+        expect(reloaded.value).toMatchObject({ name: 'Mine', password: '', passwordConfirm: '' });
+        expect(reloaded.dirty).toBe(true);
     });
 
     it('refreshes git after a save, which picks up the author email from the story email', async () => {

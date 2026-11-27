@@ -2,7 +2,8 @@ import { observer } from 'mobx-react-lite';
 import { isCode, type TLocationDto } from '@story/protocol';
 import { FormMaybeCodeTextInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { FormArrayEditor } from '../../../features/valueEditors/FormArrayEditor';
-import { ConflictAlert } from '../../../features/resourceEditor/ConflictAlert';
+import { StaleAlert } from '../../../features/resourceEditor/StaleAlert';
+import { RestoredAlert } from '../../../features/resourceEditor/RestoredAlert';
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert';
 import { FormDescriptionInput } from '../../../components/form/FormDescriptionInput';
 import { FormFields } from '../../../components/form/FormFields';
@@ -25,7 +26,8 @@ type TProps = {
 export const LocationEditor = observer(
     ({ store, location, onAddMap, onDelete }: TProps) => {
         const editor = useLocationEditor(store, location);
-        const { draft, saving } = editor;
+        const { draft } = editor;
+        const { saving } = editor.resource;
         const { name, description } = draft;
 
         return (
@@ -33,7 +35,7 @@ export const LocationEditor = observer(
                 <LocationToolbar
                     store={store}
                     locationId={location.id}
-                    source={editor}
+                    source={editor.resource}
                     onAddMap={onAddMap}
                     onDelete={onDelete}
                 />
@@ -76,15 +78,9 @@ export const LocationEditor = observer(
                         dataField="description"
                     />
                 )}
-                {editor.conflict && (
-                    <ConflictAlert
-                        what={_('location')}
-                        onReload={() => editor.reloadFromDisk()}
-                        onKeepMine={() => editor.keepMine()}
-                        disabled={saving}
-                    />
-                )}
-                <ErrorAlert error={editor.error} />
+                <StaleAlert source={editor.resource} what={_('location')} />
+                <RestoredAlert source={editor.resource} />
+                <ErrorAlert error={editor.resource.saveError} />
                 <FormFields>
                     {isCode(name) && (
                         <FormMaybeCodeTextInput

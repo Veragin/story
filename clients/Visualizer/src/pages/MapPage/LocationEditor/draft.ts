@@ -26,9 +26,3 @@ export const locationPatch = (dto: TLocationDto, draft: TLocationDraft): TLocati
     if (!deepEqual(draft.localCharacters, base.localCharacters)) patch.localCharacters = draft.localCharacters;
     return patch;
 };
-
-// the author's edits over `base` win; every untouched field takes the disk's value
-export const rebaseDraft = (base: TLocationDto, draft: TLocationDraft, disk: TLocationDto): TLocationDraft => ({
-    ...toLocationDraft(disk),
-    ...locationPatch(base, draft),
-});

@@ -1,5 +1,5 @@
-import { makeAutoObservable, observable, runInAction } from 'mobx';
-import type { TEditStoryInfoDto } from '@story/protocol';
+import { makeAutoObservable, runInAction } from 'mobx';
+import type { TEditStoryInfoDto, TVersion } from '@story/protocol';
 import {
     hasErrors,
     storyFormOf,
@@ -10,7 +10,8 @@ import {
 } from '@story/ui';
 import { deepEqual } from '@story/shared';
 import { errorMessage } from '../../core/http/errorMessage';
-import { isStaleError } from '../../core/http/staleConflict';
+import { writeResult } from '../../core/http/writeResult';
+import { DraftResource } from '../../core/DraftResource/DraftResource';
 import type { GitModule } from '../../modules/GitModule/GitModule';
 import type { StoryModule } from '../../modules/StoryModule/StoryModule';
 
@@ -23,19 +24,40 @@ const isEditInfo = (value: unknown): value is TEditStoryInfoDto =>
     typeof value === 'object' && value !== null && 'access' in value && value.access === 'edit';
 
 export class SettingsStore {
-    info: TEditStoryInfoDto | null = null;
-    value: TStoryFormValue | null = null;
-    submitted = false;
-    saving = false;
-    error: string | null = null;
-    conflict: TEditStoryInfoDto | null = null;
+    // a save attempt shows the form errors until the story info moves to another version
+    private submittedAt: TVersion | null = null;
 
-    constructor(private readonly options: TSettingsStoreOptions) {
-        makeAutoObservable<SettingsStore, 'options'>(
-            this,
-            { options: false, info: observable.ref, value: observable.ref, conflict: observable.ref },
-            { autoBind: true }
-        );
+    readonly resource: DraftResource<TEditStoryInfoDto, TStoryFormValue>;
+    private readonly story: TSettingsStoreOptions['story'];
+
+    constructor({ story, git }: TSettingsStoreOptions) {
+        this.story = story;
+        this.resource = new DraftResource<TEditStoryInfoDto, TStoryFormValue>({
+            toDraft: storyFormOf,
+            sameDraft: deepEqual,
+            parseCurrent: (current) => (isEditInfo(current) ? current : null),
+            write: async (_base, value, version) => {
+                const result = await writeResult(() => story.updateInfo(toUpdateBody(value, version)));
+                // the git author email follows a changed story email
+                if (result.status === 'ok') await git.refresh();
+                return result;
+            },
+            persistKey: 'settings',
+            storedDraft: (value) => ({ ...value, password: '', passwordConfirm: '' }),
+        });
+        makeAutoObservable<SettingsStore, 'story'>(this, { story: false, resource: false }, { autoBind: true });
+    }
+
+    get info(): TEditStoryInfoDto | null {
+        return this.resource.base;
+    }
+
+    get value(): TStoryFormValue | null {
+        return this.resource.draft;
+    }
+
+    get submitted(): boolean {
+        return this.submittedAt !== null && this.submittedAt === this.resource.base?.version;
     }
 
     get errors(): TStoryFormErrors {
@@ -43,72 +65,32 @@ export class SettingsStore {
     }
 
     get dirty(): boolean {
-        return this.info !== null && this.value !== null && !deepEqual(this.value, storyFormOf(this.info));
+        return this.resource.dirty;
     }
 
     get submitBlocked(): boolean {
-        return this.value === null || this.conflict !== null || (this.submitted && hasErrors(this.errors));
+        return this.value === null || this.resource.stale !== null || (this.submitted && hasErrors(this.errors));
     }
 
-    setValue = (value: TStoryFormValue) => {
-        this.value = value;
-    };
-
-    load = async (): Promise<void> => {
-        try {
-            this.applyInfo(await this.options.story.loadEditInfo());
-        } catch (e) {
-            this.fail(e);
-        }
-    };
-
-    save = async (): Promise<boolean> => {
-        const { info, value } = this;
-        if (!info || !value || this.saving) return false;
-        runInAction(() => (this.submitted = true));
-        if (this.submitBlocked) return false;
-        runInAction(() => {
-            this.saving = true;
-            this.error = null;
-        });
-        try {
-            this.applyInfo(await this.options.story.updateInfo(toUpdateBody(value, info.version)));
-            // the git author email follows a changed story email
-            await this.options.git.refresh();
-            return true;
-        } catch (e) {
-            const current = isStaleError(e, isEditInfo) ? e.current : null;
-            if (current) {
-                runInAction(() => (this.conflict = current));
-            } else {
-                this.fail(e);
-            }
-            return false;
-        } finally {
-            runInAction(() => (this.saving = false));
-        }
-    };
-
-    reload = () => {
-        if (!this.conflict) return;
-        this.applyInfo(this.conflict);
-    };
-
-    keepMine = () => {
-        if (!this.conflict) return;
-        this.info = this.conflict;
-        this.conflict = null;
-    };
-
-    private applyInfo(info: TEditStoryInfoDto) {
-        this.info = info;
-        this.value = storyFormOf(info);
-        this.submitted = false;
-        this.conflict = null;
-        this.error = null;
+    setValue(value: TStoryFormValue) {
+        this.resource.edit(value);
     }
 
-    private fail(e: unknown) {
-        this.error = errorMessage(e);
+    async load(): Promise<void> {
+        this.resource.startLoading();
+        try {
+            const info = await this.story.loadEditInfo();
+            runInAction(() => this.resource.load(info));
+        } catch (e) {
+            runInAction(() => this.resource.showLoadError(errorMessage(e)));
+        }
+    }
+
+    save(): Promise<boolean> {
+        const { base } = this.resource;
+        if (!base || !this.value || this.resource.saving) return Promise.resolve(false);
+        this.submittedAt = base.version;
+        if (this.submitBlocked) return Promise.resolve(false);
+        return this.resource.save();
     }
 }

@@ -33,6 +33,7 @@ describe('SettingsPage', () => {
     let release: () => void;
 
     beforeEach(async () => {
+        sessionStorage.clear();
         let events: StoryEvents;
         ({ api, events, modules } = createMockModules({ aiCredits: 42 }));
         git = new GitModule({

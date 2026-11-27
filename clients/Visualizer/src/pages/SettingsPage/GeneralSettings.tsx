@@ -2,7 +2,8 @@ import { Button, styled } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { STORY_LANDING_IMAGE_ID } from '@story/protocol';
 import { showToast } from '@story/ui';
-import { ConflictAlert } from '../../features/resourceEditor/ConflictAlert';
+import { StaleAlert } from '../../features/resourceEditor/StaleAlert';
+import { RestoredAlert } from '../../features/resourceEditor/RestoredAlert';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { ImageEditor } from '../../features/ImageEditor/ImageEditor';
 import { FormField } from '../../components/form/FormField';
@@ -23,22 +24,18 @@ export const GeneralSettings = observer(({ store, story }: TProps) => {
         }
     };
 
-    if (!store.value) return store.error ? null : <LoadingState />;
+    if (!store.value)
+        return store.resource.status === 'error' ? null : <LoadingState />;
 
     return (
         <FormFields>
-            {store.conflict && (
-                <ConflictAlert
-                    what={_('story')}
-                    onReload={store.reload}
-                    onKeepMine={store.keepMine}
-                />
-            )}
+            <StaleAlert source={store.resource} what={_('story')} />
+            <RestoredAlert source={store.resource} />
             <StorySettingsFields
                 value={store.value}
                 onChange={store.setValue}
                 errors={store.submitted ? store.errors : {}}
-                disabled={store.saving}
+                disabled={store.resource.saving}
             />
             <FormField
                 label={_('Landing image')}
@@ -57,10 +54,10 @@ export const GeneralSettings = observer(({ store, story }: TProps) => {
                 <Button
                     variant="contained"
                     onClick={() => void save()}
-                    disabled={store.saving || store.submitBlocked}
+                    disabled={store.resource.saving || store.submitBlocked}
                     data-action="save-story-settings"
                 >
-                    {store.saving ? _('Saving…') : _('Save')}
+                    {store.resource.saving ? _('Saving…') : _('Save')}
                 </Button>
             </SActions>
         </FormFields>

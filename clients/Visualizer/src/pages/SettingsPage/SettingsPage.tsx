@@ -77,8 +77,12 @@ export const SettingsPage = observer(
                         <Typography variant="h6" component="h1">
                             {SECTION_TITLES[section]()}
                         </Typography>
-                        {store.error && (
-                            <Alert severity="error">{store.error}</Alert>
+                        {(store.resource.loadError ??
+                            store.resource.saveError) && (
+                            <Alert severity="error">
+                                {store.resource.loadError ??
+                                    store.resource.saveError}
+                            </Alert>
                         )}
                         {renderSection()}
                     </FormPage>
