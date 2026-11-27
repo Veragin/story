@@ -6,7 +6,14 @@ import { createCanvas, installFrames, uninstallFrames } from '../../../canvas/__
 import { TimelineView } from '../canvas/TimelineView';
 import { TimelineStore } from '../TimelineStore';
 
-type TWheel = { sx: number; deltaY: number; deltaX?: number; deltaMode?: number; shiftKey?: boolean; ctrlKey?: boolean };
+type TWheel = {
+    sx: number;
+    deltaY: number;
+    deltaX?: number;
+    deltaMode?: number;
+    shiftKey?: boolean;
+    ctrlKey?: boolean;
+};
 
 const SEQUENCE: TWheel[] = [
     { sx: 300, deltaY: -200 },

@@ -13,12 +13,7 @@ export {
     type TSceneInputOptions,
     type TScenePointerEvent,
 } from './SceneInput';
-export {
-    SceneRenderLoop,
-    type TFrameRenderer,
-    type TFrameStep,
-    type TRenderLoopOptions,
-} from './SceneRenderLoop';
+export { SceneRenderLoop, type TFrameRenderer, type TFrameStep, type TRenderLoopOptions } from './SceneRenderLoop';
 export {
     Shape,
     applyStroke,

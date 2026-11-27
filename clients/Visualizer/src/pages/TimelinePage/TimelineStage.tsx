@@ -6,6 +6,7 @@ import { useVisualizerStore } from '../../app/timeManager';
 import { HintText } from '../../components/feedback/HintText';
 import { LoadErrorState } from '../../components/feedback/LoadErrorState';
 import { LoadingState } from '../../components/feedback/LoadingState';
+import { Tooltip } from '../../components/Tooltip/Tooltip';
 import type { TimelineStore } from './TimelineStore';
 import { TimelineView, type TTimelineTooltip } from './canvas/TimelineView';
 import { ChapterSidebar } from './ChapterSidebar';
@@ -44,12 +45,12 @@ export const TimelineStage = observer(({ store, viewRef }: TProps) => {
         <SStage>
             <SCanvas ref={canvasRef} />
             {tooltip && (
-                <STooltip style={{ left: tooltip.x, top: tooltip.y }}>
+                <Tooltip x={tooltip.x} y={tooltip.y}>
                     <strong>{tooltip.title}</strong>
                     {tooltip.lines.map((line, i) => (
                         <div key={i}>{line}</div>
                     ))}
-                </STooltip>
+                </Tooltip>
             )}
             {store.status === 'loading' && (
                 <SStatus>
@@ -96,19 +97,6 @@ const SCanvas = styled('canvas')`
     display: block;
     width: 100%;
     height: 100%;
-`;
-
-const STooltip = styled('div')`
-    position: absolute;
-    pointer-events: none;
-    max-width: 320px;
-    padding: 6px 10px;
-    border-radius: 6px;
-    background: ${({ theme }) => theme.palette.surface.overlay};
-    color: ${({ theme }) => theme.palette.text.primary};
-    font-size: ${({ theme }) => theme.typography.small.fontSize};
-    white-space: pre-wrap;
-    z-index: 2;
 `;
 
 const SStatus = styled('div')`

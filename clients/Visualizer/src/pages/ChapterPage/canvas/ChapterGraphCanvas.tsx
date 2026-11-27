@@ -11,6 +11,7 @@ import {
     SelectionController,
     type Shape,
 } from '../../../canvas';
+import { Tooltip } from '../../../components/Tooltip/Tooltip';
 import type { AiModule } from '../../../modules/AiModule/AiModule';
 import { router } from '../../../shell';
 import { loadCamera, persistCamera } from '../../../core/persistedCamera';
@@ -391,9 +392,9 @@ export const ChapterGraphCanvas = ({ store, ai }: TProps) => {
         <SStage>
             <SCanvas ref={canvasRef} />
             {tooltip && (
-                <STooltip style={{ left: tooltip.x, top: tooltip.y }}>
+                <Tooltip x={tooltip.x} y={tooltip.y} variant="compact">
                     {tooltip.text}
-                </STooltip>
+                </Tooltip>
             )}
         </SStage>
     );
@@ -410,15 +411,4 @@ const SCanvas = styled('canvas')`
     display: block;
     width: 100%;
     height: 100%;
-`;
-
-const STooltip = styled('div')`
-    position: absolute;
-    pointer-events: none;
-    max-width: 320px;
-    padding: 4px 8px;
-    border-radius: 4px;
-    background: #333e;
-    color: #eee;
-    font-size: ${({ theme }) => theme.typography.meta.fontSize};
 `;
