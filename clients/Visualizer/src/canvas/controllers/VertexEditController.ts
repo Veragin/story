@@ -1,5 +1,6 @@
 import { nearestEdge, nearestVertex } from '../geometry';
-import type { ISceneInteraction, Scene, TScenePointerEvent } from '../Scene';
+import type { Scene } from '../Scene';
+import type { ISceneInteraction, TScenePointerEvent } from '../SceneInput';
 import { PolygonShape } from '../shapes/PolygonShape';
 import type { TPoint } from '../types';
 import type { SelectionController } from './SelectionController';

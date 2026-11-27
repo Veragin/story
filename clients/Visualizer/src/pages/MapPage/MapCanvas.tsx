@@ -49,7 +49,7 @@ export const MapCanvas = observer(({ store, onOpenLocation }: TProps) => {
         observer?.observe(stage);
         const offModal = reaction(
             () => modals.isOpen,
-            (open) => (scene.keyboardPan = !open),
+            (open) => (scene.input.keyboardPan = !open),
             { fireImmediately: true }
         );
 

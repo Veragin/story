@@ -1,5 +1,5 @@
 import type { Camera } from '../Camera';
-import type { TScenePointerEvent } from '../Scene';
+import type { TScenePointerEvent } from '../SceneInput';
 import { rectBorderPoint, rectCenter } from '../geometry';
 import type { TPoint, TRect, TStroke } from '../types';
 

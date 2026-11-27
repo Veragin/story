@@ -4,17 +4,20 @@ export { Camera, isCameraState, type TCameraListener, type TCameraOptions, type 
 export { Emitter } from './Emitter';
 export { isTypingTarget } from './input';
 export { measureTextWidth, wrapText, drawTextBlock } from './text';
+export { Scene, Layer, type TChangeKind, type TDrawHook, type TSceneEvents, type TSceneOptions } from './Scene';
 export {
-    Scene,
-    Layer,
+    SceneInput,
     type ISceneInteraction,
-    type TChangeKind,
-    type TDrawHook,
     type TPointerInfo,
-    type TSceneEvents,
-    type TSceneOptions,
+    type TSceneInputOptions,
     type TScenePointerEvent,
-} from './Scene';
+} from './SceneInput';
+export {
+    SceneRenderLoop,
+    type TFrameRenderer,
+    type TFrameStep,
+    type TRenderLoopOptions,
+} from './SceneRenderLoop';
 export {
     Shape,
     applyStroke,
