@@ -7,7 +7,7 @@ import {
 } from '../../components/form/formProps';
 import type { TDiagnosticsOf } from '../../components/inputs/inputTypes';
 import { ObjectEditor } from './ObjectEditor/ObjectEditor';
-import { useViewToggle } from './ObjectEditor/useViewToggle';
+import { ActionsWithViewToggle } from './ObjectEditor/ActionsWithViewToggle';
 
 type TProps = TFormInputProps<TMaybeCode<TValueRecord>> & {
     fields?: readonly TFieldDesc[];
@@ -20,15 +20,15 @@ export const FormObjectEditor = memo(({ actions, ...props }: TProps) => {
         emptyValue: {},
         ...props,
     });
-    const view = useViewToggle(actions, inputProps);
     return (
-        <FormField {...labelProps} actions={view.actions}>
-            {inputProps && (
-                <ObjectEditor
-                    {...inputProps}
-                    hideViewToggle={view.hideViewToggle}
-                />
-            )}
+        <FormField
+            {...labelProps}
+            actions={
+                <ActionsWithViewToggle actions={actions} toggle={inputProps} />
+            }
+        >
+            {/* the toggle sits in the field's label row instead */}
+            {inputProps && <ObjectEditor {...inputProps} hideViewToggle />}
         </FormField>
     );
 });

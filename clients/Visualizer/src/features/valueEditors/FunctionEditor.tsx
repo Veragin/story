@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, styled, TextField, ToggleButton, Tooltip } from '@mui/material';
+import { styled, TextField } from '@mui/material';
 import CodeIcon from '@mui/icons-material/Code';
 import NotesIcon from '@mui/icons-material/Notes';
 import type { TFunctionDto } from '@story/protocol';
@@ -69,64 +69,33 @@ export const FunctionEditor = ({
                 )}
             </div>
             <ViewToggle
-                size="small"
-                exclusive
                 orientation="vertical"
+                options={[
+                    {
+                        value: 'code',
+                        icon: CodeIcon,
+                        label: _('Code'),
+                        tooltip: noCode ? _('Code (empty)') : undefined,
+                        empty: noCode,
+                    },
+                    {
+                        value: 'description',
+                        icon: NotesIcon,
+                        label: _('Description'),
+                        tooltip: noDescription
+                            ? _('Description (none yet)')
+                            : undefined,
+                        empty: noDescription,
+                    },
+                ]}
                 value={view}
-                onChange={(_e, next: TView | null) => next && setView(next)}
-                aria-label={_('%s view', ariaLabel)}
-            >
-                <ToggleButton
-                    value="code"
-                    aria-label={_('Code')}
-                    data-action="show-code"
-                    data-empty={noCode ? 'true' : undefined}
-                >
-                    <Tooltip title={noCode ? _('Code (empty)') : _('Code')}>
-                        <SBadge
-                            variant="dot"
-                            color="warning"
-                            invisible={!noCode || view === 'code'}
-                        >
-                            <CodeIcon fontSize="small" />
-                        </SBadge>
-                    </Tooltip>
-                </ToggleButton>
-                <ToggleButton
-                    value="description"
-                    aria-label={_('Description')}
-                    data-action="show-description"
-                    data-empty={noDescription ? 'true' : undefined}
-                >
-                    <Tooltip
-                        title={
-                            noDescription
-                                ? _('Description (none yet)')
-                                : _('Description')
-                        }
-                    >
-                        <SBadge
-                            variant="dot"
-                            color="warning"
-                            invisible={!noDescription || view === 'description'}
-                        >
-                            <NotesIcon fontSize="small" />
-                        </SBadge>
-                    </Tooltip>
-                </ToggleButton>
-            </ViewToggle>
+                onChange={setView}
+                ariaLabel={_('%s view', ariaLabel)}
+            />
         </SRow>
     );
 };
 
 const SRow = styled(InlineRow)`
     width: 100%;
-`;
-
-const SBadge = styled(Badge)`
-    display: inline-flex;
-    & .MuiBadge-dot {
-        top: 2px;
-        right: 2px;
-    }
 `;

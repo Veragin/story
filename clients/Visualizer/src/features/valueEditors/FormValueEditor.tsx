@@ -13,7 +13,7 @@ import {
 import type { TDiagnosticsOf } from '../../components/inputs/inputTypes';
 import { useTypeContext } from '../../domain/structure/structureContext';
 import { toMaybeCode } from '../../domain/values/valueSource';
-import { useViewToggle } from './ObjectEditor/useViewToggle';
+import { ActionsWithViewToggle } from './ObjectEditor/ActionsWithViewToggle';
 import { ValueEditor } from './ValueEditor';
 
 type TProps = TFormInputProps<TValue> & {
@@ -27,23 +27,22 @@ export const FormValueEditor = observer(({ actions, ...props }: TProps) => {
         emptyValue: typeDefault(props.type, context),
         ...props,
     });
-    const view = useViewToggle(
-        actions,
+    const toggle =
         inputProps && props.type.t === 'object'
             ? {
                   ...inputProps,
                   value: toMaybeCode(inputProps.value, isValueRecord),
               }
-            : null
-    );
+            : null;
     return (
-        <FormField {...labelProps} actions={view.actions}>
-            {inputProps && (
-                <ValueEditor
-                    {...inputProps}
-                    hideViewToggle={view.hideViewToggle}
-                />
-            )}
+        <FormField
+            {...labelProps}
+            actions={
+                <ActionsWithViewToggle actions={actions} toggle={toggle} />
+            }
+        >
+            {/* the toggle sits in the field's label row instead */}
+            {inputProps && <ValueEditor {...inputProps} hideViewToggle />}
         </FormField>
     );
 });

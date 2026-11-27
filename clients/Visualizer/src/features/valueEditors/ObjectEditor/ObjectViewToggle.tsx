@@ -1,5 +1,4 @@
 import { useRef } from 'react';
-import { ToggleButton, Tooltip } from '@mui/material';
 import CodeIcon from '@mui/icons-material/Code';
 import ViewListIcon from '@mui/icons-material/ViewList';
 import {
@@ -43,9 +42,9 @@ export const ObjectViewToggle = ({
         return parseObjectSource(value.code);
     };
     const back = restore();
+    const blocked = back && !back.ok ? back.error : null;
 
-    const select = (next: TView | null) => {
-        if (!next || next === view) return;
+    const select = (next: TView) => {
         if (next === 'inputs') {
             if (back?.ok) onChange(back.value);
             return;
@@ -56,42 +55,25 @@ export const ObjectViewToggle = ({
         onChange(code(source));
     };
 
-    const inputsBlocked = back !== null && !back.ok;
-
     return (
         <ViewToggle
-            size="small"
-            exclusive
+            options={[
+                {
+                    value: 'inputs',
+                    icon: ViewListIcon,
+                    label: _('Inputs'),
+                    tooltip:
+                        blocked === null
+                            ? undefined
+                            : _('Cannot show as inputs: %s', blocked),
+                    disabled: blocked !== null,
+                },
+                { value: 'code', icon: CodeIcon, label: _('Code') },
+            ]}
             value={view}
+            onChange={select}
             disabled={disabled}
-            onChange={(_e, next: TView | null) => select(next)}
-            aria-label={_('%s view', ariaLabel)}
-        >
-            <ToggleButton
-                value="inputs"
-                aria-label={_('Inputs')}
-                data-action="show-inputs"
-                disabled={disabled || inputsBlocked}
-            >
-                <Tooltip
-                    title={
-                        back && !back.ok
-                            ? _('Cannot show as inputs: %s', back.error)
-                            : _('Inputs')
-                    }
-                >
-                    <ViewListIcon fontSize="small" />
-                </Tooltip>
-            </ToggleButton>
-            <ToggleButton
-                value="code"
-                aria-label={_('Code')}
-                data-action="show-code"
-            >
-                <Tooltip title={_('Code')}>
-                    <CodeIcon fontSize="small" />
-                </Tooltip>
-            </ToggleButton>
-        </ViewToggle>
+            ariaLabel={_('%s view', ariaLabel)}
+        />
     );
 };
