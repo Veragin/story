@@ -34,11 +34,18 @@ export interface ISceneInteraction {
     drawOverlay?(ctx: CanvasRenderingContext2D, scene: Scene): void;
 }
 
+// the wheel scales one axis through `zoomAt` instead of the camera's zoom
+export type TAxisZoom = {
+    axis: 'x' | 'y';
+    zoomAt: (anchor: number, factor: number) => void;
+};
+
 export type TSceneInputOptions = {
     keyboardPan?: boolean;
     panSpeed?: number;
     dragPan?: boolean;
     wheelZoom?: boolean;
+    axisZoom?: TAxisZoom;
     wheelSensitivity?: number;
     clickTolerance?: number;
     keyboardTarget?: Window | HTMLElement;
@@ -75,6 +82,7 @@ const wheelZoomFactor = (e: WheelEvent, sensitivity: number): number | null => {
 export class SceneInput {
     dragPan: boolean;
     wheelZoom: boolean;
+    axisZoom: TAxisZoom | undefined;
     panSpeed: number;
     wheelSensitivity: number;
     clickTolerance: number;
@@ -95,6 +103,7 @@ export class SceneInput {
     ) {
         this.dragPan = options.dragPan ?? true;
         this.wheelZoom = options.wheelZoom ?? true;
+        this.axisZoom = options.axisZoom;
         this.panSpeed = options.panSpeed ?? 600;
         this.wheelSensitivity = options.wheelSensitivity ?? 0.0015;
         this.clickTolerance = options.clickTolerance ?? 4;
@@ -328,7 +337,9 @@ export class SceneInput {
         e.preventDefault();
         const factor = wheelZoomFactor(e, this.wheelSensitivity);
         if (factor === null) return;
-        this.scene.camera.zoomAt(this.scene.clientToScreen(e.clientX, e.clientY), factor);
+        const anchor = this.scene.clientToScreen(e.clientX, e.clientY);
+        if (this.axisZoom) this.axisZoom.zoomAt(anchor[this.axisZoom.axis], factor);
+        else this.scene.camera.zoomAt(anchor, factor);
     };
 
     private handleKeyDown = (e: KeyboardEvent): void => {

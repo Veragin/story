@@ -8,6 +8,7 @@ export { Scene, Layer, type TChangeKind, type TDrawHook, type TSceneEvents, type
 export {
     SceneInput,
     type ISceneInteraction,
+    type TAxisZoom,
     type TPointerInfo,
     type TSceneInputOptions,
     type TScenePointerEvent,

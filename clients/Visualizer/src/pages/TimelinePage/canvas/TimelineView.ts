@@ -29,12 +29,10 @@ export type TTimelineViewOptions = {
     timeManager: TimeManager;
     onTooltip?: (tooltip: TTimelineTooltip) => void;
     onOpenTrigger?: (triggerId: string) => void;
-    wheelSensitivity?: number;
 };
 
 const MIN_CHAPTER_WIDTH = 6;
 const AXIS_KEYS = new Set(['x', 'y']);
-const WHEEL_SENSITIVITY = 0.0015;
 
 const timelineDataOf = (shape: Shape | null | undefined): TTimelineShapeData | null => {
     const data: unknown = shape?.data;
@@ -70,7 +68,11 @@ export class TimelineView {
         const saved = store.uiState.savedCamera;
         this.placed = saved !== null;
         this.camera = new Camera({ x: saved?.x ?? 0, y: saved?.y ?? -40, zoom: 1, minZoom: 1, maxZoom: 1 });
-        this.scene = new Scene(canvas, { camera: this.camera, background: '#000', wheelZoom: false });
+        this.scene = new Scene(canvas, {
+            camera: this.camera,
+            background: '#000',
+            axisZoom: { axis: 'x', zoomAt: (sx, factor) => this.zoomAt(sx, factor) },
+        });
         this.selection = new SelectionController(this.scene);
         this.scene.layer('connections', 0);
         this.scene.layer('chapters', 1);
@@ -86,7 +88,6 @@ export class TimelineView {
             'strip'
         );
 
-        const onWheel = (e: WheelEvent) => this.handleWheel(e);
         const onLeave = () => this.setStripHover(null);
         // e.key, not e.code: the letter must follow the keyboard layout (QWERTZ swaps Y and Z)
         const onKeyDown = (e: KeyboardEvent) => {
@@ -95,14 +96,12 @@ export class TimelineView {
         };
         const onKeyUp = (e: KeyboardEvent) => this.heldAxisKeys.delete(e.key.toLowerCase());
         const onBlur = () => this.heldAxisKeys.clear();
-        canvas.addEventListener('wheel', onWheel, { passive: false });
         canvas.addEventListener('pointerleave', onLeave);
         window.addEventListener('keydown', onKeyDown);
         window.addEventListener('keyup', onKeyUp);
         window.addEventListener('blur', onBlur);
 
         this.disposers.push(
-            () => canvas.removeEventListener('wheel', onWheel),
             () => canvas.removeEventListener('pointerleave', onLeave),
             () => window.removeEventListener('keydown', onKeyDown),
             () => window.removeEventListener('keyup', onKeyUp),
@@ -134,16 +133,6 @@ export class TimelineView {
 
     viewCenterTime(): number {
         return Math.max(0, this.store.uiState.xToTime(this.camera.x + this.scene.size.width / 2));
-    }
-
-    private handleWheel(e: WheelEvent): void {
-        e.preventDefault();
-        const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
-        const delta = Math.max(-300, Math.min(300, e.deltaY * unit));
-        if (delta === 0) return;
-        const factor = Math.exp(-delta * (this.opts.wheelSensitivity ?? WHEEL_SENSITIVITY));
-        const rect = this.canvas.getBoundingClientRect();
-        this.zoomAt(e.clientX - rect.left, factor);
     }
 
     // a plain drag must not shift chapter times by accident

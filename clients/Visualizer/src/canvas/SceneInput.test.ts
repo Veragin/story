@@ -49,6 +49,17 @@ describe('SceneInput', () => {
         expect(scene.camera.zoom).toBe(1);
     });
 
+    it('axisZoom gets the anchor on its axis and the factor, and leaves the camera zoom alone', () => {
+        const zoomAt = vi.fn();
+        scene.input.axisZoom = { axis: 'y', zoomAt };
+        const e = wheel({ deltaY: -100, ctrlKey: true });
+        expect(e.defaultPrevented).toBe(true);
+        expect(zoomAt).toHaveBeenCalledWith(100, Math.exp(0.15));
+        expect(scene.camera.state).toEqual({ x: 0, y: 0, zoom: 1 });
+        wheel({ deltaY: 0 });
+        expect(zoomAt).toHaveBeenCalledTimes(1);
+    });
+
     it('pans only past the click tolerance, with the left or middle button', () => {
         drag(canvas, [100, 100], [103, 101]);
         expect(scene.camera.state).toEqual({ x: 0, y: 0, zoom: 1 });
