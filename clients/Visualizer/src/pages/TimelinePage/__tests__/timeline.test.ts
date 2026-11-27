@@ -61,6 +61,7 @@ type TSetup = {
     events: StoryEvents;
     store: TimelineStore;
     deps: { [K in keyof TTimelineDeps]: ReturnType<typeof vi.fn> };
+    release: () => void;
 };
 
 const setup = async (): Promise<TSetup> => {
@@ -73,9 +74,9 @@ const setup = async (): Promise<TSetup> => {
         openChapter: vi.fn(),
     };
     const store = new TimelineStore(api, events, deps as unknown as TTimelineDeps);
-    await store.load();
-    store.start();
-    return { api, events, store, deps };
+    const release = store.start();
+    await vi.waitFor(() => expect(store.status).toBe('ready'));
+    return { api, events, store, deps, release };
 };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -89,7 +90,7 @@ describe('TimelineStore', () => {
     beforeEach(async () => {
         s = await setup();
     });
-    afterEach(() => s.store.dispose());
+    afterEach(() => s.release());
 
     it('loads chapters, triggers and the layout', () => {
         expect(s.store.status).toBe('ready');
@@ -285,7 +286,7 @@ describe('TimelineView', () => {
     afterEach(() => {
         view.destroy();
         canvas.remove();
-        s.store.dispose();
+        s.release();
         uninstallFrames();
     });
 

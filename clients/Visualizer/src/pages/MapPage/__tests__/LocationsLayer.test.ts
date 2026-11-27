@@ -18,7 +18,8 @@ const setup = async () => {
     const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
     const store = new MapPageStore({ api, events, persistUiState: false });
-    await store.init();
+    store.start();
+    await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
     store.setViewport({ width: 800, height: 600 });
     store.camera.set({ x: 0, y: 0, zoom: 1 });
     const canvas = createCanvas(800, 600);

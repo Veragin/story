@@ -14,16 +14,17 @@ describe('CatalogFormStore', () => {
     let api: TMockApi;
     let entities: EntityStore;
     let store: CatalogFormStore;
+    let release: () => void;
 
     beforeEach(() => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         entities = new EntityStore({ api, events });
         store = new CatalogFormStore({ entities, events });
-        store.start();
+        release = store.start();
     });
 
-    afterEach(() => store.dispose());
+    afterEach(() => release());
 
     it('lists a catalog, edits an entry and saves the whole values', async () => {
         await store.show('races', 'elf');

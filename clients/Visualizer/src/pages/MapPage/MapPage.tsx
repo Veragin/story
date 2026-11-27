@@ -17,7 +17,7 @@ export const MapPage = ({ mapId }: { mapId?: string }) => {
             askDelete: askDeleteLocation,
         });
         setStore(s);
-        void s.init();
+        const release = s.start();
         const onBeforeUnload = (e: BeforeUnloadEvent) => {
             if (!s.hasUnsavedChanges) return;
             void s.flush();
@@ -26,7 +26,7 @@ export const MapPage = ({ mapId }: { mapId?: string }) => {
         window.addEventListener('beforeunload', onBeforeUnload);
         return () => {
             window.removeEventListener('beforeunload', onBeforeUnload);
-            s.destroy();
+            release();
         };
     }, [mapId]);
 

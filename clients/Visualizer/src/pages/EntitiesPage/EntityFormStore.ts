@@ -10,6 +10,7 @@ import { writeResult } from '../../core/http/writeResult';
 import { getUiState, setUiState } from '../../core/uiState';
 import { diffEditable, editableOf, withFields } from './entityFields';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 type TSavedDraft = { baseVersion: TVersion; draft: TEntityDto };
 
@@ -48,14 +49,18 @@ export class EntityFormStore {
 
     readonly entities: EntityStore;
     readonly resource: DraftResource<TEntityDto, TEntityDto>;
-    private readonly events?: StoryEvents;
     private readonly persist: boolean;
-    private offs: (() => void)[] = [];
+    private readonly subscriptions: Subscriptions;
     private loadToken = 0;
 
     constructor({ entities, events, persist = true }: TEntityFormStoreOptions) {
         this.entities = entities;
-        this.events = events;
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.subscribe('entity', this.onEntityEvent)],
+            resync: () => void this.refreshSelected(),
+            acquire: () => [this.entities.start()],
+        });
         this.persist = persist;
         if (persist) {
             const selection = getUiState<TEntitiesSelection | null>(SELECTION_KEY, null);
@@ -77,13 +82,12 @@ export class EntityFormStore {
             onChange: () => this.afterEdit(),
             onGone: () => this.onGone(),
         });
-        makeAutoObservable<EntityFormStore, 'events' | 'offs' | 'loadToken'>(
+        makeAutoObservable<EntityFormStore, 'subscriptions' | 'loadToken'>(
             this,
             {
                 entities: false,
                 resource: false,
-                events: false,
-                offs: false,
+                subscriptions: false,
                 loadToken: false,
                 drafts: observable.ref,
             },
@@ -156,21 +160,8 @@ export class EntityFormStore {
         return this.lastIds[kind];
     }
 
-    start() {
-        const releaseEntities = this.entities.start();
-        if (this.offs.length > 0) return this.dispose;
-        this.offs.push(releaseEntities);
-        if (this.events) {
-            this.offs.push(
-                this.events.subscribe('entity', this.onEntityEvent),
-                this.events.onResync(() => void this.refreshSelected())
-            );
-        }
-        return this.dispose;
-    }
-
-    dispose() {
-        this.offs.splice(0).forEach((off) => off());
+    start(): () => void {
+        return this.subscriptions.start();
     }
 
     async show(kind: TEntityKind, id?: string | null) {

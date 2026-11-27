@@ -7,6 +7,7 @@ import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import { writeResult } from '../../core/http/writeResult';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 type TCatalogFormStoreOptions = {
     entities: EntityStore;
@@ -24,14 +25,18 @@ export class CatalogFormStore {
 
     readonly entities: EntityStore;
     readonly resource: DraftResource<TCatalogEntryDto, TValueRecord>;
-    private readonly events?: StoryEvents;
     private lastIds: Record<string, string> = {};
-    private offs: (() => void)[] = [];
+    private readonly subscriptions: Subscriptions;
     private loadToken = 0;
 
     constructor({ entities, events }: TCatalogFormStoreOptions) {
         this.entities = entities;
-        this.events = events;
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.subscribe('catalog', this.onCatalogEvent)],
+            resync: () => void this.refreshSelected(),
+            acquire: () => [this.entities.start()],
+        });
         this.resource = new DraftResource<TCatalogEntryDto, TValueRecord>({
             toDraft: (base) => base.values,
             sameDraft: deepEqual,
@@ -43,9 +48,9 @@ export class CatalogFormStore {
                 this.notFound = true;
             },
         });
-        makeAutoObservable<CatalogFormStore, 'events' | 'offs' | 'loadToken'>(
+        makeAutoObservable<CatalogFormStore, 'subscriptions' | 'loadToken'>(
             this,
-            { entities: false, resource: false, events: false, offs: false, loadToken: false },
+            { entities: false, resource: false, subscriptions: false, loadToken: false },
             { autoBind: true }
         );
     }
@@ -58,21 +63,8 @@ export class CatalogFormStore {
         return this.lastIds[catalog];
     }
 
-    start() {
-        const releaseEntities = this.entities.start();
-        if (this.offs.length > 0) return this.dispose;
-        this.offs.push(releaseEntities);
-        if (this.events) {
-            this.offs.push(
-                this.events.subscribe('catalog', this.onCatalogEvent),
-                this.events.onResync(() => void this.refreshSelected())
-            );
-        }
-        return this.dispose;
-    }
-
-    dispose() {
-        this.offs.splice(0).forEach((off) => off());
+    start(): () => void {
+        return this.subscriptions.start();
     }
 
     async show(catalog: string, id?: string) {

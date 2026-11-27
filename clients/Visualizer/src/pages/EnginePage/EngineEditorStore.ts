@@ -14,6 +14,7 @@ import { DraftResource } from '../../stores/DraftResource';
 import { writeResult } from '../../core/http/writeResult';
 import { ENGINE_SECTION_INFO } from './engineSections';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 export type TEngineDraft = { description: string; code: string };
 
@@ -43,12 +44,16 @@ export class EngineEditorStore {
 
     readonly resource: DraftResource<TEngineSectionDto, TEngineDraft>;
     private readonly api: TVisualizerApi;
-    private readonly events?: StoryEvents;
-    private offs: (() => void)[] = [];
+    private readonly subscriptions: Subscriptions;
 
     constructor({ api, events }: TEngineEditorOptions) {
         this.api = api;
-        this.events = events;
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.subscribe('engine', this.onEngineEvent)],
+            resync: () => void this.loadAll(),
+            onStart: () => void this.loadAll(),
+        });
         this.resource = new DraftResource<TEngineSectionDto, TEngineDraft>({
             toDraft,
             sameDraft: deepEqual,
@@ -57,9 +62,9 @@ export class EngineEditorStore {
                 writeResult(() => this.api.updateEngineSection(base.section, { version, ...draft })),
             onChange: () => this.remember(),
         });
-        makeAutoObservable<EngineEditorStore, 'api' | 'events' | 'offs'>(
+        makeAutoObservable<EngineEditorStore, 'api' | 'subscriptions'>(
             this,
-            { resource: false, api: false, events: false, offs: false },
+            { resource: false, api: false, subscriptions: false },
             { autoBind: true }
         );
     }
@@ -84,18 +89,7 @@ export class EngineEditorStore {
     }
 
     start(): () => void {
-        if (this.offs.length === 0 && this.events) {
-            this.offs.push(
-                this.events.subscribe('engine', this.onEngineEvent),
-                this.events.onResync(() => void this.loadAll())
-            );
-        }
-        void this.loadAll();
-        return this.dispose;
-    }
-
-    dispose() {
-        this.offs.splice(0).forEach((off) => off());
+        return this.subscriptions.start();
     }
 
     show(section: TEngineSection) {

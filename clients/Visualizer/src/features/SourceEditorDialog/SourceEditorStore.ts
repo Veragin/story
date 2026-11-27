@@ -6,6 +6,7 @@ import { isSourceDto } from '../../domain/dtoGuards';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 export class SourceEditorStore {
     base: TSourceDto | null = null;
@@ -16,14 +17,20 @@ export class SourceEditorStore {
     diagnostics: TDiagnosticDto[] = [];
     // `current: null` means deleted on disk
     conflict: { current: TSourceDto | null } | null = null;
-    private disposers: (() => void)[] = [];
+    private readonly subscriptions: Subscriptions;
 
     constructor(
         readonly owner: TSourceOwner,
         readonly id: string,
         private readonly api: TVisualizerApi,
-        private readonly events?: StoryEvents
+        events?: StoryEvents
     ) {
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.subscribe({ kind: owner, id }, () => void this.onExternal())],
+            resync: () => void this.onExternal(),
+            onStart: () => void this.load(),
+        });
         makeObservable<SourceEditorStore, 'take'>(this, {
             base: observable.ref,
             text: observable,
@@ -53,18 +60,8 @@ export class SourceEditorStore {
         return this.diagnostics.filter((d) => d.file !== this.base?.file);
     }
 
-    start() {
-        if (this.events) {
-            this.disposers.push(
-                this.events.subscribe({ kind: this.owner, id: this.id }, () => void this.onExternal()),
-                this.events.onResync(() => void this.onExternal())
-            );
-        }
-        return this.load();
-    }
-
-    destroy() {
-        for (const d of this.disposers.splice(0)) d();
+    start(): () => void {
+        return this.subscriptions.start();
     }
 
     async load() {

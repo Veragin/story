@@ -29,6 +29,7 @@ import type { TSaveStatus } from '../../components/feedback/SaveStatus';
 import { mergeMaps, sameMap, toMapDocument } from './mergeMap';
 import { descendantLocationIds, isOnMap, locationIdPrefix, mapAncestors, parentLocationId } from './locationTree';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 export const MAP_MODES = ['view', 'locations', 'tiles'] as const;
 export type TMapMode = (typeof MAP_MODES)[number];
@@ -113,7 +114,6 @@ export class MapPageStore implements IMapHost {
     readonly hasSavedCamera: boolean;
     private emptySize: { width: number; height: number } | null = null;
 
-    private readonly events?: StoryEvents;
     private readonly autosaveMs: number;
     private readonly confirm: (options: TConfirmOptions) => Promise<boolean>;
     private readonly askDelete: (request: TDeleteLocationRequest) => Promise<TDeleteLocationChoice | null>;
@@ -126,12 +126,11 @@ export class MapPageStore implements IMapHost {
     private refetchAfterSave = false;
     private cameraTimer: ReturnType<typeof setTimeout> | null = null;
     private cameraMoved = false;
-    private disposers: (() => void)[] = [];
-    private destroyed = false;
+    private readonly subscriptions: Subscriptions;
+    private stopped = false;
 
     constructor(options: TMapPageStoreOptions) {
         this.api = options.api;
-        this.events = options.events;
         this.mapId = options.mapId ?? GLOBAL_MAP_ID;
         this.autosaveMs = options.autosaveMs ?? 1000;
         this.confirm = options.confirm ?? (() => Promise.resolve(true));
@@ -151,6 +150,22 @@ export class MapPageStore implements IMapHost {
         });
         this.tiles = new MapStore(this);
         this.tiles.setInteractive(this.mode === 'tiles');
+        this.subscriptions = new Subscriptions({
+            events: options.events,
+            subscribe: (events) => [
+                events.subscribe('map', (e) => this.onMapEvent(e)),
+                events.subscribe('entity', (e) => this.onEntityEvent(e)),
+            ],
+            resync: () => {
+                void this.refetchMap();
+                void this.loadLocations();
+            },
+            acquire: () => [...(this.persist ? [this.persistCamera()] : []), () => this.stop()],
+            onStart: () => {
+                this.stopped = false;
+                void this.load();
+            },
+        });
 
         makeObservable<MapPageStore, 'applyRemote' | 'setSaveStatus'>(this, {
             loadState: observable,
@@ -177,43 +192,29 @@ export class MapPageStore implements IMapHost {
         });
     }
 
-    init = async () => {
-        if (this.events) {
-            this.disposers.push(
-                this.events.subscribe('map', (e) => this.onMapEvent(e)),
-                this.events.subscribe('entity', (e) => this.onEntityEvent(e)),
-                this.events.onResync(() => {
-                    void this.refetchMap();
-                    void this.loadLocations();
-                })
-            );
-        }
-        if (this.persist) {
-            this.disposers.push(
-                this.camera.subscribe(() => {
-                    this.cameraMoved = true;
-                    if (this.cameraTimer) return;
-                    this.cameraTimer = setTimeout(() => {
-                        this.cameraTimer = null;
-                        setUiState(this.cameraKey, this.camera.state);
-                    }, 250);
-                })
-            );
-        }
-        await this.load();
-    };
+    start = (): (() => void) => this.subscriptions.start();
 
-    destroy = () => {
-        if (this.destroyed) return;
-        this.destroyed = true;
-        for (const d of this.disposers.splice(0)) d();
+    private persistCamera() {
+        return this.camera.subscribe(() => {
+            this.cameraMoved = true;
+            if (this.cameraTimer) return;
+            this.cameraTimer = setTimeout(() => {
+                this.cameraTimer = null;
+                setUiState(this.cameraKey, this.camera.state);
+            }, 250);
+        });
+    }
+
+    private stop() {
+        this.stopped = true;
         if (this.cameraTimer) clearTimeout(this.cameraTimer);
+        this.cameraTimer = null;
         // an untouched camera must not suppress the next mount's fit
         if (this.persist && this.cameraMoved) setUiState(this.cameraKey, this.camera.state);
         this.tiles.detach();
         if (this.dirty) void this.flush();
         else if (this.timer) clearTimeout(this.timer);
-    };
+    }
 
     load = async () => {
         runInAction(() => {
@@ -278,7 +279,7 @@ export class MapPageStore implements IMapHost {
     }
 
     refetchMap = async () => {
-        if (this.destroyed) return;
+        if (this.stopped) return;
         if (this.saving) {
             this.refetchAfterSave = true;
             return;
@@ -403,7 +404,7 @@ export class MapPageStore implements IMapHost {
     }
 
     private scheduleSave() {
-        if (this.destroyed && !this.dirty) return;
+        if (this.stopped && !this.dirty) return;
         if (this.timer) clearTimeout(this.timer);
         this.setSaveStatus('pending');
         this.timer = setTimeout(() => {

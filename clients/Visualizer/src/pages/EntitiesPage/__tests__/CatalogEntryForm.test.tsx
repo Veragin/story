@@ -20,6 +20,7 @@ import { CatalogFormStore } from '../CatalogFormStore';
 describe('CatalogEntryForm', () => {
     let stores: TMockStores;
     let store: CatalogFormStore;
+    let release: () => void;
 
     beforeEach(async () => {
         stores = createMockStores();
@@ -27,7 +28,7 @@ describe('CatalogEntryForm', () => {
             entities: stores.entities,
             events: stores.events,
         });
-        store.start();
+        release = store.start();
         await act(async () => {
             await settle();
             await store.show('races', 'elf');
@@ -44,7 +45,7 @@ describe('CatalogEntryForm', () => {
 
     afterEach(() => {
         unmount();
-        store.dispose();
+        release();
         stores.release();
     });
 

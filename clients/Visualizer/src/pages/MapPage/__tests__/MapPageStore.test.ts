@@ -6,7 +6,13 @@ import { MapPageStore, type TMapPageStoreOptions } from '../MapPageStore';
 import { getUiState } from '../../../core/uiState';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
-type TSetup = { api: TMockApi; events: StoryEvents; store: MapPageStore; confirm: ReturnType<typeof vi.fn> };
+type TSetup = {
+    api: TMockApi;
+    events: StoryEvents;
+    store: MapPageStore;
+    confirm: ReturnType<typeof vi.fn>;
+    release: () => void;
+};
 
 type TSetupOptions = Pick<TMapPageStoreOptions, 'mapId' | 'askDelete'> & { emptyMap?: boolean; persist?: boolean };
 
@@ -24,8 +30,9 @@ const setup = async (opts: TSetupOptions = {}): Promise<TSetup> => {
         askDelete: opts.askDelete,
         persistUiState: opts.persist ?? false,
     });
-    await store.init();
-    return { api, events, store, confirm };
+    const release = store.start();
+    await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
+    return { api, events, store, confirm, release };
 };
 
 // lets the mock's promises and `setTimeout(0)` events run under fake timers
@@ -85,7 +92,8 @@ describe('MapPageStore — loading', () => {
         const api = createMockApi({ events });
         vi.spyOn(api, 'getMap').mockRejectedValue(new ApiError(501, { error: 'not_implemented' as never }));
         const store = new MapPageStore({ api, events, persistUiState: false });
-        await store.init();
+        store.start();
+        await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
         expect(store.loadState).toBe('error');
         expect(store.loadError).toMatch(/does not implement/);
     });
@@ -161,9 +169,9 @@ describe('MapPageStore — autosave', () => {
     });
 
     it('saves pending edits when the page goes away', async () => {
-        const { api, store } = await setup();
+        const { api, store, release } = await setup();
         store.tiles.paint({ i: 6, j: 6 });
-        store.destroy();
+        release();
         await settle();
         const saved = await api.getMap('global');
         expect(saved.data[6][6].tile).toBe(store.tiles.selectedColorId);
@@ -213,7 +221,7 @@ describe('MapPageStore — live refresh', () => {
 
 describe('MapPageStore — modes and view state', () => {
     it('switches modes, hands pointer input to the tiles only in tiles mode, and remembers the mode', async () => {
-        const { store } = await setup({ persist: true });
+        const { store, release } = await setup({ persist: true });
         expect(store.mode).toBe('view');
         expect(store.editable).toBe(false);
         expect(store.tiles.interactive).toBe(false);
@@ -230,7 +238,7 @@ describe('MapPageStore — modes and view state', () => {
         store.setMode('view');
         expect(store.tiles.interactive).toBe(false);
         store.camera.set({ x: 12, y: 34, zoom: 2 });
-        store.destroy();
+        release();
 
         const again = new MapPageStore({ api: store.api, persistUiState: true });
         expect(again.mode).toBe('view');
@@ -238,14 +246,15 @@ describe('MapPageStore — modes and view state', () => {
     });
 
     it('fits the map on first show, and an unmoved camera is not remembered (so a remount still fits)', async () => {
-        const { store } = await setup({ persist: true });
-        store.destroy();
+        const { store, release } = await setup({ persist: true });
+        release();
         expect(getUiState('map:camera', null)).toBeNull();
         const next = new MapPageStore({ api: store.api, persistUiState: true });
-        await next.init();
+        const releaseNext = next.start();
+        await vi.waitFor(() => expect(next.loadState).not.toBe('loading'));
         next.setViewport({ width: 800, height: 600 });
         expect(next.camera.zoom).not.toBe(1);
-        next.destroy();
+        releaseNext();
     });
 
     it('keeps the camera in ui-state', async () => {

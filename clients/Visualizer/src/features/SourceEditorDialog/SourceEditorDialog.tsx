@@ -29,10 +29,7 @@ export const SourceEditorDialog = observer(
         const [store] = useState(
             () => new SourceEditorStore(owner, id, api, events)
         );
-        useEffect(() => {
-            void store.start();
-            return () => store.destroy();
-        }, [store]);
+        useEffect(() => store.start(), [store]);
 
         const close = async () => {
             if (

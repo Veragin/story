@@ -1,6 +1,6 @@
 import '@story/shared'; // installs the global `_`
 import { act } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiStore } from '../../../ai/AiStore';
 import { createMockApi } from '../../../api';
 import { click, doubleClick, drag } from '../../../canvas/__tests__/helpers';
@@ -15,6 +15,7 @@ const PASSAGE_ID = 'kingdom-annie-intro';
 
 describe('ChapterGraphCanvas', () => {
     let store: ChapterGraphStore;
+    let release: () => void;
     let canvas: HTMLCanvasElement;
     let ai: AiStore;
 
@@ -32,7 +33,8 @@ describe('ChapterGraphCanvas', () => {
         const events = new StoryEvents({ createEventSource: undefined });
         const api = createMockApi({ events });
         store = new ChapterGraphStore({ chapterId: 'kingdom', api, events });
-        await store.load();
+        release = store.start();
+        await vi.waitFor(() => expect(store.status).not.toBe('loading'));
         ai = new AiStore({ api });
         mount(<ChapterGraphCanvas store={store} ai={ai} />);
         canvas = get<HTMLCanvasElement>('canvas');
@@ -40,7 +42,7 @@ describe('ChapterGraphCanvas', () => {
 
     afterEach(() => {
         unmount();
-        void store.destroy();
+        release();
     });
 
     it('a single click on a passage selects it and opens its editor', () => {

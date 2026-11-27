@@ -4,10 +4,7 @@ import { ChapterInfoEditorStore } from './ChapterInfoEditorStore';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 
 export const useChapterInfoEditor = (chapterId: string, api: TVisualizerApi, events: StoryEvents) => {
-    const [store] = useState(() => new ChapterInfoEditorStore(chapterId, api));
-    useEffect(() => {
-        void store.load();
-        return events.subscribe({ kind: 'chapter', id: chapterId }, () => void store.onExternal());
-    }, [store, events, chapterId]);
+    const [store] = useState(() => new ChapterInfoEditorStore(chapterId, api, events));
+    useEffect(() => store.start(), [store]);
     return store;
 };

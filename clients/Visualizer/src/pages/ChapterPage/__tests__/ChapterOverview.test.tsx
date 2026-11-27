@@ -24,6 +24,7 @@ describe('ChapterOverview', () => {
     let api: TMockApi;
     let events: StoryEvents;
     let store: ChapterGraphStore;
+    let release: () => void;
     let onEditInfo: () => void;
 
     beforeEach(async () => {
@@ -31,7 +32,8 @@ describe('ChapterOverview', () => {
         events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
         store = new ChapterGraphStore({ chapterId: 'village', api, events });
-        await store.load();
+        release = store.start();
+        await vi.waitFor(() => expect(store.status).not.toBe('loading'));
         onEditInfo = vi.fn();
         await mountAsync(
             <ChapterOverview
@@ -45,7 +47,7 @@ describe('ChapterOverview', () => {
 
     afterEach(() => {
         unmount();
-        void store.destroy();
+        release();
     });
 
     it('shows the chapter as heading, badge and copyable meta', () => {

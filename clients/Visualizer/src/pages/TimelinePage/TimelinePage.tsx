@@ -44,14 +44,7 @@ export const TimelinePage = observer(() => {
     const viewRef = useRef<TimelineView | null>(null);
     const [tooltip, setTooltip] = useState<TTimelineTooltip>(null);
 
-    useEffect(() => {
-        void store.load();
-        const off = store.start();
-        return () => {
-            off();
-            store.dispose();
-        };
-    }, [store]);
+    useEffect(() => store.start(), [store]);
 
     useEffect(() => {
         const canvas = canvasRef.current;

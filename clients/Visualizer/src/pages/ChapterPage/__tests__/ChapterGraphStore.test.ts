@@ -10,11 +10,13 @@ import { mapDiagnostics, passageFieldPaths } from '../../../domain/diagnostics';
 import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
-const setup = (chapterId = 'village', saveDelayMs = 500) => {
+const setup = async (chapterId = 'village', saveDelayMs = 500) => {
     const events = new StoryEvents({ createEventSource: undefined });
     const api = createMockApi({ events });
-    const store = new ChapterGraphStore({ chapterId, api, events, saveDelayMs }).start();
-    return { api, events, store };
+    const store = new ChapterGraphStore({ chapterId, api, events, saveDelayMs });
+    const release = store.start();
+    await vi.waitFor(() => expect(store.status).not.toBe('loading'));
+    return { api, events, store, release };
 };
 
 // lets the mock's setTimeout(0) event dispatch and its refetches settle
@@ -87,8 +89,7 @@ describe('auto layout', () => {
     });
 
     it('gives every passage of a chapter without a layout file a distinct position', async () => {
-        const { store } = setup('village');
-        await store.load();
+        const { store } = await setup('village');
         const ids = store.graph.nodes.map((n) => n.id);
         expect(ids).toHaveLength(3);
         const points = ids.map((id) => store.positions[id]);
@@ -103,8 +104,7 @@ describe('auto layout', () => {
 describe('ChapterGraphStore layout save', () => {
     it('debounces moves into one layout PUT and keeps the new version', async () => {
         vi.useFakeTimers();
-        const { api, store } = setup('village', 500);
-        await store.load();
+        const { api, store } = await setup('village', 500);
         const spy = vi.spyOn(api, 'updateChapterLayout');
 
         store.setPosition('village-thomas-intro', { x: 10.4, y: 20 });
@@ -128,8 +128,7 @@ describe('ChapterGraphStore layout save', () => {
     });
 
     it('on 409 stale takes the file on disk, lays its own moves over it and saves again', async () => {
-        const { api, store } = setup('village', 10);
-        await store.load();
+        const { api, store } = await setup('village', 10);
         // another tab writes the layout first
         await api.updateChapterLayout('village', { version: '', passages: { 'village-thomas-cool': { x: 5, y: 5 } } });
         store.setPosition('village-thomas-intro', { x: 1, y: 2 });
@@ -143,8 +142,7 @@ describe('ChapterGraphStore layout save', () => {
     });
 
     it('refreshes the layout in place on a change event, keeping unsaved moves', async () => {
-        const { api, store } = setup('village', 10_000);
-        await store.load();
+        const { api, store, release } = await setup('village', 10_000);
         store.setPosition('village-thomas-intro', { x: 1, y: 1 });
         // another client writes the file (the mock marks it as our own save, so refetch by hand)
         await api.updateChapterLayout('village', {
@@ -156,14 +154,13 @@ describe('ChapterGraphStore layout save', () => {
             'village-thomas-forest': { x: 9, y: 9 },
             'village-thomas-intro': { x: 1, y: 1 },
         });
-        await store.destroy();
+        release();
     });
 });
 
 describe('ChapterGraphStore characters', () => {
     it('summarises the remove-character confirmation with the passage count', async () => {
-        const { store } = setup('kingdom');
-        await store.load();
+        const { store } = await setup('kingdom');
         const annie = store.removeCharacterSummary('annie');
         expect(annie).toMatchObject({ name: 'Annie', chapterTitle: 'Kingdom Chapter', passageCount: 2 });
         expect(annie.message).toBe('Remove Annie from Kingdom Chapter? This deletes 2 passages.');
@@ -173,8 +170,7 @@ describe('ChapterGraphStore characters', () => {
     });
 
     it('removes a character and its passages, or reports the references on 409', async () => {
-        const { api, store } = setup('kingdom');
-        await store.load();
+        const { api, store } = await setup('kingdom');
 
         // annie's palace now links to thomas's visit: removing thomas must be refused
         const palace = (await api.getPassage('kingdom-annie-palace')) as TScreenPassageDto;
@@ -194,8 +190,7 @@ describe('ChapterGraphStore characters', () => {
     });
 
     it('adds a character, offers only the ones not in the chapter, and selects the start passage', async () => {
-        const { store } = setup('village');
-        await store.load();
+        const { store } = await setup('village');
         expect(store.availableCharacters.map((c) => c.id)).toEqual(['annie']);
         await store.addCharacter('annie', 'start');
         expect(store.availableCharacters).toEqual([]);
@@ -205,8 +200,7 @@ describe('ChapterGraphStore characters', () => {
     });
 
     it('creates and deletes a passage', async () => {
-        const { store } = setup('village');
-        await store.load();
+        const { store } = await setup('village');
         await store.createPassage({ characterId: 'thomas', localId: 'lake', type: 'linear' });
         expect(store.selectedId).toBe('village-thomas-lake');
         expect(store.chapterCharacters[0].passageCount).toBe(4);
@@ -317,8 +311,7 @@ describe('passage editor', () => {
     });
 
     it('follows live changes of the open passage through storyEvents when clean', async () => {
-        const { api, store } = setup('village');
-        await store.load();
+        const { api, store, release } = await setup('village');
         store.openEditor('village-thomas-forest');
         const before = store.editor?.base.version;
         const current = await api.getPassage('village-thomas-forest');
@@ -329,12 +322,11 @@ describe('passage editor', () => {
         expect(store.editor?.base.version).not.toBe(before);
         expect(store.editor?.draft.type === 'screen' && store.editor.draft.title).toBe('Deep forest');
         expect(store.graph.nodes.find((n) => n.id === 'village-thomas-forest')?.title).toBe('Deep forest');
-        await store.destroy();
+        release();
     });
 
     it('draws the open passage’s unsaved links, and drops them again on reset', async () => {
-        const { store } = setup('village');
-        await store.load();
+        const { store, release } = await setup('village');
         store.openEditor('village-thomas-intro');
         const editor = store.editor!;
         const edgeIds = () => store.graph.edges.map((e) => e.id);
@@ -355,17 +347,16 @@ describe('passage editor', () => {
 
         editor.reset();
         expect(edgeIds()).not.toContain('village-thomas-intro->village-thomas-cool');
-        await store.destroy();
+        release();
     });
 });
 
 describe('finish targets', () => {
     it('lists the passages of the same character in the other chapters', async () => {
-        const { store } = setup('village');
-        await store.load();
+        const { store, release } = await setup('village');
         store.openEditor('village-thomas-cool');
         await settle();
         expect(store.finishOptions).toEqual([{ id: 'kingdom-thomas-visit', label: 'Kingdom Chapter' }]);
-        await store.destroy();
+        release();
     });
 });

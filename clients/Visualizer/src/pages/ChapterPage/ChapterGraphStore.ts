@@ -24,6 +24,7 @@ import { BOX, GAP, placeMissing } from './canvas/autoLayout';
 import { buildGraph, type TGraph } from './canvas/buildGraph';
 import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 type TChapterGraphOptions = {
     chapterId: string;
@@ -80,8 +81,8 @@ const coalesce = (fn: () => Promise<void>) => {
 export class ChapterGraphStore {
     readonly chapterId: string;
     readonly api: TVisualizerApi;
-    private readonly events: StoryEvents;
     private readonly saveDelayMs: number;
+    private readonly subscriptions: Subscriptions;
 
     status: 'loading' | 'ready' | 'error' = 'loading';
     loadError: string | null = null;
@@ -103,13 +104,18 @@ export class ChapterGraphStore {
     private pendingMoves = new Map<string, TPoint>();
     private saveTimer: ReturnType<typeof setTimeout> | null = null;
     private saving: Promise<void> | null = null;
-    private disposers: (() => void)[] = [];
     private pendingEditorId: string | null;
 
     constructor({ chapterId, api, events, saveDelayMs = 500 }: TChapterGraphOptions) {
         this.chapterId = chapterId;
         this.api = api;
-        this.events = events;
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => this.subscribe(events),
+            resync: () => void this.refetchAll(),
+            acquire: () => [() => this.stop()],
+            onStart: () => void this.load(),
+        });
         this.saveDelayMs = saveDelayMs;
         this.selectedId = getUiState<string | null>(uiKeys.selected(chapterId), null);
         this.pendingEditorId = getUiState<string | null>(uiKeys.editor(chapterId), null);
@@ -237,10 +243,14 @@ export class ChapterGraphStore {
         }
     }
 
-    start(): this {
+    start(): () => void {
+        return this.subscriptions.start();
+    }
+
+    private subscribe(events: StoryEvents): (() => void)[] {
         const ch = this.chapterId;
-        this.disposers.push(
-            this.events.subscribe({ kind: 'chapter', id: ch }, (e) => {
+        return [
+            events.subscribe({ kind: 'chapter', id: ch }, (e) => {
                 if (e.op === 'deleted') {
                     runInAction(() => {
                         this.status = 'error';
@@ -252,15 +262,13 @@ export class ChapterGraphStore {
                 void this.refetchChapter();
                 void this.refetchPassages();
             }),
-            this.events.subscribe({ kind: 'passage', chapterId: ch }, () => void this.refetchPassages()),
-            this.events.subscribe({ kind: 'layout', id: `chapters/${ch}` }, () => void this.refetchLayout()),
-            this.events.subscribe('project', () => void this.refetchProject()),
-            this.events.subscribe('entity', (e) => {
+            events.subscribe({ kind: 'passage', chapterId: ch }, () => void this.refetchPassages()),
+            events.subscribe({ kind: 'layout', id: `chapters/${ch}` }, () => void this.refetchLayout()),
+            events.subscribe('project', () => void this.refetchProject()),
+            events.subscribe('entity', (e) => {
                 if (e.id.startsWith('characters/') || e.id === '*') void this.refetchProject();
             }),
-            this.events.onResync(() => void this.refetchAll())
-        );
-        return this;
+        ];
     }
 
     refetchChapter = coalesce(async () => {
@@ -503,9 +511,8 @@ export class ChapterGraphStore {
         return passageId ? { owner: 'passage', id: passageId } : { owner: 'chapter', id: this.chapterId };
     }
 
-    async destroy(): Promise<void> {
-        for (const d of this.disposers.splice(0)) d();
+    private stop() {
         this.editor?.destroy();
-        await this.flushLayout().catch(() => undefined);
+        void this.flushLayout().catch(() => undefined);
     }
 }

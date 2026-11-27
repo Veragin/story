@@ -43,11 +43,7 @@ export const ChapterPage = observer(
             () => new ChapterGraphStore({ chapterId, api, events })
         );
 
-        useEffect(() => {
-            store.start();
-            void store.load();
-            return () => void store.destroy();
-        }, [store]);
+        useEffect(() => store.start(), [store]);
 
         useEffect(() => ai.passages.attachChapter(store), [ai, store]);
 

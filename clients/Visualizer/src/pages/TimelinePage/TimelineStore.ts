@@ -26,6 +26,7 @@ import {
     xToTime,
 } from './canvas/timeScale';
 import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 export type TTimelineSelection = { kind: 'chapter' | 'trigger'; id: string } | null;
 
@@ -76,7 +77,7 @@ export class TimelineStore {
     readonly savedCamera: TTimelineCamera | null;
 
     private queues = new Map<string, Promise<unknown>>();
-    private disposers: (() => void)[] = [];
+    private readonly subscriptions: Subscriptions;
     private cameraTimer: ReturnType<typeof setTimeout> | null = null;
 
     constructor(
@@ -84,6 +85,18 @@ export class TimelineStore {
         readonly events: StoryEvents,
         readonly deps: TTimelineDeps
     ) {
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [
+                events.subscribe('chapter', (e) => void this.onChapterEvent(e)),
+                events.subscribe('trigger', (e) => void this.onTriggerEvent(e)),
+                events.subscribe({ kind: 'layout', id: 'timeline' }, () => void this.refetchLayout()),
+                events.subscribe('project', () => void this.reconcileProject()),
+            ],
+            resync: () => void this.load(),
+            acquire: () => [() => this.clearCameraTimer()],
+            onStart: () => void this.load(),
+        });
         const toggles = { ...DEFAULT_TOGGLES, ...getUiState<Partial<TToggles>>(UI_KEYS.toggles, {}) };
         this.pps = clampPxPerSecond(Number(toggles.pps) || DEFAULT_PX_PER_SECOND);
         this.showConnections = toggles.showConnections !== false;
@@ -94,7 +107,7 @@ export class TimelineStore {
         this.savedCamera =
             camera && Number.isFinite(camera.x) && Number.isFinite(camera.y) ? { x: camera.x, y: camera.y } : null;
 
-        makeAutoObservable<this, 'queues' | 'disposers' | 'cameraTimer'>(this, {
+        makeAutoObservable<this, 'queues' | 'subscriptions' | 'cameraTimer'>(this, {
             api: false,
             events: false,
             // replaced, never mutated; plain objects go straight into request bodies
@@ -104,11 +117,10 @@ export class TimelineStore {
             deps: false,
             savedCamera: false,
             queues: false,
-            disposers: false,
+            subscriptions: false,
             cameraTimer: false,
             load: false,
             start: false,
-            dispose: false,
             commitChapter: false,
             commitTrigger: false,
             deleteSelected: false,
@@ -260,23 +272,11 @@ export class TimelineStore {
         }
     };
 
-    start = () => {
-        const offs = [
-            this.events.subscribe('chapter', (e) => void this.onChapterEvent(e)),
-            this.events.subscribe('trigger', (e) => void this.onTriggerEvent(e)),
-            this.events.subscribe({ kind: 'layout', id: 'timeline' }, () => void this.refetchLayout()),
-            this.events.subscribe('project', () => void this.reconcileProject()),
-            this.events.onResync(() => void this.load()),
-        ];
-        const off = () => offs.splice(0).forEach((o) => o());
-        this.disposers.push(off);
-        return off;
-    };
+    start = (): (() => void) => this.subscriptions.start();
 
-    dispose = () => {
-        this.disposers.splice(0).forEach((d) => d());
+    private clearCameraTimer() {
         if (this.cameraTimer) clearTimeout(this.cameraTimer);
-    };
+    }
 
     private onChapterEvent = async (e: TChangeEvent) => {
         if (e.op === 'deleted' || e.version === null) {

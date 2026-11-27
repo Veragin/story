@@ -16,6 +16,7 @@ describe('EntityFormStore', () => {
     let api: TMockApi;
     let entities: EntityStore;
     let store: EntityFormStore;
+    let release: () => void;
 
     beforeEach(() => {
         sessionStorage.clear();
@@ -23,10 +24,10 @@ describe('EntityFormStore', () => {
         api = createMockApi({ events });
         entities = new EntityStore({ api, events });
         store = new EntityFormStore({ entities, events });
-        store.start();
+        release = store.start();
     });
 
-    afterEach(() => store.dispose());
+    afterEach(() => release());
 
     it('lists a kind and selects an entity', async () => {
         await store.show('characters');
@@ -105,7 +106,7 @@ describe('EntityFormStore', () => {
         expect(store.stale).toBeNull();
         expect((store.draft as TItemDto).name).toBe('Longbow');
 
-        store.dispose(); // the next change is only found by the save itself
+        release(); // the next change is only found by the save itself
         api.simulateExternalChange('entity', 'items/bow');
         await flush();
         expect(await store.save()).toBe(true);
@@ -115,7 +116,7 @@ describe('EntityFormStore', () => {
     it('handles 409 stale on save; reload takes the version on disk', async () => {
         await store.show('locations', 'village');
         const version = store.base!.version;
-        store.dispose(); // no live refresh: the conflict is found by the save itself
+        release(); // no live refresh: the conflict is found by the save itself
         await api.updateEntity('locations', 'village', { version, name: 'Theirs' });
         store.setField('name', 'Mine');
 
@@ -187,7 +188,7 @@ describe('EntityFormStore', () => {
     it('keeps the selection and unsaved input across a reload (ui-state)', async () => {
         await store.show('characters', 'annie');
         store.setField('name', 'Anna');
-        store.dispose();
+        release();
 
         const again = new EntityFormStore({ entities, events });
         expect(again.kind).toBe('characters');
@@ -201,7 +202,7 @@ describe('EntityFormStore', () => {
     it('restores a draft over a newer version with the stale notice', async () => {
         await store.show('characters', 'annie');
         store.setField('name', 'Anna');
-        store.dispose();
+        release();
         api.simulateExternalChange('entity', 'characters/annie');
         await flush();
 

@@ -10,6 +10,8 @@ import type { IEditorSource } from '../resourceEditor/editorSource';
 import { getUiState, removeUiState, setUiState } from '../../core/uiState';
 import { mapDiagnostics, type TDiagnosticIndex } from '../../domain/diagnostics';
 import { CHAPTER_INFO_FIELDS, chapterFieldPaths, chapterInfoOf, type TChapterInfoValue } from './chapterInfo';
+import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
 
 const draftKey = (chapterId: string) => `chapter-info-draft:${chapterId}`;
 const NO_DIAGNOSTIC_INDEX: TDiagnosticIndex = { byField: new Map(), unmapped: [] };
@@ -24,10 +26,18 @@ export class ChapterInfoEditorStore implements IEditorSource {
     // current: null when the chapter was deleted
     conflict: { current: TChapterDto | null } | null = null;
 
+    private readonly subscriptions: Subscriptions;
+
     constructor(
         readonly chapterId: string,
-        private readonly api: TVisualizerApi
+        private readonly api: TVisualizerApi,
+        events?: StoryEvents
     ) {
+        this.subscriptions = new Subscriptions({
+            events,
+            subscribe: (events) => [events.subscribe({ kind: 'chapter', id: chapterId }, () => void this.onExternal())],
+            onStart: () => void this.load(),
+        });
         makeObservable<this, 'diagnosticIndex'>(this, {
             chapter: observable.ref,
             draft: observable.ref,
@@ -45,6 +55,10 @@ export class ChapterInfoEditorStore implements IEditorSource {
             onExternal: action,
             discard: action,
         });
+    }
+
+    start(): () => void {
+        return this.subscriptions.start();
     }
 
     get patch(): Partial<TChapterInfoValue> {

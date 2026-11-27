@@ -50,7 +50,8 @@ describe('LocationSidebar', () => {
             confirm: () => Promise.resolve(true),
             persistUiState: false,
         });
-        await store.init();
+        store.start();
+        await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
     });
 
     afterEach(unmount);
