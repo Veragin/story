@@ -43,6 +43,7 @@ describe('TypeEditor', () => {
     };
 
     beforeEach(async () => {
+        sessionStorage.clear();
         stores = startMockModules();
         editor = new StructureEditorStore({
             structure: stores.structure,

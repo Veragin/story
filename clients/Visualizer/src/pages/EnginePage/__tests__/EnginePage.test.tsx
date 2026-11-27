@@ -37,6 +37,7 @@ describe('EnginePage', () => {
     };
 
     beforeEach(async () => {
+        sessionStorage.clear();
         const mock = createMockModules();
         modules = mock.modules;
         editor = new EngineEditorStore({ modules, events: mock.events });

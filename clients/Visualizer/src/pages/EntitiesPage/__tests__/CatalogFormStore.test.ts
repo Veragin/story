@@ -18,6 +18,7 @@ describe('CatalogFormStore', () => {
     let release: () => void;
 
     beforeEach(() => {
+        sessionStorage.clear();
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockBackend({ events });
         entities = new EntitiesModule({

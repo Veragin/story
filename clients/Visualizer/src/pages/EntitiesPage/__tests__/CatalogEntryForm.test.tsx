@@ -24,6 +24,7 @@ describe('CatalogEntryForm', () => {
     let release: () => void;
 
     beforeEach(async () => {
+        sessionStorage.clear();
         stores = startMockModules();
         store = new CatalogFormStore({
             entities: stores.entities,

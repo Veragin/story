@@ -24,6 +24,7 @@ describe('LiteralEditor', () => {
     let stop: () => void;
 
     beforeEach(async () => {
+        sessionStorage.clear();
         stores = startMockModules();
         editor = new StructureEditorStore({
             structure: stores.structure,

@@ -4,13 +4,14 @@ import { deepEqual } from '@story/shared';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import type { TDiagnosticsOf } from '../../components/inputs/inputTypes';
-import { DraftResource } from '../../stores/DraftResource';
+import { DraftResource } from '../../core/DraftResource/DraftResource';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import { writeResult } from '../../core/http/writeResult';
 import { getUiState, setUiState } from '../../core/uiState';
 import { diffEditable, editableOf, withFields } from './entityFields';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import { Latest } from '../../core/Latest';
 
 type TSavedDraft = { baseVersion: TVersion; draft: TEntityDto };
 
@@ -52,7 +53,7 @@ export class EntityFormStore {
     readonly resource: DraftResource<TEntityDto, TEntityDto>;
     private readonly persist: boolean;
     private readonly subscriptions: Subscriptions;
-    private loadToken = 0;
+    private readonly latestLoad = new Latest();
 
     constructor({ entities, events, persist = true }: TEntityFormStoreOptions) {
         this.entities = entities;
@@ -83,7 +84,11 @@ export class EntityFormStore {
             onChange: () => this.afterEdit(),
             onGone: () => this.onGone(),
         });
-        makeAutoObservable(this, { entities: false, drafts: observable.ref }, { autoBind: true });
+        makeAutoObservable<EntityFormStore, 'latestLoad'>(
+            this,
+            { entities: false, latestLoad: false, drafts: observable.ref },
+            { autoBind: true }
+        );
     }
 
     get base() {
@@ -114,8 +119,12 @@ export class EntityFormStore {
         return this.resource.cleared;
     }
 
-    get error() {
-        return this.resource.error;
+    get loadError() {
+        return this.resource.loadError;
+    }
+
+    get saveError() {
+        return this.resource.saveError;
     }
 
     get list(): TEntityDto[] {
@@ -225,51 +234,51 @@ export class EntityFormStore {
         this.resource.dismissCleared();
     }
 
-    dismissError() {
-        this.resource.dismissError();
+    dismissSaveError() {
+        this.resource.dismissSaveError();
     }
 
     async refreshSelected(force = false) {
         const kind = this.kind;
         const id = this.selectedId;
         if (!id) return;
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         let current: TEntityDto | null;
         try {
             current = await this.entities.fetch(kind, id);
         } catch (e) {
             if (!(e instanceof ApiError && e.isNotFound)) {
                 runInAction(() => {
-                    if (token === this.loadToken) this.resource.showError(errorMessage(e));
+                    if (isLatest()) this.resource.showLoadError(errorMessage(e));
                 });
                 return;
             }
             current = null;
         }
         runInAction(() => {
-            if (token !== this.loadToken || this.kind !== kind || this.selectedId !== id) return;
+            if (!isLatest() || this.kind !== kind || this.selectedId !== id) return;
             this.resource.external(current, force);
             if (current) this.notFound = false;
         });
     }
 
     private async loadEntity(kind: TEntityKind, id: string) {
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         this.loading = true;
         try {
             const dto = await this.entities.fetch(kind, id);
             runInAction(() => {
-                if (token === this.loadToken) this.adopt(dto);
+                if (isLatest()) this.adopt(dto);
             });
         } catch (e) {
             runInAction(() => {
-                if (token !== this.loadToken) return;
+                if (!isLatest()) return;
                 if (e instanceof ApiError && e.isNotFound) this.notFound = true;
-                else this.resource.showError(errorMessage(e));
+                else this.resource.showLoadError(errorMessage(e));
             });
         } finally {
             runInAction(() => {
-                if (token === this.loadToken) this.loading = false;
+                if (isLatest()) this.loading = false;
             });
         }
     }

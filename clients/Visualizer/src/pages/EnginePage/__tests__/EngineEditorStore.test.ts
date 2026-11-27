@@ -12,6 +12,7 @@ describe('EngineEditorStore', () => {
     let stop: () => void;
 
     beforeEach(async () => {
+        sessionStorage.clear();
         const mock = createMockModules();
         api = mock.api;
         store = new EngineEditorStore({ modules: mock.modules, events: mock.events });

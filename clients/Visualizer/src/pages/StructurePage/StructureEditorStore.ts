@@ -9,7 +9,7 @@ import {
     type TStructureRow,
 } from '../../domain/structure/structureRows';
 import type { TStructureSection } from '../../shell';
-import { DraftResource } from '../../stores/DraftResource';
+import { DraftResource } from '../../core/DraftResource/DraftResource';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { TWriteResult } from '../../core/http/writeResult';
@@ -68,12 +68,14 @@ export class StructureEditorStore {
             toDraft: (base) => ({ rows: structureRows(base.fields), newLiterals: [] }),
             sameDraft: deepEqual,
             parseCurrent: (current) => (isStructType(current) ? current : null),
+            persistKey: (base) => `structure-type:${base.name}`,
             write: (base, draft, version) => this.writeType(base, draft, version),
         });
         this.literal = new DraftResource<TLiteralDto, TLiteralValueRow[]>({
             toDraft: (base) => literalRows(base.values),
             sameDraft: deepEqual,
             parseCurrent: (current) => (isLiteral(current) ? current : null),
+            persistKey: (base) => `structure-literal:${base.name}`,
             write: (base, rows, version) =>
                 this.structure.updateLiteral(base.name, {
                     version,

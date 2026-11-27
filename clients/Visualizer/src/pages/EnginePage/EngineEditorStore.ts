@@ -11,7 +11,7 @@ import { deepEqual } from '@story/shared';
 import type { TModules } from '../../app/useModules';
 import type { EngineModule } from '../../modules/EngineModule/EngineModule';
 import { errorMessage } from '../../core/http/errorMessage';
-import { DraftResource } from '../../stores/DraftResource';
+import { DraftResource } from '../../core/DraftResource/DraftResource';
 import { writeResult } from '../../core/http/writeResult';
 import { ENGINE_SECTION_INFO } from './engineSections';
 import type { StoryEvents } from '../../core/events/StoryEvents';
@@ -59,6 +59,7 @@ export class EngineEditorStore {
             toDraft,
             sameDraft: deepEqual,
             parseCurrent: (current) => (isEngineSectionDto(current) ? current : null),
+            persistKey: (base) => `engine:${base.section}`,
             write: (base, draft, version) => writeResult(() => this.engine.save(base.section, version, draft)),
             onChange: () => this.remember(),
         });
@@ -149,7 +150,7 @@ export class EngineEditorStore {
         try {
             current = await this.engine.get(section);
         } catch (e) {
-            if (section === this.section) runInAction(() => this.resource.showError(errorMessage(e)));
+            if (section === this.section) runInAction(() => this.resource.showLoadError(errorMessage(e)));
             return;
         }
         runInAction(() => {

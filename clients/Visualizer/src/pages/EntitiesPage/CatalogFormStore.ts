@@ -3,11 +3,12 @@ import type { TCatalogEntryDto, TChangeEvent, TValueRecord } from '@story/protoc
 import { deepEqual } from '@story/shared';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
-import { DraftResource } from '../../stores/DraftResource';
+import { DraftResource } from '../../core/DraftResource/DraftResource';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import { writeResult } from '../../core/http/writeResult';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import { Latest } from '../../core/Latest';
 
 type TCatalogFormStoreOptions = {
     entities: EntitiesModule;
@@ -27,7 +28,7 @@ export class CatalogFormStore {
     readonly resource: DraftResource<TCatalogEntryDto, TValueRecord>;
     private lastIds: Record<string, string> = {};
     private readonly subscriptions: Subscriptions;
-    private loadToken = 0;
+    private readonly latestLoad = new Latest();
 
     constructor({ entities, events }: TCatalogFormStoreOptions) {
         this.entities = entities;
@@ -41,6 +42,7 @@ export class CatalogFormStore {
             toDraft: (base) => base.values,
             sameDraft: deepEqual,
             parseCurrent: (current) => (isCatalogEntry(current) ? current : null),
+            persistKey: (base) => `catalog:${base.catalog}/${base.id}`,
             write: (base, values, version) =>
                 writeResult(() => this.entities.updateCatalogEntry(base.catalog, base.id, { version, values })),
             recreate: (values) => this.recreate(values),
@@ -48,7 +50,11 @@ export class CatalogFormStore {
                 this.notFound = true;
             },
         });
-        makeAutoObservable(this, { entities: false }, { autoBind: true });
+        makeAutoObservable<CatalogFormStore, 'latestLoad'>(
+            this,
+            { entities: false, latestLoad: false },
+            { autoBind: true }
+        );
     }
 
     get list(): TCatalogEntryDto[] {
@@ -99,41 +105,41 @@ export class CatalogFormStore {
         const catalog = this.catalog;
         const id = this.selectedId;
         if (!catalog || !id) return;
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         let current: TCatalogEntryDto | null;
         try {
             current = await this.entities.fetchCatalogEntry(catalog, id);
         } catch (e) {
             if (!(e instanceof ApiError && e.isNotFound)) {
-                runInAction(() => this.resource.showError(errorMessage(e)));
+                runInAction(() => this.resource.showLoadError(errorMessage(e)));
                 return;
             }
             current = null;
         }
         runInAction(() => {
-            if (token !== this.loadToken || this.catalog !== catalog || this.selectedId !== id) return;
+            if (!isLatest() || this.catalog !== catalog || this.selectedId !== id) return;
             this.resource.external(current, force);
             if (current) this.notFound = false;
         });
     }
 
     private async load(catalog: string, id: string) {
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         this.loading = true;
         try {
             const entry = await this.entities.fetchCatalogEntry(catalog, id);
             runInAction(() => {
-                if (token === this.loadToken) this.resource.load(entry);
+                if (isLatest()) this.resource.load(entry);
             });
         } catch (e) {
             runInAction(() => {
-                if (token !== this.loadToken) return;
+                if (!isLatest()) return;
                 if (e instanceof ApiError && e.isNotFound) this.notFound = true;
-                else this.resource.showError(errorMessage(e));
+                else this.resource.showLoadError(errorMessage(e));
             });
         } finally {
             runInAction(() => {
-                if (token === this.loadToken) this.loading = false;
+                if (isLatest()) this.loading = false;
             });
         }
     }

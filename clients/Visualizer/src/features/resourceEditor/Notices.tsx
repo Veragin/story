@@ -8,25 +8,25 @@ import type {
 } from '@story/protocol';
 import { clearedText } from './clearedReferences';
 import { BulletList } from '../../components/feedback/BulletList';
-import { ConflictAlert } from './ConflictAlert';
 import { DiagnosticsList } from './DiagnosticsList';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { ReferenceList } from './ReferenceList';
+import type { IConflictSource, IRestoredSource } from './editorSource';
+import { RestoredAlert } from './RestoredAlert';
+import { StaleAlert } from './StaleAlert';
 
-interface INoticesSource {
-    readonly stale: { current: unknown } | null;
+interface INoticesSource extends IConflictSource, IRestoredSource {
     readonly diagnostics: readonly TDiagnosticDto[];
     readonly references: readonly TReferenceDto[] | null;
     readonly cleared: readonly TClearedReferenceDto[] | null;
     readonly info: string | null;
-    readonly error: string | null;
-    readonly saving: boolean;
-    reload(): void;
-    keepMine(): Promise<boolean>;
+    readonly loadError: string | null;
+    readonly saveError: string | null;
     dismissReferences(): void;
     dismissCleared(): void;
     dismissInfo(): void;
-    dismissError(): void;
+    dismissLoadError(): void;
+    dismissSaveError(): void;
 }
 
 type TProps = {
@@ -37,18 +37,11 @@ type TProps = {
 
 export const Notices = observer(
     ({ store, what = _('entry'), diagnosticsTitle }: TProps) => {
-        const { stale, diagnostics, references, cleared, info, error } = store;
+        const { diagnostics, references, cleared, info } = store;
         return (
             <SNotices>
-                {stale && (
-                    <ConflictAlert
-                        deleted={stale.current === null}
-                        what={what}
-                        onReload={() => store.reload()}
-                        onKeepMine={() => store.keepMine()}
-                        disabled={store.saving}
-                    />
-                )}
+                <StaleAlert source={store} what={what} />
+                <RestoredAlert source={store} />
                 <DiagnosticsList
                     diagnostics={diagnostics}
                     title={
@@ -93,7 +86,14 @@ export const Notices = observer(
                         {info}
                     </Alert>
                 )}
-                <ErrorAlert error={error} onClose={store.dismissError} />
+                <ErrorAlert
+                    error={store.loadError}
+                    onClose={store.dismissLoadError}
+                />
+                <ErrorAlert
+                    error={store.saveError}
+                    onClose={store.dismissSaveError}
+                />
             </SNotices>
         );
     }
