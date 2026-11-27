@@ -54,7 +54,7 @@ export const ChapterPage = observer(
 
         const editSource = (passageId?: string) => {
             const { owner, id } = store.sourceTarget(passageId);
-            openSourceEditor(owner, id, api, events);
+            openSourceEditor(owner, id);
         };
 
         return (

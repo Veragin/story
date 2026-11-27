@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { TChangeEvent } from '@story/protocol';
 import { ApiError } from '../../core/http/ApiError';
 import { createAuthApi } from '../../modules/AuthModule/authApi';
+import { createSourceApi } from '../../modules/SourceModule/sourceApi';
 import { matchesFilter } from '../../core/events/eventFilter';
 import { createHttpApi } from '../httpApi';
 import { createRequest, routeEffect } from '../../core/http/request';
@@ -214,15 +215,17 @@ describe('two tabs on one story', () => {
                     } as never;
                 },
             });
-            const api = createHttpApi({
+            const options = {
                 storyId: 'example',
                 fetch: fetch as unknown as typeof globalThis.fetch,
-                onSaved: (version) => events.markSaved(version),
+                onSaved: (version: string) => events.markSaved(version),
                 onMutation: () => events.hold(),
-            });
+            };
+            const api = createHttpApi(options);
+            const source = createSourceApi(createRequest(options));
             const seen: TChangeEvent[] = [];
             events.subscribe({ kind: 'passage', id: 'village-thomas-intro' }, (e) => seen.push(e));
-            return { events, api, seen };
+            return { events, api, source, seen };
         };
         return { openTab };
     };
@@ -259,7 +262,7 @@ describe('two tabs on one story', () => {
         expect(b.seen.map((e) => e.version)).toEqual(['v2', 'v9']);
 
         // a source save is not an own save even in the tab that made it: both tabs' forms refetch
-        await a.api.updateSource('passage', id, { version: 'v3', text: 'By source' });
+        await a.source.updateSource({ owner: 'passage', id }, { version: 'v3', text: 'By source' });
         expect(a.seen.map((e) => e.version)).toEqual(['v3', 'v4']);
         expect(b.seen.map((e) => e.version)).toEqual(['v2', 'v9', 'v4']);
 
@@ -305,7 +308,10 @@ describe('httpApi', () => {
 
         // a source save is not an own save: the pages must see its event
         onSaved.mockClear();
-        await api.updateSource('passage', 'village-thomas-intro', { version: 'v1', text: '' });
+        const source = createSourceApi(
+            createRequest({ storyId: 'example', fetch: fetch as unknown as typeof globalThis.fetch, onSaved })
+        );
+        await source.updateSource({ owner: 'passage', id: 'village-thomas-intro' }, { version: 'v1', text: '' });
         expect(fetch).toHaveBeenLastCalledWith(
             '/api/stories/example/source/passage/village-thomas-intro',
             expect.objectContaining({ method: 'PUT' })
@@ -350,9 +356,11 @@ describe('httpApi', () => {
         const events = new StoryEvents({ createEventSource: undefined });
         const seen: TChangeEvent[] = [];
         events.subscribe('*', (e) => seen.push(e));
-        const api = createHttpApi({ storyId: 'example', fetch, onSaved: (version) => events.markSaved(version) });
+        const source = createSourceApi(
+            createRequest({ storyId: 'example', fetch, onSaved: (version) => events.markSaved(version) })
+        );
 
-        await api.updateSource('passage', 'village-thomas-intro', { version: 'v1', text: '' });
+        await source.updateSource({ owner: 'passage', id: 'village-thomas-intro' }, { version: 'v1', text: '' });
         events.dispatch(ev({ id: 'village-thomas-intro', version: 'v2' }));
         expect(seen).toHaveLength(1);
     });
@@ -516,8 +524,11 @@ describe('mockApi', () => {
         expect(writes).toHaveBeenCalledTimes(1);
         expect(seen).toEqual([]);
 
-        const source = await api.getSource('passage', 'village-thomas-intro');
-        await api.updateSource('passage', 'village-thomas-intro', { version: source.version, text: 'x' });
+        const source = await api.apis.source.getSource({ owner: 'passage', id: 'village-thomas-intro' });
+        await api.apis.source.updateSource(
+            { owner: 'passage', id: 'village-thomas-intro' },
+            { version: source.version, text: 'x' }
+        );
         await tick();
         expect(writes).toHaveBeenCalledTimes(2);
         expect(seen).toMatchObject([{ kind: 'passage', id: 'village-thomas-intro' }]);

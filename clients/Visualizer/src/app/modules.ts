@@ -19,6 +19,8 @@ import { AiModule } from '../modules/AiModule/AiModule';
 import { PassageIndex } from '../modules/AiModule/PassageIndex';
 import { createEngineApi, type TEngineApi } from '../modules/EngineModule/engineApi';
 import { EngineModule } from '../modules/EngineModule/EngineModule';
+import { createSourceApi, type TSourceApi } from '../modules/SourceModule/sourceApi';
+import { SourceModule } from '../modules/SourceModule/SourceModule';
 
 // no `auth`: AuthModule is built first, on its own slice, because the request needs its login prompt
 export type TModuleApis = {
@@ -28,6 +30,7 @@ export type TModuleApis = {
     entities: TEntitiesApi;
     ai: TAiApi;
     engine: TEngineApi;
+    source: TSourceApi;
 };
 
 export type TModules = {
@@ -38,6 +41,7 @@ export type TModules = {
     entities: EntitiesModule;
     ai: AiModule;
     engine: EngineModule;
+    source: SourceModule;
 };
 
 export type TModuleDeps = {
@@ -54,6 +58,7 @@ export const createModuleApis = (request: TRequest, aiStream: TAiStreamOptions =
     entities: createEntitiesApi(request),
     ai: createAiApi(request, aiStream),
     engine: createEngineApi(request),
+    source: createSourceApi(request),
 });
 
 export const buildModules = (apis: TModuleApis, { auth, events, legacy }: TModuleDeps): TModules => {
@@ -72,6 +77,7 @@ export const buildModules = (apis: TModuleApis, { auth, events, legacy }: TModul
             passages: new PassageIndex({ story, chapters: legacy, events, entities }),
         }),
         engine: new EngineModule({ api: apis.engine }),
+        source: new SourceModule({ api: apis.source, events }),
     };
 };
 

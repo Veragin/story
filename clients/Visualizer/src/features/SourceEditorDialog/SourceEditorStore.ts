@@ -1,14 +1,22 @@
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TDiagnosticDto, TSourceDto, TSourceOwner } from '@story/protocol';
-import type { TVisualizerApi } from '../../api';
+import type { TModules } from '../../app/useModules';
+import type { SourceModule } from '../../modules/SourceModule/SourceModule';
 import { isStaleError } from '../../core/http/staleConflict';
 import { isSourceDto } from '../../domain/dtoGuards';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
-import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
+type TSourceEditorOptions = {
+    owner: TSourceOwner;
+    id: string;
+    modules: Pick<TModules, 'source'>;
+};
+
 export class SourceEditorStore {
+    readonly owner: TSourceOwner;
+    readonly id: string;
     base: TSourceDto | null = null;
     text = '';
     loadError: string | null = null;
@@ -17,23 +25,20 @@ export class SourceEditorStore {
     diagnostics: TDiagnosticDto[] = [];
     // `current: null` means deleted on disk
     conflict: { current: TSourceDto | null } | null = null;
+    private readonly sources: SourceModule;
     private readonly subscriptions: Subscriptions;
 
-    constructor(
-        readonly owner: TSourceOwner,
-        readonly id: string,
-        private readonly api: TVisualizerApi,
-        events?: StoryEvents
-    ) {
+    constructor({ owner, id, modules }: TSourceEditorOptions) {
+        this.owner = owner;
+        this.id = id;
+        this.sources = modules.source;
         this.subscriptions = new Subscriptions({
-            events,
-            subscribe: (events) => [events.subscribe({ kind: owner, id }, () => void this.onExternal())],
-            resync: () => void this.onExternal(),
+            acquire: () => [this.sources.watch(owner, id, () => void this.onExternal())],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<SourceEditorStore, 'api'>(
+        makeAutoObservable<SourceEditorStore, 'sources'>(
             this,
-            { api: false, base: observable.ref, diagnostics: observable.ref, conflict: observable.ref },
+            { sources: false, base: observable.ref, diagnostics: observable.ref, conflict: observable.ref },
             { autoBind: true }
         );
     }
@@ -56,7 +61,7 @@ export class SourceEditorStore {
 
     async load() {
         try {
-            const source = await this.api.getSource(this.owner, this.id);
+            const source = await this.sources.get(this.owner, this.id);
             this.take(source);
         } catch (e) {
             runInAction(() => (this.loadError = errorMessage(e)));
@@ -75,10 +80,7 @@ export class SourceEditorStore {
             this.error = null;
         });
         try {
-            const saved = await this.api.updateSource(this.owner, this.id, {
-                version: this.base.version,
-                text: this.text,
-            });
+            const saved = await this.sources.save(this.owner, this.id, this.base.version, this.text);
             this.take(saved);
             return true;
         } catch (e) {
@@ -119,7 +121,7 @@ export class SourceEditorStore {
         if (this.saving || !this.base) return;
         let current: TSourceDto | null;
         try {
-            current = await this.api.getSource(this.owner, this.id);
+            current = await this.sources.get(this.owner, this.id);
         } catch (e) {
             if (!(e instanceof ApiError && e.isNotFound)) return;
             current = null;

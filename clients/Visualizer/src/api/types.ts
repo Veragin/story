@@ -14,15 +14,12 @@ import type {
     TMapDto,
     TOkDto,
     TPassageDto,
-    TSourceDto,
-    TSourceOwner,
     TTimelineLayoutDto,
     TTriggerDto,
     TUpdateChapterBody,
     TUpdateChapterLayoutBody,
     TUpdateMapBody,
     TUpdatePassageBody,
-    TUpdateSourceBody,
     TUpdateTimelineLayoutBody,
     TUpdateTriggerBody,
     TUploadImageBody,
@@ -53,9 +50,6 @@ export type TVisualizerApi = {
     getTrigger(triggerId: string): Promise<TTriggerDto>;
     updateTrigger(triggerId: string, body: TUpdateTriggerBody): Promise<TTriggerDto>;
     deleteTrigger(triggerId: string, body: TVersionedBody): Promise<TOkDto>;
-
-    getSource(owner: TSourceOwner, id: string): Promise<TSourceDto>;
-    updateSource(owner: TSourceOwner, id: string, body: TUpdateSourceBody): Promise<TSourceDto>;
 
     getImage(owner: TImageOwner, id: string): Promise<TImageDto>;
     uploadImage(owner: TImageOwner, id: string, body: TUploadImageBody): Promise<TImageDto>;

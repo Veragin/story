@@ -28,9 +28,6 @@ export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => 
         updateTrigger: (triggerId, body) => request('updateTrigger', { triggerId }, body),
         deleteTrigger: (triggerId, body) => request('deleteTrigger', { triggerId }, body),
 
-        getSource: (owner, id) => request('getSource', { owner, id }),
-        updateSource: (owner, id, body) => request('updateSource', { owner, id }, body),
-
         getImage: (owner, id) => request('getImage', { owner, id }),
         uploadImage: (owner, id, body) => request('uploadImage', { owner, id }, body),
         deleteImage: (owner, id, body) => request('deleteImage', { owner, id }, body),

@@ -9,8 +9,6 @@ import {
     type TImageOwner,
     type TMapDto,
     type TPassageDto,
-    type TSourceDto,
-    type TSourceOwner,
     type TTimelineLayoutDto,
     type TTriggerDto,
     type TVersion,
@@ -28,6 +26,7 @@ import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitM
 import { createEntitiesMock } from '../modules/EntitiesModule/entitiesMock';
 import { createAiMock } from '../modules/AiModule/aiMock';
 import { createEngineMock } from '../modules/EngineModule/engineMock';
+import { createSourceMock } from '../modules/SourceModule/sourceMock';
 import { createAuthMock } from '../modules/AuthModule/authMock';
 import type { TAuthApi } from '../modules/AuthModule/authApi';
 import { createStoryMock, MOCK_STORY } from '../modules/StoryModule/storyMock';
@@ -73,7 +72,6 @@ export const createMockApi = ({
     let timelineLayout: TTimelineLayoutDto;
     let chapterLayouts = new Map<string, TChapterLayoutDto>();
     let images = new Map<string, TImageDto>();
-    let sources = new Map<string, TSourceDto>();
 
     const load = (s: TMockSeed) => {
         const withVersion = <T>(x: T) => ({ ...clone(x), version: nextVersion() });
@@ -86,9 +84,9 @@ export const createMockApi = ({
             Object.entries(s.chapterLayouts).map(([id, l]) => [id, { ...withVersion(l), chapterId: id }])
         );
         images = new Map();
-        sources = new Map();
         storyMock.load();
         for (const part of [structureMock, entitiesMock, engineMock]) part.load(s);
+        sourceMock.load();
         git.load();
         ai.load();
         refreshDerived();
@@ -171,15 +169,6 @@ export const createMockApi = ({
         storeImage,
     });
 
-    const sourceOf = (owner: TSourceOwner, id: string): TSourceDto => {
-        const saved = sources.get(`${owner}/${id}`);
-        if (saved) return saved;
-        const { version, ...dto } = owner === 'chapter' ? get(chapters, id, 'chapter') : get(passages, id, 'passage');
-        const name = `${owner === 'chapter' ? id : id.split('-').pop()}${owner === 'chapter' ? 'Chapter' : 'Passage'}`;
-        const text = `// mock api: this is the ${owner} as JSON, not its real source\nexport const ${name} = ${JSON.stringify(dto, null, 4)};\n`;
-        return { file: dto.file, text, version: `src-${version}` };
-    };
-
     const chapterHolder = (c: TChapterDto): TMockHolder => ({
         typeName: 'TChapter',
         file: c.file,
@@ -207,6 +196,11 @@ export const createMockApi = ({
     });
 
     const engineMock = createEngineMock(ctx);
+
+    const sourceMock = createSourceMock(ctx, {
+        chapter: (chapterId) => get(chapters, chapterId, 'chapter'),
+        passage: (passageId) => get(passages, passageId, 'passage'),
+    });
 
     const storyMock = createStoryMock(ctx, {
         hasLandingImage: () => images.has(`story/${STORY_LANDING_IMAGE_ID}`),
@@ -399,17 +393,6 @@ export const createMockApi = ({
                 return { ok: true as const };
             }),
 
-        getSource: (owner, id) => reply(() => sourceOf(owner, id)),
-        updateSource: (owner, id, { version, text }) =>
-            write('updateSource', () => {
-                checkVersion(sourceOf(owner, id), version);
-                const next: TSourceDto = { file: sourceOf(owner, id).file, text, version: nextVersion() };
-                sources.set(`${owner}/${id}`, next);
-                const chapterId = owner === 'chapter' ? id : get(passages, id, 'passage').chapterId;
-                emit({ kind: owner, id, version: next.version, op: 'updated', chapterId });
-                return next;
-            }),
-
         createTrigger: (chapterId, body) =>
             write('createTrigger', () => {
                 const chapter = get(chapters, chapterId, 'chapter');
@@ -543,6 +526,7 @@ export const createMockApi = ({
             entities: entitiesMock.routes,
             ai: ai.routes,
             engine: engineMock.routes,
+            source: sourceMock.routes,
         },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),

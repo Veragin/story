@@ -1,42 +1,39 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createMockApi } from '../../../api/mockApi';
+import type { TSourceOwner } from '@story/protocol';
 import { ApiError } from '../../../core/http/ApiError';
+import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { SourceEditorStore } from '../SourceEditorStore';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
-const flush = async () => {
-    for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
-};
+const INTRO: { owner: TSourceOwner; id: string } = { owner: 'passage', id: 'village-thomas-intro' };
 
 const setup = async () => {
-    const events = new StoryEvents({ createEventSource: undefined });
-    const api = createMockApi({ events });
-    const store = new SourceEditorStore('passage', 'village-thomas-intro', api, events);
+    const { api, modules } = createMockModules();
+    const store = new SourceEditorStore({ ...INTRO, modules });
     const release = store.start();
-    await flush();
-    return { api, events, store, release };
+    await settle();
+    return { source: api.apis.source, store, release };
 };
 
 describe('SourceEditorStore', () => {
     it('loads the file and saves the whole text with its version', async () => {
-        const { api, store, release } = await setup();
+        const { source, store, release } = await setup();
         expect(store.base?.file).toBe('data/chapters/village/thomas.passages/intro.ts');
         expect(store.dirty).toBe(false);
         store.setText(store.text + '\n// edited\n');
         expect(store.dirty).toBe(true);
         expect(await store.save()).toBe(true);
         expect(store.dirty).toBe(false);
-        expect((await api.getSource('passage', 'village-thomas-intro')).text).toContain('// edited');
+        expect((await source.getSource(INTRO)).text).toContain('// edited');
         release();
     });
 
     it('keeps the text and shows the diagnostics of a 422', async () => {
-        const { api, store, release } = await setup();
+        const { source, store, release } = await setup();
         const diagnostics = [
             { file: store.base!.file, line: 2, column: 5, message: 'bad', code: 2322 },
             { file: 'data/register.ts', line: 1, column: 1, message: 'broken elsewhere' },
         ];
-        vi.spyOn(api, 'updateSource').mockRejectedValueOnce(new ApiError(422, { error: 'invalid', diagnostics }));
+        vi.spyOn(source, 'updateSource').mockRejectedValueOnce(new ApiError(422, { error: 'invalid', diagnostics }));
         store.setText('broken');
         expect(await store.save()).toBe(false);
         expect(store.text).toBe('broken');
@@ -46,19 +43,19 @@ describe('SourceEditorStore', () => {
     });
 
     it('turns 409 stale into Reload / Keep mine', async () => {
-        const { api, store, release } = await setup();
+        const { source, store, release } = await setup();
         const first = store.base!;
-        await api.updateSource('passage', 'village-thomas-intro', { version: first.version, text: 'theirs' });
+        await source.updateSource(INTRO, { version: first.version, text: 'theirs' });
         store.setText('mine');
-        await flush();
+        await settle();
         expect(store.conflict?.current?.text).toBe('theirs');
         await store.keepMine();
         expect(store.conflict).toBeNull();
-        expect((await api.getSource('passage', 'village-thomas-intro')).text).toBe('mine');
+        expect((await source.getSource(INTRO)).text).toBe('mine');
 
-        await api.updateSource('passage', 'village-thomas-intro', { version: store.base!.version, text: 'again' });
+        await source.updateSource(INTRO, { version: store.base!.version, text: 'again' });
         store.setText('mine 2');
-        await flush();
+        await settle();
         store.reloadFromDisk();
         expect(store.text).toBe('again');
         expect(store.dirty).toBe(false);
@@ -66,9 +63,9 @@ describe('SourceEditorStore', () => {
     });
 
     it('replaces a clean text when the file changes on disk', async () => {
-        const { api, store, release } = await setup();
-        await api.updateSource('passage', 'village-thomas-intro', { version: store.base!.version, text: 'new' });
-        await flush();
+        const { source, store, release } = await setup();
+        await source.updateSource(INTRO, { version: store.base!.version, text: 'new' });
+        await settle();
         expect(store.text).toBe('new');
         expect(store.conflict).toBeNull();
         release();

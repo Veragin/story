@@ -60,12 +60,7 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
                                 icon={CodeIcon}
                                 tone="inherit"
                                 onClick={() =>
-                                    openSourceEditor(
-                                        'chapter',
-                                        chapterId,
-                                        store.api,
-                                        store.events
-                                    )
+                                    openSourceEditor('chapter', chapterId)
                                 }
                                 data-action="edit-source"
                             />
