@@ -19,6 +19,7 @@ import { formatMention, type TMentionClass } from './aiMentions';
 import { AiSuggestStore } from './AiSuggestStore';
 import { findActiveToken, replaceToken } from './aiToken';
 import type { TPassageIndex } from './PassageIndex';
+import { Latest } from '../../core/Latest';
 
 type TAiModuleOptions = {
     api: TAiApi;
@@ -59,7 +60,7 @@ export class AiModule {
     private readonly subscriptions: Subscriptions;
     private connection: TAiEventsConnection | null = null;
     private localCounter = 0;
-    private loadToken = 0;
+    private readonly latestLoad = new Latest();
 
     constructor({ api, auth, entities, passages }: TAiModuleOptions) {
         this.api = api;
@@ -74,13 +75,14 @@ export class AiModule {
             ],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<AiModule, 'api' | 'connection'>(
+        makeAutoObservable<AiModule, 'api' | 'connection' | 'latestLoad'>(
             this,
             {
                 api: false,
                 passages: false,
                 suggest: false,
                 connection: false,
+                latestLoad: false,
                 messages: observable.shallow,
                 sessions: observable.ref,
                 touchedFiles: observable.ref,
@@ -148,12 +150,12 @@ export class AiModule {
     };
 
     load = async (): Promise<void> => {
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         try {
             const dto = await this.api.getAi({});
-            if (token === this.loadToken) this.applyDto(dto);
+            if (isLatest()) this.applyDto(dto);
         } catch (e) {
-            if (token !== this.loadToken) return;
+            if (!isLatest()) return;
             runInAction(() => {
                 this.available = false;
                 this.imageGeneration = false;

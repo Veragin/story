@@ -20,11 +20,11 @@ export class SourceEditorStore {
     base: TSourceDto | null = null;
     text = '';
     loadError: string | null = null;
-    error: string | null = null;
+    saveError: string | null = null;
     saving = false;
     diagnostics: TDiagnosticDto[] = [];
     // `current: null` means deleted on disk
-    conflict: { current: TSourceDto | null } | null = null;
+    stale: { current: TSourceDto | null } | null = null;
     private readonly sources: SourceModule;
     private readonly subscriptions: Subscriptions;
 
@@ -38,7 +38,7 @@ export class SourceEditorStore {
         });
         makeAutoObservable<SourceEditorStore, 'sources'>(
             this,
-            { sources: false, base: observable.ref, diagnostics: observable.ref, conflict: observable.ref },
+            { sources: false, base: observable.ref, diagnostics: observable.ref, stale: observable.ref },
             { autoBind: true }
         );
     }
@@ -73,11 +73,11 @@ export class SourceEditorStore {
     }
 
     async save(): Promise<boolean> {
-        if (!this.base || this.saving || this.conflict) return false;
+        if (!this.base || this.saving || this.stale) return false;
         if (!this.dirty) return true;
         runInAction(() => {
             this.saving = true;
-            this.error = null;
+            this.saveError = null;
         });
         try {
             const saved = await this.sources.save(this.owner, this.id, this.base.version, this.text);
@@ -87,11 +87,11 @@ export class SourceEditorStore {
             runInAction(() => {
                 if (e instanceof ApiError && e.isInvalid) {
                     this.diagnostics = e.diagnostics;
-                    this.error = e.diagnostics.length === 0 ? e.message : null;
+                    this.saveError = e.diagnostics.length === 0 ? e.message : null;
                 } else if (isStaleError(e, isSourceDto)) {
-                    this.conflict = { current: e.current };
+                    this.stale = { current: e.current };
                 } else {
-                    this.error = errorMessage(e);
+                    this.saveError = errorMessage(e);
                 }
             });
             return false;
@@ -100,18 +100,18 @@ export class SourceEditorStore {
         }
     }
 
-    reloadFromDisk() {
-        const current = this.conflict?.current;
+    reload() {
+        const current = this.stale?.current;
         if (!current) return;
         this.take(current);
     }
 
     async keepMine() {
-        const current = this.conflict?.current;
+        const current = this.stale?.current;
         if (!current) return;
         runInAction(() => {
             this.base = current;
-            this.conflict = null;
+            this.stale = null;
         });
         await this.save();
     }
@@ -128,15 +128,15 @@ export class SourceEditorStore {
         }
         if (this.saving || current?.version === this.base.version) return;
         if (current && !this.dirty) this.take(current);
-        else runInAction(() => (this.conflict = { current }));
+        else runInAction(() => (this.stale = { current }));
     }
 
     private take(source: TSourceDto) {
         this.base = source;
         this.text = source.text;
-        this.conflict = null;
+        this.stale = null;
         this.diagnostics = [];
-        this.error = null;
+        this.saveError = null;
         this.loadError = null;
     }
 }

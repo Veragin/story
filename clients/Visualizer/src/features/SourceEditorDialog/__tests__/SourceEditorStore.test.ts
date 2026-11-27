@@ -48,15 +48,15 @@ describe('SourceEditorStore', () => {
         await source.updateSource(INTRO, { version: first.version, text: 'theirs' });
         store.setText('mine');
         await settle();
-        expect(store.conflict?.current?.text).toBe('theirs');
+        expect(store.stale?.current?.text).toBe('theirs');
         await store.keepMine();
-        expect(store.conflict).toBeNull();
+        expect(store.stale).toBeNull();
         expect((await source.getSource(INTRO)).text).toBe('mine');
 
         await source.updateSource(INTRO, { version: store.base!.version, text: 'again' });
         store.setText('mine 2');
         await settle();
-        store.reloadFromDisk();
+        store.reload();
         expect(store.text).toBe('again');
         expect(store.dirty).toBe(false);
         release();
@@ -67,7 +67,7 @@ describe('SourceEditorStore', () => {
         await source.updateSource(INTRO, { version: store.base!.version, text: 'new' });
         await settle();
         expect(store.text).toBe('new');
-        expect(store.conflict).toBeNull();
+        expect(store.stale).toBeNull();
         release();
     });
 });

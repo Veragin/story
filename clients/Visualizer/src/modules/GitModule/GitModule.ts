@@ -16,6 +16,7 @@ import { Subscriptions } from '../../core/events/Subscriptions';
 import type { AuthModule } from '../AuthModule/AuthModule';
 import type { TGitApi } from './gitApi';
 import { gitBodyMessage, gitErrorMessage } from './gitErrors';
+import { Latest } from '../../core/Latest';
 
 export type TGitFailure = { ok: false; code: TApiErrorCode | null; message: string; files: string[] };
 export type TGitResult<T> = { ok: true; value: T } | TGitFailure;
@@ -65,7 +66,7 @@ export class GitModule {
     private readonly subscriptions: Subscriptions;
     private lastFetchAt: number | null = null;
     private refreshTimer: ReturnType<typeof setTimeout> | null = null;
-    private loadToken = 0;
+    private readonly latestLoad = new Latest();
     private branchesRequest = 0;
 
     constructor({
@@ -88,13 +89,14 @@ export class GitModule {
             acquire: () => [() => this.cancelRefresh(), auth.onLogin(() => void this.load())],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<GitModule, 'api' | 'auth' | 'now' | 'refreshTimer'>(
+        makeAutoObservable<GitModule, 'api' | 'auth' | 'now' | 'refreshTimer' | 'latestLoad'>(
             this,
             {
                 api: false,
                 auth: false,
                 now: false,
                 refreshTimer: false,
+                latestLoad: false,
                 dto: observable.ref,
                 branches: observable.ref,
             },
@@ -145,17 +147,17 @@ export class GitModule {
     };
 
     load = async (): Promise<void> => {
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         try {
             const access = await this.auth.getStoryAccess();
             const dto = access.canEdit ? await this.api.getGit({}) : null;
-            if (token !== this.loadToken) return;
+            if (!isLatest()) return;
             runInAction(() => {
                 this.canEdit = access.canEdit;
                 this.dto = dto;
             });
         } catch (e) {
-            if (token !== this.loadToken) return;
+            if (!isLatest()) return;
             runInAction(() => {
                 if (e instanceof ApiError && e.code === 'git_unavailable') this.dto = UNAVAILABLE;
                 else this.lastError = gitErrorMessage(e);
@@ -165,10 +167,10 @@ export class GitModule {
 
     refresh = async (): Promise<void> => {
         if (!this.canEdit) return;
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         try {
             const dto = await this.api.getGit({});
-            if (token === this.loadToken) runInAction(() => (this.dto = dto));
+            if (isLatest()) runInAction(() => (this.dto = dto));
         } catch (e) {
             console.error('[git] could not refresh the status', e);
         }

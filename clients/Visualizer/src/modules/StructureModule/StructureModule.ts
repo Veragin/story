@@ -30,6 +30,7 @@ import {
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 import type { TStructureApi } from './structureApi';
+import { Latest } from '../../core/Latest';
 
 export type TPrivateMembers = {
     types: readonly TStructTypeDto[];
@@ -66,7 +67,7 @@ export class StructureModule implements IStructureContext {
     private readonly api: TStructureApi;
     private readonly entities: TStructureEntities;
     private readonly subscriptions: Subscriptions;
-    private loadToken = 0;
+    private readonly latestLoad = new Latest();
 
     constructor({ api, events, entities }: TStructureModuleOptions) {
         this.api = api;
@@ -78,9 +79,9 @@ export class StructureModule implements IStructureContext {
             acquire: () => [this.entities.start()],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<StructureModule, 'api' | 'entities'>(
+        makeAutoObservable<StructureModule, 'api' | 'entities' | 'latestLoad'>(
             this,
-            { api: false, entities: false, structure: observable.ref },
+            { api: false, entities: false, latestLoad: false, structure: observable.ref },
             { autoBind: true }
         );
     }
@@ -192,23 +193,23 @@ export class StructureModule implements IStructureContext {
     }
 
     async load() {
-        const token = ++this.loadToken;
+        const isLatest = this.latestLoad.next();
         this.loading = true;
         try {
             const structure = await this.api.getStructure({});
             runInAction(() => {
-                if (token !== this.loadToken) return;
+                if (!isLatest()) return;
                 this.structure = structure;
                 this.error = null;
                 this.entities.ensureCatalogs(structure.types.flatMap((type) => type.catalog?.name ?? []));
             });
         } catch (e) {
             runInAction(() => {
-                if (token === this.loadToken) this.error = errorMessage(e);
+                if (isLatest()) this.error = errorMessage(e);
             });
         } finally {
             runInAction(() => {
-                if (token === this.loadToken) this.loading = false;
+                if (isLatest()) this.loading = false;
             });
         }
     }

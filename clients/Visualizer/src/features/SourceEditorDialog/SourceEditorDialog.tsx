@@ -43,7 +43,7 @@ export const SourceEditorDialog = observer(({ owner, id, onClose }: TProps) => {
         onClose();
     };
 
-    const { conflict } = store;
+    const { stale } = store;
     const fileErrors = store.fileDiagnostics.length;
 
     return (
@@ -78,29 +78,25 @@ export const SourceEditorDialog = observer(({ owner, id, onClose }: TProps) => {
                         label={_('Save')}
                         busyLabel={_('Saving…')}
                         busy={store.saving}
-                        disabled={!store.dirty || store.conflict !== null}
+                        disabled={!store.dirty || store.stale !== null}
                     />
                 </>
             }
         >
             <SBody>
-                {conflict && (
+                {stale && (
                     <ConflictAlert
-                        deleted={!conflict.current}
+                        deleted={!stale.current}
                         what={_('file')}
                         onReload={
-                            conflict.current
-                                ? () => store.reloadFromDisk()
-                                : undefined
+                            stale.current ? () => store.reload() : undefined
                         }
                         onKeepMine={
-                            conflict.current
-                                ? () => store.keepMine()
-                                : undefined
+                            stale.current ? () => store.keepMine() : undefined
                         }
                     />
                 )}
-                <ErrorAlert error={store.error ?? store.loadError} />
+                <ErrorAlert error={store.saveError ?? store.loadError} />
                 <ErrorAlert
                     error={
                         fileErrors === 0

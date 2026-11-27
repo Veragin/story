@@ -7,6 +7,7 @@ import type { ChapterModule } from '../ChapterModule/ChapterModule';
 import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
 import type { StoryModule } from '../StoryModule/StoryModule';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
+import { Latest } from '../../core/Latest';
 
 export type TChapterPassages = {
     readonly passages: readonly TPassageDto[];
@@ -35,7 +36,7 @@ export class PassageIndex implements TPassageIndex {
     private attached: TChapterPassages | null = null;
     private cache: TPassageEntry[] | null = null;
     private stale = false;
-    private generation = 0;
+    private readonly latestFetch = new Latest();
 
     private readonly story: Pick<StoryModule, 'getProject'>;
     private readonly chapters: Pick<ChapterModule, 'listPassages' | 'watch'>;
@@ -55,9 +56,16 @@ export class PassageIndex implements TPassageIndex {
                 chapters.watch('chapter', () => this.invalidate()),
             ],
         });
-        makeAutoObservable<PassageIndex, 'attached' | 'cache' | 'story' | 'chapters' | 'entities'>(
+        makeAutoObservable<PassageIndex, 'attached' | 'cache' | 'story' | 'chapters' | 'entities' | 'latestFetch'>(
             this,
-            { story: false, chapters: false, entities: false, attached: observable.ref, cache: observable.ref },
+            {
+                story: false,
+                chapters: false,
+                entities: false,
+                latestFetch: false,
+                attached: observable.ref,
+                cache: observable.ref,
+            },
             { autoBind: true }
         );
     }
@@ -90,7 +98,7 @@ export class PassageIndex implements TPassageIndex {
     };
 
     private async fetchAll() {
-        const generation = this.generation;
+        const isLatest = this.latestFetch.capture();
         runInAction(() => (this.fetching = true));
         try {
             const project = this.entities?.project ?? (await this.story.getProject());
@@ -100,7 +108,7 @@ export class PassageIndex implements TPassageIndex {
             const entries = lists.flatMap((list) => list?.passages.map(toEntry) ?? []);
             runInAction(() => {
                 this.cache = entries;
-                this.stale = generation !== this.generation;
+                this.stale = !isLatest();
             });
         } catch (e) {
             console.error('[ai] could not list the passages', e);
@@ -110,7 +118,7 @@ export class PassageIndex implements TPassageIndex {
     }
 
     private invalidate = () => {
-        this.generation++;
+        this.latestFetch.invalidate();
         this.stale = true;
     };
 }
