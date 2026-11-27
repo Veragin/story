@@ -55,12 +55,10 @@ export class EntityStore {
             resync: () => void this.refreshAll(),
             onStart: () => void (this.project ? this.refreshAll() : this.loadProject()),
         });
-        makeAutoObservable<EntityStore, 'subscriptions' | 'listTokens'>(
+        makeAutoObservable(
             this,
             {
                 api: false,
-                subscriptions: false,
-                listTokens: false,
                 // Replaced, never mutated: plain objects stay plain (the api deep-clones bodies).
                 lists: observable.ref,
                 project: observable.ref,

@@ -62,11 +62,7 @@ export class EngineEditorStore {
                 writeResult(() => this.api.updateEngineSection(base.section, { version, ...draft })),
             onChange: () => this.remember(),
         });
-        makeAutoObservable<EngineEditorStore, 'api' | 'subscriptions'>(
-            this,
-            { resource: false, api: false, subscriptions: false },
-            { autoBind: true }
-        );
+        makeAutoObservable<EngineEditorStore, 'api'>(this, { api: false }, { autoBind: true });
     }
 
     get selected(): TEngineSectionDto | undefined {

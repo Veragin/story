@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TPoint } from '@story/shared';
 import {
     EMPTY_VERSION,
@@ -120,34 +120,26 @@ export class ChapterGraphStore {
         this.selectedId = getUiState<string | null>(uiKeys.selected(chapterId), null);
         this.pendingEditorId = getUiState<string | null>(uiKeys.editor(chapterId), null);
 
-        makeObservable<this, 'applyPassages' | 'applyLayout' | 'liveEdges'>(this, {
-            status: observable,
-            loadError: observable,
-            chapter: observable.ref,
-            passages: observable.ref,
-            rawEdges: observable.ref,
-            layout: observable.ref,
-            project: observable.ref,
-            finishOptions: observable.ref,
-            autoPositions: observable.ref,
-            selectedId: observable,
-            editor: observable.ref,
-            saveStatus: observable,
-            saveError: observable,
-            graph: computed,
-            liveEdges: computed,
-            positions: computed,
-            chapterTitle: computed,
-            chapterCharacters: computed,
-            availableCharacters: computed,
-            selectedPassage: computed,
-            select: action,
-            setPosition: action,
-            openEditor: action,
-            closeEditor: action,
-            applyPassages: action,
-            applyLayout: action,
-        });
+        makeAutoObservable<ChapterGraphStore, 'pendingMoves' | 'saveTimer' | 'saving' | 'pendingEditorId'>(
+            this,
+            {
+                api: false,
+                pendingMoves: false,
+                saveTimer: false,
+                saving: false,
+                pendingEditorId: false,
+                hasUnsavedLayout: false,
+                chapter: observable.ref,
+                passages: observable.ref,
+                rawEdges: observable.ref,
+                layout: observable.ref,
+                project: observable.ref,
+                finishOptions: observable.ref,
+                autoPositions: observable.ref,
+                editor: observable.ref,
+            },
+            { autoBind: true }
+        );
     }
 
     get graph(): TGraph {

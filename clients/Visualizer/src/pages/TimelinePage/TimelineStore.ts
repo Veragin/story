@@ -1,4 +1,4 @@
-import { action, makeAutoObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import { showToast, type TToastVariant } from '@story/shared';
 import type {
     TChapterDto,
@@ -107,31 +107,21 @@ export class TimelineStore {
         this.savedCamera =
             camera && Number.isFinite(camera.x) && Number.isFinite(camera.y) ? { x: camera.x, y: camera.y } : null;
 
-        makeAutoObservable<this, 'queues' | 'subscriptions' | 'cameraTimer'>(this, {
-            api: false,
-            events: false,
-            // replaced, never mutated; plain objects go straight into request bodies
-            layout: observable.ref,
-            project: observable.ref,
-            selected: observable.ref,
-            deps: false,
-            savedCamera: false,
-            queues: false,
-            subscriptions: false,
-            cameraTimer: false,
-            load: false,
-            start: false,
-            commitChapter: false,
-            commitTrigger: false,
-            deleteSelected: false,
-            createChapter: false,
-            createTrigger: false,
-            updateTrigger: false,
-            refetchChapter: false,
-            refetchTrigger: false,
-            refetchLayout: false,
-            reconcileProject: false,
-        });
+        makeAutoObservable<TimelineStore, 'queues' | 'cameraTimer'>(
+            this,
+            {
+                api: false,
+                events: false,
+                deps: false,
+                queues: false,
+                cameraTimer: false,
+                // replaced, never mutated; plain objects go straight into request bodies
+                layout: observable.ref,
+                project: observable.ref,
+                selected: observable.ref,
+            },
+            { autoBind: true }
+        );
     }
 
     timeToX = (seconds: number) => timeToX(seconds, this.pps);
@@ -358,10 +348,10 @@ export class TimelineStore {
         ]);
     };
 
-    private removeChapter = action((chapterId: string) => {
+    private removeChapter(chapterId: string) {
         this.chapters.delete(chapterId);
         if (this.selected?.kind === 'chapter' && this.selected.id === chapterId) this.select(null);
-    });
+    }
 
     private removeTrigger(triggerId: string) {
         this.triggers.delete(triggerId);

@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type {
     TApiErrorCode,
     TGitBranchDto,
@@ -86,23 +86,11 @@ export class GitStore {
             acquire: () => [() => this.cancelRefresh(), ...(auth ? [auth.onLogin(() => void this.load())] : [])],
             onStart: () => void this.load(),
         });
-        makeObservable<GitStore, 'setStatus'>(this, {
-            canEdit: observable,
-            dto: observable.ref,
-            branches: observable.ref,
-            busy: observable,
-            lastError: observable,
-            available: computed,
-            config: computed,
-            status: computed,
-            configured: computed,
-            changeCount: computed,
-            dirty: computed,
-            canPush: computed,
-            refsKey: computed,
-            clearError: action,
-            setStatus: action,
-        });
+        makeAutoObservable<GitStore, 'api' | 'now' | 'refreshTimer'>(
+            this,
+            { api: false, now: false, refreshTimer: false, dto: observable.ref, branches: observable.ref },
+            { autoBind: true }
+        );
     }
 
     get available(): boolean {

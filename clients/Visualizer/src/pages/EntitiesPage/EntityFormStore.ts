@@ -82,17 +82,7 @@ export class EntityFormStore {
             onChange: () => this.afterEdit(),
             onGone: () => this.onGone(),
         });
-        makeAutoObservable<EntityFormStore, 'subscriptions' | 'loadToken'>(
-            this,
-            {
-                entities: false,
-                resource: false,
-                subscriptions: false,
-                loadToken: false,
-                drafts: observable.ref,
-            },
-            { autoBind: true }
-        );
+        makeAutoObservable(this, { entities: false, drafts: observable.ref }, { autoBind: true });
     }
 
     get base() {

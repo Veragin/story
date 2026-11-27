@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TEditStoryInfoDto } from '@story/protocol';
 import {
     hasErrors,
@@ -35,22 +35,11 @@ export class SettingsStore {
     conflict: TEditStoryInfoDto | null = null;
 
     constructor(private readonly options: TSettingsStoreOptions) {
-        makeObservable<SettingsStore, 'applyInfo' | 'fail'>(this, {
-            info: observable.ref,
-            value: observable.ref,
-            submitted: observable,
-            saving: observable,
-            error: observable,
-            conflict: observable.ref,
-            errors: computed,
-            dirty: computed,
-            submitBlocked: computed,
-            setValue: action,
-            reload: action,
-            keepMine: action,
-            applyInfo: action,
-            fail: action,
-        });
+        makeAutoObservable<SettingsStore, 'options'>(
+            this,
+            { options: false, info: observable.ref, value: observable.ref, conflict: observable.ref },
+            { autoBind: true }
+        );
     }
 
     get errors(): TStoryFormErrors {

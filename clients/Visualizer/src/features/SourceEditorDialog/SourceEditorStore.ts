@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TDiagnosticDto, TSourceDto, TSourceOwner } from '@story/protocol';
 import type { TVisualizerApi } from '../../api';
 import { isStaleError } from '../../core/http/staleConflict';
@@ -31,21 +31,11 @@ export class SourceEditorStore {
             resync: () => void this.onExternal(),
             onStart: () => void this.load(),
         });
-        makeObservable<SourceEditorStore, 'take'>(this, {
-            base: observable.ref,
-            text: observable,
-            loadError: observable,
-            error: observable,
-            saving: observable,
-            diagnostics: observable.ref,
-            conflict: observable.ref,
-            dirty: computed,
-            fileDiagnostics: computed,
-            otherDiagnostics: computed,
-            setText: action,
-            reloadFromDisk: action,
-            take: action,
-        });
+        makeAutoObservable<SourceEditorStore, 'api'>(
+            this,
+            { api: false, base: observable.ref, diagnostics: observable.ref, conflict: observable.ref },
+            { autoBind: true }
+        );
     }
 
     get dirty() {

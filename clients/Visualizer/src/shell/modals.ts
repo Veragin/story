@@ -1,5 +1,5 @@
 import { createElement, type ComponentProps, type ReactNode } from 'react';
-import { action, computed, makeObservable, observable } from 'mobx';
+import { makeAutoObservable, observable } from 'mobx';
 import { AlertDialog } from '../components/dialog/AlertDialog';
 import { ConfirmDialog } from '../components/dialog/ConfirmDialog';
 
@@ -19,13 +19,11 @@ export class ModalStore {
     private nextId = 1;
 
     constructor() {
-        makeObservable(this, {
-            stack: observable.shallow,
-            isOpen: computed,
-            open: action,
-            close: action,
-            closeAll: action,
-        });
+        makeAutoObservable(
+            this,
+            { stack: observable.shallow, ask: false, confirm: false, alert: false },
+            { autoBind: true }
+        );
     }
 
     get isOpen() {

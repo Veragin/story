@@ -1,4 +1,4 @@
-import { makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TStoryInfoDto } from '@story/protocol';
 import { api as defaultApi, type TVisualizerApi } from '../api';
 
@@ -7,7 +7,11 @@ export class StoryInfoStore {
     private loading: Promise<void> | null = null;
 
     constructor(private readonly api: TVisualizerApi = defaultApi) {
-        makeObservable(this, { info: observable.ref });
+        makeAutoObservable<StoryInfoStore, 'api' | 'loading'>(
+            this,
+            { api: false, loading: false, info: observable.ref },
+            { autoBind: true }
+        );
     }
 
     load = (): Promise<void> => {

@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, reaction, runInAction, toJS } from 'mobx';
+import { makeAutoObservable, observable, reaction, runInAction, toJS } from 'mobx';
 import type { TDiagnosticDto, TPassageDto, TPassageType, TUpdatePassageBody } from '@story/protocol';
 import type { TVisualizerApi } from '../../../api';
 import { errorMessage } from '../../../core/http/errorMessage';
@@ -58,23 +58,18 @@ export class PassageEditorStore {
             if (saved.version !== passage.version && this.dirty) this.conflict = { current: this.base };
         }
 
-        makeObservable(this, {
-            base: observable.ref,
-            draft: observable,
-            saving: observable,
-            diagnostics: observable.ref,
-            conflict: observable.ref,
-            error: observable,
-            dirty: computed,
-            patch: computed,
-            diagnosticIndex: computed,
-            edit: action,
-            reset: action,
-            save: action,
-            reloadFromDisk: action,
-            keepMine: action,
-            onExternal: action,
-        });
+        makeAutoObservable<PassageEditorStore, 'api' | 'onSaved' | 'disposeDraftMirror'>(
+            this,
+            {
+                api: false,
+                onSaved: false,
+                disposeDraftMirror: false,
+                base: observable.ref,
+                diagnostics: observable.ref,
+                conflict: observable.ref,
+            },
+            { autoBind: true }
+        );
 
         this.disposeDraftMirror = reaction(
             () => (this.dirty ? JSON.stringify(this.draft) : null),

@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TChapterDto, TDiagnosticDto, TUpdateChapterBody } from '@story/protocol';
 import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
@@ -38,23 +38,17 @@ export class ChapterInfoEditorStore implements IEditorSource {
             subscribe: (events) => [events.subscribe({ kind: 'chapter', id: chapterId }, () => void this.onExternal())],
             onStart: () => void this.load(),
         });
-        makeObservable<this, 'diagnosticIndex'>(this, {
-            chapter: observable.ref,
-            draft: observable.ref,
-            saving: observable,
-            error: observable,
-            diagnostics: observable.ref,
-            conflict: observable.ref,
-            patch: computed,
-            dirty: computed,
-            stale: computed,
-            diagnosticIndex: computed,
-            setDraft: action.bound,
-            reset: action,
-            reloadFromDisk: action,
-            onExternal: action,
-            discard: action,
-        });
+        makeAutoObservable<ChapterInfoEditorStore, 'api'>(
+            this,
+            {
+                api: false,
+                chapter: observable.ref,
+                draft: observable.ref,
+                diagnostics: observable.ref,
+                conflict: observable.ref,
+            },
+            { autoBind: true }
+        );
     }
 
     start(): () => void {

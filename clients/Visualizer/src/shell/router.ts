@@ -1,4 +1,4 @@
-import { action, makeObservable, observable } from 'mobx';
+import { makeAutoObservable, observable } from 'mobx';
 import { isEngineSection, type TEngineSection } from '@story/protocol';
 import { getUiState, setUiState } from '../core/uiState';
 
@@ -136,10 +136,7 @@ export class Router {
     private started = false;
 
     constructor() {
-        makeObservable(this, {
-            route: observable.ref,
-            sync: action,
-        });
+        makeAutoObservable(this, { route: observable.ref }, { autoBind: true });
     }
 
     start = () => {

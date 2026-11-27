@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import {
     AI_MESSAGE_MAX_LENGTH,
     type TAiDto,
@@ -74,38 +74,19 @@ export class AiStore {
             ],
             onStart: () => void this.load(),
         });
-        makeObservable<AiStore, 'applyDto' | 'syncConnection'>(this, {
-            open: observable,
-            available: observable,
-            imageGeneration: observable,
-            enabled: observable,
-            status: observable,
-            statusMessage: observable,
-            credits: observable,
-            messages: observable.shallow,
-            sessionId: observable,
-            draft: observable,
-            lastError: observable,
-            sessions: observable.ref,
-            touchedFiles: observable.ref,
-            sending: observable,
-            focusRequest: observable,
-            visible: computed,
-            noCredits: computed,
-            working: computed,
-            locked: computed,
-            canSend: computed,
-            setOpen: action,
-            toggle: action,
-            setDraft: action,
-            setCredits: action,
-            requestFocus: action,
-            insertMention: action,
-            clearError: action,
-            applyEvent: action,
-            applyDto: action,
-            syncConnection: action,
-        });
+        makeAutoObservable<AiStore, 'api' | 'connection'>(
+            this,
+            {
+                api: false,
+                passages: false,
+                suggest: false,
+                connection: false,
+                messages: observable.shallow,
+                sessions: observable.ref,
+                touchedFiles: observable.ref,
+            },
+            { autoBind: true }
+        );
         this.suggest = new AiSuggestStore({ host: this, entities, passages: this.passages });
     }
 

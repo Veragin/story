@@ -1,4 +1,4 @@
-import { action, makeObservable, observable } from 'mobx';
+import { makeAutoObservable, observable } from 'mobx';
 
 export type TAuthOptions = {
     login: (password: string) => Promise<void>;
@@ -18,10 +18,11 @@ export class AuthStore {
         private readonly options: TAuthOptions
     ) {
         this.requestReset = options.requestReset;
-        makeObservable<AuthStore, 'setPrompt'>(this, {
-            prompt: observable.ref,
-            setPrompt: action,
-        });
+        makeAutoObservable<AuthStore, 'options' | 'waiting' | 'loginListeners'>(
+            this,
+            { options: false, waiting: false, loginListeners: false, requestReset: false, prompt: observable.ref },
+            { autoBind: true }
+        );
     }
 
     requireLogin(reason?: unknown): Promise<void> {

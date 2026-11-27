@@ -35,11 +35,10 @@ export class DraftResource<T extends TVersionedBase, D> {
 
     constructor(options: TDraftResourceOptions<T, D>) {
         this.options = options;
-        makeAutoObservable<DraftResource<T, D>, 'options' | 'epoch'>(
+        makeAutoObservable<DraftResource<T, D>, 'options'>(
             this,
             {
                 options: false,
-                epoch: false,
                 base: observable.ref,
                 draft: observable.ref,
                 stale: observable.ref,

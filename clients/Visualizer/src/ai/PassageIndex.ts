@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { action, makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TPassageDto } from '@story/protocol';
 import { type TVisualizerApi } from '../api';
 import { displayText } from '../domain/passageText';
@@ -51,16 +51,11 @@ export class PassageIndex implements TPassageIndex {
             ],
             resync: () => this.invalidate(),
         });
-        makeObservable<PassageIndex, 'attached' | 'cache' | 'invalidate'>(this, {
-            fetching: observable,
-            attached: observable.ref,
-            cache: observable.ref,
-            inChapter: computed,
-            passages: computed,
-            loading: computed,
-            attachChapter: action,
-            invalidate: action,
-        });
+        makeAutoObservable<PassageIndex, 'attached' | 'cache' | 'api' | 'entities'>(
+            this,
+            { api: false, entities: false, attached: observable.ref, cache: observable.ref },
+            { autoBind: true }
+        );
     }
 
     get inChapter(): boolean {

@@ -48,11 +48,7 @@ export class CatalogFormStore {
                 this.notFound = true;
             },
         });
-        makeAutoObservable<CatalogFormStore, 'subscriptions' | 'loadToken'>(
-            this,
-            { entities: false, resource: false, subscriptions: false, loadToken: false },
-            { autoBind: true }
-        );
+        makeAutoObservable(this, { entities: false }, { autoBind: true });
     }
 
     get list(): TCatalogEntryDto[] {

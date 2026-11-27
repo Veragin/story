@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, reaction } from 'mobx';
+import { makeAutoObservable, reaction } from 'mobx';
 import type { EntityStore } from '../stores/EntityStore';
 import { commandSuggestions } from './aiCommands';
 import { mentionSuggestions, splitMention, type TMentionClass, type TMentionResult, type TPassageSource } from './aiMentions';
@@ -30,25 +30,11 @@ export class AiSuggestStore {
         this.host = host;
         this.entities = entities;
         this.passages = passages;
-        makeObservable<AiSuggestStore, 'mention' | 'active'>(this, {
-            activeIndex: observable,
-            dismissedToken: observable,
-            token: computed,
-            text: computed,
-            mention: computed,
-            active: computed,
-            mentionClass: computed,
-            matches: computed,
-            items: computed,
-            selected: computed,
-            loadingPassages: computed,
-            awaitingPassage: computed,
-            open: computed,
-            move: action,
-            accept: action,
-            complete: action,
-            dismiss: action,
-        });
+        makeAutoObservable<AiSuggestStore, 'host' | 'entities' | 'passages'>(
+            this,
+            { host: false, entities: false, passages: false },
+            { autoBind: true }
+        );
         reaction(
             () => this.text,
             (text) => {

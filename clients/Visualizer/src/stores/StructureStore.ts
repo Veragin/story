@@ -71,15 +71,9 @@ export class StructureStore implements IStructureContext {
             resync: () => void this.load(),
             onStart: () => void this.load(),
         });
-        makeAutoObservable<StructureStore, 'api' | 'entities' | 'subscriptions' | 'loadToken'>(
+        makeAutoObservable<StructureStore, 'api' | 'entities'>(
             this,
-            {
-                api: false,
-                entities: false,
-                subscriptions: false,
-                loadToken: false,
-                structure: observable.ref,
-            },
+            { api: false, entities: false, structure: observable.ref },
             { autoBind: true }
         );
     }

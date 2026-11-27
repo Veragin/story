@@ -1,4 +1,4 @@
-import { action, makeObservable, observable } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 import type { Camera, TPoint, TSize } from '../../../canvas';
 import { getUiState, setUiState } from '../../../core/uiState';
 import { Draw } from './MapEngine/Draw';
@@ -37,30 +37,11 @@ export class MapStore {
         this.brushSize = clampBrush(saved.brushSize ?? 2);
         this.showMinimap = saved.showMinimap ?? true;
 
-        makeObservable<MapStore, 'persist'>(this, {
-            tool: observable,
-            selectedColorId: observable,
-            brushSize: observable,
-            showMinimap: observable,
-            selectedTile: observable,
-            hoverTile: observable,
-            interactive: observable,
-            revision: observable,
-            setTool: action,
-            setSelectedColorId: action,
-            setBrushSize: action,
-            toggleShowMinimap: action,
-            setSelectedTile: action,
-            setHoverTile: action,
-            setInteractive: action,
-            paint: action,
-            setTileText: action,
-            setPaletteColor: action,
-            addPaletteColor: action,
-            deleteColor: action,
-            onDataReplaced: action,
-            persist: false,
-        });
+        makeAutoObservable<MapStore, 'listener'>(
+            this,
+            { host: false, draw: false, listener: false },
+            { autoBind: true }
+        );
     }
 
     get data(): TMapDocument | null {

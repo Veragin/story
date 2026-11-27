@@ -81,18 +81,7 @@ export class StructureEditorStore {
                     renames: literalRenames(rows),
                 }),
         });
-        makeAutoObservable<StructureEditorStore, 'resetIncompatible' | 'subscriptions'>(
-            this,
-            {
-                structure: false,
-                entities: false,
-                type: false,
-                literal: false,
-                resetIncompatible: false,
-                subscriptions: false,
-            },
-            { autoBind: true }
-        );
+        makeAutoObservable(this, { structure: false, entities: false }, { autoBind: true });
     }
 
     get selectedType(): TStructTypeDto | undefined {

@@ -1,4 +1,4 @@
-import { action, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import {
     GLOBAL_MAP_ID,
     type TChangeEvent,
@@ -167,29 +167,40 @@ export class MapPageStore implements IMapHost {
             },
         });
 
-        makeObservable<MapPageStore, 'applyRemote' | 'setSaveStatus'>(this, {
-            loadState: observable,
-            loadError: observable,
-            map: observable.ref,
-            version: observable,
-            revision: observable,
-            mode: observable,
-            saveStatus: observable,
-            saveError: observable,
-            notice: observable.ref,
-            selectedLocationId: observable,
-            viewport: observable.ref,
-            setMode: action,
-            setViewport: action,
-            onMapEdited: action,
-            selectLocation: action,
-            setLocationPolygon: action,
-            setLocationColor: action,
-            placeLocation: action,
-            setNotice: action,
-            applyRemote: action,
-            setSaveStatus: action,
-        });
+        makeAutoObservable<
+            MapPageStore,
+            | 'emptySize'
+            | 'confirm'
+            | 'askDelete'
+            | 'base'
+            | 'dirty'
+            | 'timer'
+            | 'saving'
+            | 'refetchAfterSave'
+            | 'cameraTimer'
+            | 'cameraMoved'
+        >(
+            this,
+            {
+                api: false,
+                confirm: false,
+                askDelete: false,
+                base: false,
+                emptySize: false,
+                dirty: false,
+                saving: false,
+                refetchAfterSave: false,
+                timer: false,
+                cameraTimer: false,
+                cameraMoved: false,
+                hasUnsavedChanges: false,
+                unplacedLocations: false,
+                map: observable.ref,
+                notice: observable.ref,
+                viewport: observable.ref,
+            },
+            { autoBind: true }
+        );
     }
 
     start = (): (() => void) => this.subscriptions.start();

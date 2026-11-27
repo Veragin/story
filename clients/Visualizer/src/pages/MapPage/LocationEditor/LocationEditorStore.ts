@@ -1,4 +1,4 @@
-import { action, computed, makeObservable, observable, runInAction } from 'mobx';
+import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TLocationDto } from '@story/protocol';
 import { isStaleError } from '../../../core/http/staleConflict';
 import { isLocationDto } from '../../../domain/dtoGuards';
@@ -21,21 +21,11 @@ export class LocationEditorStore implements IEditorSource {
     ) {
         this.base = location;
         this.draft = toLocationDraft(location);
-        makeObservable(this, {
-            base: observable.ref,
-            draft: observable.ref,
-            saving: observable,
-            error: observable,
-            conflict: observable.ref,
-            patch: computed,
-            dirty: computed,
-            setDraft: action,
-            discard: action,
-            reloadFromDisk: action,
-            keepMine: action,
-            onExternal: action,
-            save: action,
-        });
+        makeAutoObservable<LocationEditorStore, 'saveLocation'>(
+            this,
+            { saveLocation: false, base: observable.ref, draft: observable.ref, conflict: observable.ref },
+            { autoBind: true }
+        );
     }
 
     get patch(): TLocationPatch {

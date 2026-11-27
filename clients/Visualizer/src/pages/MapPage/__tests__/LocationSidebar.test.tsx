@@ -76,18 +76,17 @@ describe('LocationSidebar', () => {
 
     it('saves the edited description and discards the rest', async () => {
         await open('village');
-        const save = vi.spyOn(store, 'saveLocation');
+        const update = vi.spyOn(store.api, 'updateEntity');
         typeInto(
             get<HTMLTextAreaElement>('textarea[data-field="description"]'),
             'A quiet village'
         );
         click('[data-action="save"]');
         await act(settle);
-        expect(save).toHaveBeenCalledWith(
-            'village',
-            { description: 'A quiet village' },
-            expect.any(String)
-        );
+        expect(update).toHaveBeenCalledWith('locations', 'village', {
+            description: 'A quiet village',
+            version: expect.any(String),
+        });
         expect(store.locations.get('village')?.description).toBe(
             'A quiet village'
         );

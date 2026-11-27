@@ -1,13 +1,10 @@
-import { action, makeObservable, observable } from 'mobx';
+import { makeAutoObservable } from 'mobx';
 
 export class ShellStore {
     controlBarEl: HTMLElement | null = null;
 
     constructor() {
-        makeObservable(this, {
-            controlBarEl: observable.ref,
-            setControlBarEl: action,
-        });
+        makeAutoObservable(this, {}, { autoBind: true });
     }
 
     setControlBarEl = (el: HTMLElement | null) => {
