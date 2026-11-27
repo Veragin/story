@@ -12,7 +12,7 @@ import type { TStructureSection } from '../../shell';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
-import type { TWriteResult } from '../../stores/writeResult';
+import type { TWriteResult } from '../../core/http/writeResult';
 import { privateOwnerOf } from '../../domain/structure/structureContext';
 import { touchedSummary } from './structureText';
 

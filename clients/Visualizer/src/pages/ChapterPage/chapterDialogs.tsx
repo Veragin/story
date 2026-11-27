@@ -1,5 +1,6 @@
 import type { TReferenceDto } from '@story/protocol';
-import { errorMessage, type TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
 import { entityStore, structureStore } from '../../context';
 import { modals } from '../../shell';
 import { ReferencedError, type ChapterGraphStore } from './ChapterGraphStore';

@@ -16,13 +16,10 @@ import {
     resolvePath,
 } from '@story/shared';
 import { spacingCss } from '@story/ui';
-import {
-    api as defaultApi,
-    errorMessage,
-    isImageDto,
-    isStaleError,
-    type TVisualizerApi,
-} from '../../api';
+import { api as defaultApi, type TVisualizerApi } from '../../api';
+import { isStaleError } from '../../core/http/staleConflict';
+import { isImageDto } from '../../domain/dtoGuards';
+import { errorMessage } from '../../core/http/errorMessage';
 import { modals } from '../../shell/modals';
 import {
     storyInfo as defaultStoryInfo,

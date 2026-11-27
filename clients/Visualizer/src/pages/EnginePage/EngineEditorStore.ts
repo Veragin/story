@@ -8,9 +8,10 @@ import {
     type TEngineSectionDto,
 } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import { errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import type { ApiEvents, TVisualizerApi } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
 import { DraftResource } from '../../stores/DraftResource';
-import { writeResult } from '../../stores/writeResult';
+import { writeResult } from '../../core/http/writeResult';
 import { ENGINE_SECTION_INFO } from './engineSections';
 
 export type TEngineDraft = { description: string; code: string };

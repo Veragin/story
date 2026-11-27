@@ -7,7 +7,7 @@ import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureStore } from '../../stores/StructureStore';
-import { failureMessage } from '../../stores/writeResult';
+import { failureMessage } from '../../core/http/writeResult';
 
 type TProps = {
     structure: StructureStore;

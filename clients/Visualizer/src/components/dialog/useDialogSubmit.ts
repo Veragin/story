@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { errorMessage } from '../../api/errorMessage';
+import { errorMessage } from '../../core/http/errorMessage';
 
 type TOptions = {
     canSubmit?: boolean;

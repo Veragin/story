@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TEntityDto, TItemDto } from '@story/protocol';
-import { ApiError, ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { ApiError } from '../../../core/http/ApiError';
 import { EntityStore } from '../../../stores/EntityStore';
 import { EntityFormStore } from '../EntityFormStore';
 

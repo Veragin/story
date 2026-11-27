@@ -1,5 +1,5 @@
 import type { TApiErrorBody, TDiagnosticDto } from '@story/protocol';
-import { ApiError } from './ApiError';
+import { ApiError } from '../core/http/ApiError';
 
 export const fail = (status: number, body: TApiErrorBody): never => {
     throw new ApiError(status, body);

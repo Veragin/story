@@ -1,6 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ApiError, createMockApi, type TMockApi } from '../../api';
+import { createMockApi, type TMockApi } from '../../api';
+import { ApiError } from '../../core/http/ApiError';
 import { settle } from '../../stores/__tests__/mockStores';
 import { getUiState, removeUiState } from '../../core/uiState';
 import { AI_OPEN_KEY, AiStore } from '../AiStore';

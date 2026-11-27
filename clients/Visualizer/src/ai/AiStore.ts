@@ -7,7 +7,9 @@ import {
     type TAiSessionDto,
     type TAiStatus,
 } from '@story/protocol';
-import { ApiError, errorMessage, type TVisualizerApi } from '../api';
+import type { TVisualizerApi } from '../api';
+import { errorMessage } from '../core/http/errorMessage';
+import { ApiError } from '../core/http/ApiError';
 import type { TAiEventsConnection } from '../api/aiEvents';
 import type { AuthStore } from '../api/auth';
 import type { EntityStore } from '../stores/EntityStore';

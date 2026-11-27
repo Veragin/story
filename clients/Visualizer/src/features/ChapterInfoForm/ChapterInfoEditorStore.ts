@@ -1,6 +1,8 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { TChapterDto, TDiagnosticDto, TUpdateChapterBody } from '@story/protocol';
-import { ApiError, errorMessage, type TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
+import { ApiError } from '../../core/http/ApiError';
 import { NO_DIAGNOSTICS } from '../../components/inputs/inputTypes';
 import type { IEditorSource } from '../resourceEditor/editorSource';
 import { getUiState, removeUiState, setUiState } from '../../core/uiState';

@@ -1,5 +1,6 @@
 import type { TDiagnosticDto, TReferenceDto } from '@story/protocol';
-import { ApiError, errorMessage } from '../api';
+import { ApiError } from './ApiError';
+import { errorMessage } from './errorMessage';
 
 export type TWriteFailure =
     | { status: 'invalid'; diagnostics: TDiagnosticDto[] }

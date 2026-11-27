@@ -30,10 +30,10 @@ import {
 } from '@story/protocol';
 import { displayText, extractEdges } from '../domain/passageText';
 import { clone, fail, notFound } from './mockHelpers';
-import { applyRouteEffect } from './routeEffect';
+import { applyRouteEffect } from '../core/http/request';
 import type { ApiEvents } from './events';
 import { createMockSeed, type TMockSeed } from './mockData';
-import { type TMockHolder } from './mockInstances';
+import type { TMockHolder } from './mockInstances';
 import { createMockAiApi } from './mockAiApi';
 import { createMockGitApi, type TMockRemoteCommit } from './mockGitApi';
 import { createMockEngineApi } from './mockEngineApi';

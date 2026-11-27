@@ -1,11 +1,13 @@
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import { isEntityKind, type TChangeEvent, type TEntityDto, type TEntityKind, type TVersion } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import { ApiError, errorMessage, type ApiEvents } from '../../api';
+import type { ApiEvents } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
+import { ApiError } from '../../core/http/ApiError';
 import type { TDiagnosticsOf } from '../../components/inputs/inputTypes';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
-import { writeResult } from '../../stores/writeResult';
+import { writeResult } from '../../core/http/writeResult';
 import { getUiState, setUiState } from '../../core/uiState';
 import { diffEditable, editableOf, withFields } from './entityFields';
 

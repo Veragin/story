@@ -1,4 +1,4 @@
-import { errorMessage } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
 import { router } from '../../shell';
 import { askMapSize } from './mapDialogs';
 import type { MapPageStore } from './MapPageStore';

@@ -12,7 +12,7 @@ import {
     type TRouteName,
     type TVersion,
 } from '@story/protocol';
-import { ApiError } from './ApiError';
+import { ApiError } from '../core/http/ApiError';
 import { fail, notFound } from './mockHelpers';
 import type { TVisualizerApi } from './types';
 

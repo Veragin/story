@@ -9,7 +9,9 @@ import {
     type TUpdateEntityBody,
 } from '@story/protocol';
 import { isOneOf, validateId } from '@story/shared';
-import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import type { ApiEvents, TVisualizerApi } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
+import { ApiError } from '../../core/http/ApiError';
 import { displayText } from '../../domain/passageText';
 import { hashColor } from '../../utils/hashColor';
 import { idProblemMessage } from '../../components/dialog/idMessages';

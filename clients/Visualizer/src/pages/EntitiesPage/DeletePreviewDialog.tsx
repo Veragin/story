@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, AlertTitle, DialogContentText } from '@mui/material';
 import type { TDeleteReferencesDto } from '@story/protocol';
-import { errorMessage } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
 import { clearedText } from '../../features/resourceEditor/clearedReferences';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';

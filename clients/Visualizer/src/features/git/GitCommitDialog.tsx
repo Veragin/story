@@ -8,7 +8,7 @@ import {
     type TGitChangeKind,
 } from '@story/protocol';
 import { showToast } from '@story/ui';
-import { errorBodyMessage } from '../../api';
+import { errorBodyMessage } from '../../core/http/errorMessage';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { FormCheckbox } from '../../components/form/FormCheckbox';

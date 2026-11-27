@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DAY_S, HOUR_S, TimeManager } from '@story/shared';
-import { ApiError, ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { ApiError } from '../../../core/http/ApiError';
 import {
     click,
     createCanvas,

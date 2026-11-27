@@ -1,6 +1,8 @@
-import type { TApiErrorBody, TApiErrorCode } from '@story/protocol';
+import type { TApiErrorBody, TApiErrorCode, TDiagnosticDto } from '@story/protocol';
 import { ApiError } from './ApiError';
-import { formatDiagnostic } from '../domain/diagnostics';
+
+export const formatDiagnostic = (d: TDiagnosticDto) =>
+    `${d.file}:${d.line}:${d.column} ${d.code ? `TS${d.code}: ` : ''}${d.message}`;
 
 type TGitErrorCode = Extract<TApiErrorCode, `git_${string}`>;
 

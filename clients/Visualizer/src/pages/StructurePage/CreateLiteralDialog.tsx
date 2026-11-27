@@ -11,7 +11,7 @@ import { FormTextInput } from '../../components/form/FormTextInput';
 import { optionsOf } from '../../domain/structure/option';
 import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureStore } from '../../stores/StructureStore';
-import { failureMessage } from '../../stores/writeResult';
+import { failureMessage } from '../../core/http/writeResult';
 
 type TProps = {
     structure: StructureStore;

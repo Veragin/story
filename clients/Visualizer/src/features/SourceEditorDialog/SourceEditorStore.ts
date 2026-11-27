@@ -1,13 +1,10 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { TDiagnosticDto, TSourceDto, TSourceOwner } from '@story/protocol';
-import {
-    ApiError,
-    errorMessage,
-    isSourceDto,
-    isStaleError,
-    type ApiEvents,
-    type TVisualizerApi,
-} from '../../api';
+import type { ApiEvents, TVisualizerApi } from '../../api';
+import { isStaleError } from '../../core/http/staleConflict';
+import { isSourceDto } from '../../domain/dtoGuards';
+import { errorMessage } from '../../core/http/errorMessage';
+import { ApiError } from '../../core/http/ApiError';
 
 export class SourceEditorStore {
     base: TSourceDto | null = null;

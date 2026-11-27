@@ -8,7 +8,7 @@ import {
     type TStructTypeDto,
     type TValueRecord,
 } from '@story/protocol';
-import { errorMessage } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
@@ -17,7 +17,7 @@ import { FormTextInput } from '../../components/form/FormTextInput';
 import { typeContextOf } from '../../domain/structure/structureContext';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
-import { failureOf } from '../../stores/writeResult';
+import { failureOf } from '../../core/http/writeResult';
 import { idErrorMessage, validateEntityId } from './entityFields';
 
 type TProps = {

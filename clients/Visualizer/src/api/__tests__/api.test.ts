@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TChangeEvent } from '@story/protocol';
-import { ApiError } from '../ApiError';
+import { ApiError } from '../../core/http/ApiError';
 import { AuthStore } from '../auth';
 import { ApiEvents, matchesFilter } from '../events';
-import { createHttpApi, createRequest } from '../httpApi';
+import { createHttpApi } from '../httpApi';
+import { createRequest, routeEffect } from '../../core/http/request';
 import { AI_IMAGE_CREDITS } from '../mockAiApi';
 import { createMockApi } from '../mockApi';
-import { routeEffect } from '../routeEffect';
 
 const ev = (e: Partial<TChangeEvent>): TChangeEvent => ({ kind: 'passage', id: 'a-b-c', version: 'v1', ...e });
 

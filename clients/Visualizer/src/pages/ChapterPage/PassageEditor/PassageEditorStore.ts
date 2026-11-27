@@ -1,6 +1,8 @@
 import { action, computed, makeObservable, observable, reaction, runInAction, toJS } from 'mobx';
 import type { TDiagnosticDto, TPassageDto, TPassageType, TUpdatePassageBody } from '@story/protocol';
-import { ApiError, errorMessage, type TVisualizerApi } from '../../../api';
+import type { TVisualizerApi } from '../../../api';
+import { errorMessage } from '../../../core/http/errorMessage';
+import { ApiError } from '../../../core/http/ApiError';
 import { getUiState, removeUiState, setUiState } from '../../../core/uiState';
 import { mapDiagnostics, passageFieldPaths, type TDiagnosticIndex } from '../../../domain/diagnostics';
 

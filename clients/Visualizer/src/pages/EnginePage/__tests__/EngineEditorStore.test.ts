@@ -1,6 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ApiError, ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import { ApiError } from '../../../core/http/ApiError';
 import { settle } from '../../../stores/__tests__/mockStores';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { ENGINE_SECTION_INFO } from '../engineSections';

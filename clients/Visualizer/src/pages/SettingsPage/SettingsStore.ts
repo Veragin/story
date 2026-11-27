@@ -9,7 +9,9 @@ import {
     type TStoryFormValue,
 } from '@story/ui';
 import { deepEqual } from '@story/shared';
-import { ApiError, errorMessage, type TVisualizerApi } from '../../api';
+import type { TVisualizerApi } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
+import { ApiError } from '../../core/http/ApiError';
 import type { AuthStore } from '../../api/auth';
 import type { GitStore } from '../../git/GitStore';
 import type { StoryInfoStore } from '../../shell/storyInfoStore';

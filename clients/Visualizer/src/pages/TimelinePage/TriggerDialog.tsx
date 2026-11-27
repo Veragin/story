@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Alert } from '@mui/material';
 import type { TMaybeCode } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import { ApiError } from '../../api';
+import { ApiError } from '../../core/http/ApiError';
 import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';

@@ -16,7 +16,8 @@ import {
     type TUpdateEntityBody,
     type TVersion,
 } from '@story/protocol';
-import { errorMessage, type ApiEvents, type TVisualizerApi } from '../api';
+import type { ApiEvents, TVisualizerApi } from '../api';
+import { errorMessage } from '../core/http/errorMessage';
 import type { TOption } from '../domain/structure/option';
 import { RefCountedSubscription } from './RefCountedSubscription';
 

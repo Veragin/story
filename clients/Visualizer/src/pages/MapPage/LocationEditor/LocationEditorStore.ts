@@ -1,6 +1,8 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { TLocationDto } from '@story/protocol';
-import { errorMessage, isLocationDto, isStaleError } from '../../../api';
+import { isStaleError } from '../../../core/http/staleConflict';
+import { isLocationDto } from '../../../domain/dtoGuards';
+import { errorMessage } from '../../../core/http/errorMessage';
 import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
 import { locationPatch, rebaseDraft, toLocationDraft, type TLocationDraft, type TLocationPatch } from './draft';
 

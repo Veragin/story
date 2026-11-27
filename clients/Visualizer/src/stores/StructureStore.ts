@@ -15,8 +15,10 @@ import {
     type TUpdateTypeDto,
     type TVersion,
 } from '@story/protocol';
-import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../api';
-import { failureMessage, failureOf, type TWriteResult } from './writeResult';
+import type { ApiEvents, TVisualizerApi } from '../api';
+import { errorMessage } from '../core/http/errorMessage';
+import { ApiError } from '../core/http/ApiError';
+import { failureMessage, failureOf, type TWriteResult } from '../core/http/writeResult';
 import type { TOption } from '../domain/structure/option';
 import {
     literalsVisibleIn,

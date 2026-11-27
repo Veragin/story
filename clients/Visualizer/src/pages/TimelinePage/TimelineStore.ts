@@ -9,7 +9,9 @@ import type {
     TTriggerDto,
     TUpdateTriggerBody,
 } from '@story/protocol';
-import { ApiError, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import type { ApiEvents, TVisualizerApi } from '../../api';
+import { errorMessage } from '../../core/http/errorMessage';
+import { ApiError } from '../../core/http/ApiError';
 import { displayText } from '../../domain/passageText';
 import { getUiState, setUiState } from '../../core/uiState';
 import {

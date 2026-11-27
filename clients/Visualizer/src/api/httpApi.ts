@@ -1,111 +1,19 @@
 import {
-    buildGlobalPath,
     buildPath,
-    GLOBAL_ROUTES,
-    STORY_ROUTES,
-    type TApiErrorBody,
     type TEntityDtoByKind,
     type TEntityKind,
     type TEntityListDto,
-    type TGlobalRouteName,
     type TRouteBody,
-    type TRouteName,
-    type TRouteParams,
-    type TRouteResponse,
-    type TStoryRouteName,
 } from '@story/protocol';
 import { isStoryImageFile } from '@story/shared';
 import { openAiEvents } from './aiEvents';
-import { ApiError } from './ApiError';
-import { errorMessage } from './errorMessage';
 import type { TCreateEventSource } from './ReconnectingEventSource';
-import { applyRouteEffect } from './routeEffect';
+import { createRequest, type TRequestOptions } from '../core/http/request';
 import { STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
-export type THttpApiOptions = {
-    baseUrl?: string;
-    storyId?: string;
-    fetch?: typeof fetch;
-    onSaved?: (version: string) => void;
-    onMutation?: () => () => void;
-    onStoryWrite?: () => void;
-    onUnauthorized?: (error: ApiError) => Promise<void>;
+export type THttpApiOptions = TRequestOptions & {
     createEventSource?: TCreateEventSource | null;
-};
-
-const parseError = async (res: Response): Promise<TApiErrorBody> => {
-    try {
-        const body = (await res.json()) as Partial<TApiErrorBody>;
-        if (typeof body?.error === 'string') return body as TApiErrorBody;
-    } catch {
-        // not JSON (e.g. the proxy's own 502/504 page when the server is down)
-    }
-    return {
-        error: res.status === 404 ? 'not_found' : 'internal',
-        message: res.status >= 502 && res.status <= 504 ? 'Story server unreachable' : res.statusText,
-    };
-};
-
-const isGlobalRoute = (route: TRouteName): route is TGlobalRouteName =>
-    Object.prototype.hasOwnProperty.call(GLOBAL_ROUTES, route);
-
-const endpoint = <R extends TRouteName>(storyId: string, route: R, params: TRouteParams<R>) =>
-    isGlobalRoute(route)
-        ? { method: GLOBAL_ROUTES[route].method, path: buildGlobalPath(route, params as TRouteParams<typeof route>) }
-        : {
-              method: STORY_ROUTES[route as TStoryRouteName].method,
-              path: buildPath(storyId, route as TStoryRouteName, params as TRouteParams<TStoryRouteName>),
-          };
-
-export const createRequest = ({
-    baseUrl = '',
-    storyId = STORY_ID,
-    fetch: fetchImpl = fetch,
-    onSaved,
-    onMutation,
-    onStoryWrite,
-    onUnauthorized,
-}: THttpApiOptions = {}) => {
-    return async <R extends TRouteName>(
-        route: R,
-        params: TRouteParams<R>,
-        body?: TRouteBody<R>
-    ): Promise<TRouteResponse<R>> => {
-        const { method, path } = endpoint(storyId, route, params);
-        const send = async (): Promise<Response> => {
-            try {
-                return await fetchImpl(baseUrl + path, {
-                    method,
-                    // on every mutation, bodyless ones included: the server's CSRF check requires it
-                    headers: method === 'GET' ? undefined : { 'content-type': 'application/json' },
-                    body: body === undefined ? undefined : JSON.stringify(body),
-                });
-            } catch (e) {
-                throw new ApiError(0, { error: 'internal', message: `Network error: ${errorMessage(e)}` }, route);
-            }
-        };
-        const hold = () => (method !== 'GET' && onMutation ? onMutation() : () => {});
-        let release = hold();
-        try {
-            let res = await send();
-            if (res.status === 401 && route !== 'login' && onUnauthorized) {
-                // events are not held while the password prompt is open
-                release();
-                await onUnauthorized(new ApiError(res.status, await parseError(res), route));
-                release = hold();
-                res = await send();
-            }
-            if (!res.ok) {
-                throw new ApiError(res.status, await parseError(res), route);
-            }
-            const json: unknown = res.status === 204 ? undefined : await res.json();
-            applyRouteEffect(route, json, { onSaved, onStoryWrite });
-            return json as TRouteResponse<R>;
-        } finally {
-            release();
-        }
-    };
 };
 
 export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => {

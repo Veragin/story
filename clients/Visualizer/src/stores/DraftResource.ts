@@ -1,6 +1,6 @@
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TClearedReferenceDto, TDiagnosticDto, TOkDto, TReferenceDto, TVersion } from '@story/protocol';
-import type { TWriteFailure, TWriteResult } from './writeResult';
+import type { TWriteFailure, TWriteResult } from '../core/http/writeResult';
 
 export type TStale<T> = { current: T | null };
 

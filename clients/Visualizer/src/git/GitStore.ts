@@ -10,7 +10,9 @@ import type {
     TSetupGitBody,
     TUpdateGitConfigBody,
 } from '@story/protocol';
-import { ApiError, errorBodyMessage, errorMessage, type ApiEvents, type TVisualizerApi } from '../api';
+import type { ApiEvents, TVisualizerApi } from '../api';
+import { errorBodyMessage, errorMessage } from '../core/http/errorMessage';
+import { ApiError } from '../core/http/ApiError';
 import type { AuthStore } from '../api/auth';
 import { RefCountedSubscription } from '../stores/RefCountedSubscription';
 

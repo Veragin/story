@@ -1,13 +1,11 @@
 import { AuthStore } from './auth';
 import { ApiEvents } from './events';
-import { createHttpApi, createRequest } from './httpApi';
+import { createHttpApi } from './httpApi';
+import { createRequest } from '../core/http/request';
 import { createMockApi } from './mockApi';
 import { goToLanding, STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
-export { ApiError } from './ApiError';
-export { errorBodyMessage, errorMessage } from './errorMessage';
-export { isImageDto, isLocationDto, isSourceDto, isStaleError } from './staleConflict';
 export { ApiEvents } from './events';
 export { createMockApi, type TMockApi } from './mockApi';
 export { createMockSeed } from './mockData';
