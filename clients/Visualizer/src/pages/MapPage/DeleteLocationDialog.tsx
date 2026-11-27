@@ -3,10 +3,7 @@ import { DialogContentText } from '@mui/material';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { FormCheckbox } from '../../components/form/FormCheckbox';
-import type {
-    TDeleteLocationChoice,
-    TDeleteLocationRequest,
-} from './MapPageStore';
+import type { TDeleteLocationChoice, TDeleteLocationRequest } from './mapTypes';
 
 type TProps = {
     request: TDeleteLocationRequest;

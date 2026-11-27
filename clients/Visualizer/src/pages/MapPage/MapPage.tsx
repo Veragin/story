@@ -1,42 +1,39 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useModules } from '../../app/useModules';
-import { leaveGuard, modals, PageContainer } from '../../shell';
+import { leaveGuard, PageContainer, storeUi, usePageStore } from '../../shell';
 import { MapPageStore } from './MapPageStore';
 import { MapPageContent } from './MapPageContent';
 import { askDeleteLocation } from './mapDialogs';
 
 export const MapPage = ({ mapId }: { mapId?: string }) => {
     const modules = useModules();
-    const [store, setStore] = useState<MapPageStore | null>(null);
+    const store = usePageStore(
+        () =>
+            new MapPageStore({
+                modules,
+                ui: storeUi,
+                mapId,
+                askDelete: askDeleteLocation,
+            })
+    );
 
-    useEffect(() => {
-        const s = new MapPageStore({
-            modules,
-            events: modules.events,
-            mapId,
-            confirm: modals.confirm,
-            askDelete: askDeleteLocation,
-        });
-        setStore(s);
-        const release = s.start();
-        const unregister = leaveGuard.register({
-            label: _('Map'),
-            isDirty: () => s.hasUnsavedChanges,
-            save: async () => {
-                await s.flush();
-                return !s.hasUnsavedChanges;
-            },
-            autosaves: true,
-        });
-        return () => {
-            unregister();
-            release();
-        };
-    }, [mapId, modules]);
+    useEffect(
+        () =>
+            leaveGuard.register({
+                label: _('Map'),
+                isDirty: () => store.hasUnsavedChanges,
+                save: async () => {
+                    await store.flush();
+                    return !store.hasUnsavedChanges;
+                },
+                autosaves: true,
+            }),
+        [store]
+    );
 
     return (
         <PageContainer>
-            {store && <MapPageContent store={store} />}
+            <MapPageContent store={store} />
         </PageContainer>
     );
 };

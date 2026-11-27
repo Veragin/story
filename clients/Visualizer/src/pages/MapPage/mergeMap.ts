@@ -1,4 +1,5 @@
 import type { TMapDto } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 import { createDefaultMapData } from './tiles/createDefaultMapData';
 import type { TMapDocument, TMapTile } from './tiles/types';
 
@@ -8,13 +9,11 @@ export const toMapDocument = ({ mapId, title, width, height, data, palette, loca
 const sameTile = (a: TMapTile | undefined, b: TMapTile | undefined) =>
     a?.tile === b?.tile && (a?.label ?? '') === (b?.label ?? '') && (a?.description ?? '') === (b?.description ?? '');
 
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
 const mergeRecord = <T>(base: Record<string, T>, local: Record<string, T>, remote: Record<string, T>) => {
     const result: Record<string, T> = {};
     const keys = new Set([...Object.keys(base), ...Object.keys(local), ...Object.keys(remote)]);
     for (const key of keys) {
-        const changedLocally = !same(local[key], base[key]);
+        const changedLocally = !deepEqual(local[key], base[key]);
         const value = changedLocally ? local[key] : remote[key];
         if (value !== undefined) result[key] = structuredClone(value);
     }
@@ -48,8 +47,8 @@ export const mergeMaps = (base: TMapDocument | null, local: TMapDocument, remote
         data,
         palette: mergeRecord(b.palette, local.palette, remote.palette),
         locations: mergeRecord(b.locations, local.locations, remote.locations),
-        maps: structuredClone(same(local.maps, b.maps) ? remote.maps : local.maps),
+        maps: structuredClone(deepEqual(local.maps, b.maps) ? remote.maps : local.maps),
     };
 };
 
-export const sameMap = (a: TMapDocument | null, b: TMapDocument | null) => same(a, b);
+export const sameMap = (a: TMapDocument | null, b: TMapDocument | null) => deepEqual(a, b);

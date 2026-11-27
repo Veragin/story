@@ -8,7 +8,8 @@ import MapIcon from '@mui/icons-material/Map';
 import { ControlBar } from '../../shell';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { HelpButton } from '../../components/buttons/HelpButton';
-import type { MapPageStore, TMapMode } from './MapPageStore';
+import type { MapPageStore } from './MapPageStore';
+import type { TMapMode } from './mapTypes';
 import { openMapHelp } from './mapDialogs';
 import { SaveStatus } from '../../components/feedback/SaveStatus';
 
@@ -53,7 +54,7 @@ export const MapControlBar = observer(({ store }: { store: MapPageStore }) => (
             title={_('Show the whole map')}
             icon={CenterFocusStrongIcon}
             tone="inherit"
-            onClick={store.fitMap}
+            onClick={store.viewport.fit}
         />
         <HelpButton onClick={() => openMapHelp()} />
     </ControlBar>

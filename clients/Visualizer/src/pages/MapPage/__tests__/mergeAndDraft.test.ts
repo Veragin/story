@@ -109,7 +109,7 @@ describe('location form draft', () => {
 
 describe('location colours', () => {
     it('reads the colour from the stroke, a hex fill or an rgba() fill, else a stable default', async () => {
-        const { locationColor, locationStyle, defaultLocationColor } = await import('../MapPageStore');
+        const { locationColor, locationStyle, defaultLocationColor } = await import('../locationColors');
         expect(locationColor('a', { polygon: [], stroke: '#336699' })).toBe('#336699');
         expect(locationColor('a', { polygon: [], fill: '#33669973' })).toBe('#336699');
         expect(locationColor('a', { polygon: [], fill: 'rgba(159, 82, 85, 0.35)' })).toBe('#9f5255');

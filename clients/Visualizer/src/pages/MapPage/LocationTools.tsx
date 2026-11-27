@@ -9,7 +9,8 @@ import { ColorInput } from '../../components/inputs/ColorInput';
 import { Panel } from '../../components/layout/Panel';
 import { PanelSection } from '../../components/layout/PanelSection';
 import { HintText } from '../../components/feedback/HintText';
-import { locationColor, type MapPageStore } from './MapPageStore';
+import type { MapPageStore } from './MapPageStore';
+import { locationColor } from './locationColors';
 import { LocationNameEditor } from './LocationNameEditor';
 
 type TProps = {
@@ -21,7 +22,7 @@ type TProps = {
 
 export const LocationTools = observer(
     ({ store, onAdd, onOpen, onDelete }: TProps) => {
-        const id = store.selectedLocationId;
+        const id = store.locations.selectedId;
         void store.revision;
         const shape = id ? store.map?.locations[id] : undefined;
 
@@ -44,7 +45,7 @@ export const LocationTools = observer(
                                 ariaLabel={_('Location colour')}
                                 value={locationColor(id, shape)}
                                 onChange={(color) =>
-                                    store.setLocationColor(id, color)
+                                    store.locations.setColor(id, color)
                                 }
                             />
                             <LocationNameEditor

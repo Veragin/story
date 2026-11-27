@@ -15,18 +15,18 @@ type TProps = {
 };
 
 export const AddLocationDialog = observer(({ store, onClose }: TProps) => {
-    const prefix = store.locationIdPrefix;
+    const prefix = store.locations.idPrefix;
     const titleId = useTitleId('location', (localId) =>
-        store.locations.has(prefix + localId)
+        store.locations.byId.has(prefix + localId)
     );
     const id = titleId.id && prefix + titleId.id;
     const name = titleId.title.trim();
-    const idError = id ? store.validateLocationId(id) : null;
-    const unplaced = store.unplacedLocations;
+    const idError = id ? store.locations.validateId(id) : null;
+    const unplaced = store.locations.unplaced;
 
     const { busy, error, submit } = useDialogSubmit(
         async () => {
-            await store.addLocation({ id, name: name || id });
+            await store.locations.add({ id, name: name || id });
             onClose();
         },
         { canSubmit: id !== '' && idError === null }
@@ -74,11 +74,11 @@ export const AddLocationDialog = observer(({ store, onClose }: TProps) => {
                                 size="small"
                                 variant="outlined"
                                 onClick={() => {
-                                    store.placeLocation(l.id);
+                                    store.locations.place(l.id);
                                     onClose();
                                 }}
                             >
-                                {store.locationName(l.id)}
+                                {store.locations.name(l.id)}
                             </Button>
                         ))}
                     </SChoices>

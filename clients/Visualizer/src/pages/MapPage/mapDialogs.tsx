@@ -3,12 +3,12 @@ import { AddLocationDialog } from './AddLocationDialog';
 import { DeleteLocationDialog } from './DeleteLocationDialog';
 import { MapHelpDialog } from './MapHelpDialog';
 import { MapSizeDialog } from './MapSizeDialog';
+import type { MapPageStore } from './MapPageStore';
 import type {
-    MapPageStore,
     TDeleteLocationChoice,
     TDeleteLocationRequest,
     TMapSize,
-} from './MapPageStore';
+} from './mapTypes';
 
 export const askMapSize = (locationName: string) =>
     modals.ask<TMapSize | null>(

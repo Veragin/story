@@ -17,6 +17,7 @@ import {
 } from '../../../test-utils/dom';
 import { LocationSidebar } from '../LocationSidebar';
 import { MapPageStore } from '../MapPageStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 
 const settle = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
@@ -49,7 +50,7 @@ describe('LocationSidebar', () => {
         mock = createMockModules();
         store = new MapPageStore({
             ...mock,
-            confirm: () => Promise.resolve(true),
+            ui: createTestStoreUi(),
             persistUiState: false,
         });
         store.start();
@@ -92,7 +93,7 @@ describe('LocationSidebar', () => {
                 version: expect.any(String),
             }
         );
-        expect(store.locations.get('village')?.description).toBe(
+        expect(store.locations.byId.get('village')?.description).toBe(
             'A quiet village'
         );
 
@@ -113,6 +114,6 @@ describe('LocationSidebar', () => {
             expect(handlers.onAddMap).toHaveBeenCalledWith('village');
         }
         click('[data-action="close"]');
-        expect(store.selectedLocationId).toBeNull();
+        expect(store.locations.selectedId).toBeNull();
     });
 });

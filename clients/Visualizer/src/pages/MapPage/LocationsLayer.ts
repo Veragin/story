@@ -1,7 +1,8 @@
 import { reaction } from 'mobx';
 import { PolygonShape, SelectionController, VertexEditController, type Scene, type Shape } from '../../canvas';
 import { readableTextColor } from '../../utils/color';
-import { locationColor, locationStyle, type MapPageStore } from './MapPageStore';
+import type { MapPageStore } from './MapPageStore';
+import { locationColor, locationStyle } from './locationColors';
 
 export type TLocationShapeData = { locationId: string };
 
@@ -25,23 +26,23 @@ export class LocationsLayer {
         this.disposers.push(
             scene.events.on('change', ({ shape, final }) => {
                 const id = locationIdOf(shape);
-                if (final && id && shape instanceof PolygonShape) store.setLocationPolygon(id, shape.points);
+                if (final && id && shape instanceof PolygonShape) store.locations.setPolygon(id, shape.points);
             }),
             scene.events.on('select', ({ shape }) => {
                 const id = shape ? locationIdOf(shape) : null;
-                if (id !== store.selectedLocationId) store.selectLocation(id ?? null);
+                if (id !== store.locations.selectedId) store.locations.select(id ?? null);
             }),
             scene.events.on('action', ({ shape }) => {
                 const id = locationIdOf(shape);
                 if (id && store.mode !== 'tiles') this.onOpen(id);
             }),
             reaction(
-                () => [store.revision, store.mode, [...store.locations.values()].map((l) => l.version).join()],
+                () => [store.revision, store.mode, [...store.locations.byId.values()].map((l) => l.version).join()],
                 () => this.sync(),
                 { fireImmediately: true }
             ),
             reaction(
-                () => store.selectedLocationId,
+                () => store.locations.selectedId,
                 (id) => {
                     const shape = id ? (this.shapes.get(id) ?? null) : null;
                     if (shape !== this.selection.selected) this.selection.select(shape);
@@ -68,12 +69,12 @@ export class LocationsLayer {
         for (const [id, def] of Object.entries(defs)) {
             const color = locationColor(id, def);
             const fill = isCustomFill(def.fill, color) ? def.fill : locationStyle(color).fill;
-            const missing = !store.locations.has(id);
+            const missing = !store.locations.byId.has(id);
             const props = {
                 fill,
                 stroke: { color, width: 2, screenWidth: true, dash: missing ? [6, 4] : undefined },
                 hoverStyle: { fill: `${color}a0` },
-                label: missing ? _('%s (no location file)', id) : store.locationName(id),
+                label: missing ? _('%s (no location file)', id) : store.locations.name(id),
                 labelStyle: { color: readableTextColor(color), fontSize: 16, fontWeight: 600 },
                 draggable: mode === 'locations',
                 cursor: 'pointer',
@@ -93,7 +94,7 @@ export class LocationsLayer {
                 shape.update(props);
             }
         }
-        const selectedId = store.selectedLocationId;
+        const selectedId = store.locations.selectedId;
         const selected = selectedId ? (this.shapes.get(selectedId) ?? null) : null;
         if (selected !== this.selection.selected && mode === 'locations') this.selection.select(selected);
     };

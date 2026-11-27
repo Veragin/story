@@ -30,9 +30,9 @@ export const MapPageContent = observer(({ store }: { store: MapPageStore }) => {
 
     const openLocation = (id: string) => {
         store.setMode('view');
-        store.selectLocation(id);
+        store.locations.select(id);
     };
-    const deleteLocation = (id: string) => void store.deleteLocation(id);
+    const deleteLocation = (id: string) => void store.locations.remove(id);
     const openMap = (id: string) => void openLocationMap(store, id);
     const addMap = (id: string) => void addLocationMap(store, id);
     const onCanvasAction = (id: string) =>
@@ -44,13 +44,14 @@ export const MapPageContent = observer(({ store }: { store: MapPageStore }) => {
     useKey(
         ['Delete', 'Backspace'],
         () => {
-            if (store.selectedLocationId)
-                deleteLocation(store.selectedLocationId);
+            if (store.locations.selectedId)
+                deleteLocation(store.locations.selectedId);
             return true;
         },
         {
             enabled:
-                store.mode === 'locations' && store.selectedLocationId !== null,
+                store.mode === 'locations' &&
+                store.locations.selectedId !== null,
         }
     );
 
@@ -92,7 +93,7 @@ export const MapPageContent = observer(({ store }: { store: MapPageStore }) => {
                     <Alert severity="info">
                         {_(
                             '%s has no map yet.',
-                            store.locationName(store.mapId)
+                            store.locations.name(store.mapId)
                         )}
                     </Alert>
                     <ActionRow>
@@ -104,7 +105,9 @@ export const MapPageContent = observer(({ store }: { store: MapPageStore }) => {
                         </Button>
                         <Button
                             color="inherit"
-                            href={router.href(mapRoute(store.parentMapId))}
+                            href={router.href(
+                                mapRoute(store.locations.parentMapId)
+                            )}
                         >
                             {_('Back')}
                         </Button>
@@ -126,10 +129,10 @@ export const MapPageContent = observer(({ store }: { store: MapPageStore }) => {
                     {store.mode === 'tiles' && (
                         <TileTools mapStore={store.tiles} />
                     )}
-                    {store.mode === 'view' && store.selectedLocationId && (
+                    {store.mode === 'view' && store.locations.selectedId && (
                         <LocationSidebar
                             store={store}
-                            locationId={store.selectedLocationId}
+                            locationId={store.locations.selectedId}
                             onAddMap={addMap}
                             onDelete={deleteLocation}
                         />

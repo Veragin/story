@@ -7,10 +7,10 @@ import type { MapPageStore } from './MapPageStore';
 import { mapRoute } from './mapRoute';
 
 export const MapBreadcrumbs = observer(({ store }: { store: MapPageStore }) => {
-    const chain = store.ancestorMapIds;
+    const chain = store.locations.ancestorMapIds;
     if (chain.length < 2) return null;
     const title = (mapId: string) =>
-        mapId === GLOBAL_MAP_ID ? _('World') : store.locationName(mapId);
+        mapId === GLOBAL_MAP_ID ? _('World') : store.locations.name(mapId);
     const current = chain[chain.length - 1];
 
     return (

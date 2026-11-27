@@ -37,7 +37,7 @@ export const MapCanvas = observer(({ store, onOpenLocation }: TProps) => {
         const minimap = new MinimapInteraction(scene, store.tiles);
 
         const measure = () =>
-            store.setViewport({
+            store.viewport.setSize({
                 width: stage.clientWidth,
                 height: stage.clientHeight,
             });

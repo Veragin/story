@@ -5,10 +5,10 @@ import type { MapPageStore } from './MapPageStore';
 import { mapRoute } from './mapRoute';
 
 export const addLocationMap = async (store: MapPageStore, id: string): Promise<boolean> => {
-    const size = await askMapSize(store.locationName(id));
+    const size = await askMapSize(store.locations.name(id));
     if (!size) return false;
     try {
-        await store.createLocationMap(id, size);
+        await store.locations.createMap(id, size);
         return true;
     } catch (e) {
         store.setNotice({
@@ -22,7 +22,7 @@ export const addLocationMap = async (store: MapPageStore, id: string): Promise<b
 export const openLocationMap = async (store: MapPageStore, id: string) => {
     let version: string | null | undefined;
     try {
-        version = store.locationMaps.has(id) ? store.locationMaps.get(id) : await store.fetchLocationMap(id);
+        version = store.locations.maps.has(id) ? store.locations.maps.get(id) : await store.locations.fetchMap(id);
     } catch (e) {
         store.setNotice({ kind: 'error', text: _('Could not open the map: %s', errorMessage(e)) });
         return;

@@ -41,7 +41,7 @@ export const LocationEditor = observer(
                 />
                 {isCode(name) ? (
                     <SidebarHeading
-                        title={store.locationName(location.id)}
+                        title={store.locations.name(location.id)}
                         badge={_('location')}
                     />
                 ) : (
@@ -108,9 +108,9 @@ export const LocationEditor = observer(
                 </FormFields>
                 <LocationDetails
                     location={location}
-                    sublocationNames={store
-                        .childLocationIds(location.id)
-                        .map(store.locationName)}
+                    sublocationNames={store.locations
+                        .childIds(location.id)
+                        .map(store.locations.name)}
                 />
             </>
         );

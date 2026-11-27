@@ -6,9 +6,9 @@ import { LocationEditorStore } from './LocationEditorStore';
 
 export const useLocationEditor = (store: MapPageStore, location: TLocationDto) => {
     const [editor] = useState(
-        () => new LocationEditorStore(location, (patch, version) => store.saveLocation(location.id, patch, version))
+        () => new LocationEditorStore(location, (patch, version) => store.locations.save(location.id, patch, version))
     );
     useEffect(() => editor.onExternal(location), [editor, location]);
-    useLeaveGuard(editor.resource, { label: store.locationName(location.id) });
+    useLeaveGuard(editor.resource, { label: store.locations.name(location.id) });
     return editor;
 };

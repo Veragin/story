@@ -12,13 +12,14 @@ import {
 } from '../../../canvas/__tests__/helpers';
 import { LocationsLayer } from '../LocationsLayer';
 import { MapPageStore } from '../MapPageStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 
 const setup = async () => {
-    const { api, events, modules } = createMockModules();
-    const store = new MapPageStore({ events, modules, persistUiState: false });
+    const { api, modules } = createMockModules();
+    const store = new MapPageStore({ modules, ui: createTestStoreUi(), persistUiState: false });
     store.start();
     await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
-    store.setViewport({ width: 800, height: 600 });
+    store.viewport.setSize({ width: 800, height: 600 });
     store.camera.set({ x: 0, y: 0, zoom: 1 });
     const canvas = createCanvas(800, 600);
     const scene = new Scene(canvas, { camera: store.camera });
@@ -67,7 +68,7 @@ describe('LocationsLayer', () => {
             const { store, canvas, layer, api } = await setup();
             store.setMode('locations');
             drag(canvas, [180, 250], [180, 250], 1); // a click: selects
-            expect(store.selectedLocationId).toBe('village');
+            expect(store.locations.selectedId).toBe('village');
             drag(canvas, [180, 250], [230, 270]);
             expect(store.map?.locations.village.polygon[0]).toEqual({ x: 150, y: 200 });
             expect(store.saveStatus).toBe('pending');
@@ -84,18 +85,18 @@ describe('LocationsLayer', () => {
 
     it('syncs added, recoloured and removed locations from the store', async () => {
         const { store, layer } = await setup();
-        store.placeLocation('cave', { x: 500, y: 500 });
+        store.locations.place('cave', { x: 500, y: 500 });
         expect(layer.getShape('cave')?.label).toMatch(/no location file/);
-        store.setLocationColor('village', '#112233');
+        store.locations.setColor('village', '#112233');
         flushFrames();
         expect(layer.getShape('village')?.fill).toBe('#11223373');
         expect(layer.getShape('village')?.stroke?.color).toBe('#112233');
         expect(layer.getShape('village')?.labelStyle?.color).toBe('#fff');
-        store.setLocationColor('village', '#ffeb3b');
+        store.locations.setColor('village', '#ffeb3b');
         flushFrames();
         expect(layer.getShape('village')?.labelStyle?.color).toBe('#000');
         store.setMode('locations');
-        store.selectLocation('village');
+        store.locations.select('village');
         expect(layer.selection.selected?.id).toBe('location:village');
         delete store.map!.locations.village;
         store.onMapEdited();

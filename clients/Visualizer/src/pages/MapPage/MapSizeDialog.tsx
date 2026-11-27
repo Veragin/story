@@ -8,7 +8,7 @@ import {
     DEFAULT_MAP_HEIGHT,
     DEFAULT_MAP_WIDTH,
 } from './tiles/createDefaultMapData';
-import type { TMapSize } from './MapPageStore';
+import type { TMapSize } from './mapTypes';
 
 const sideError = (n: number) => {
     const { mapSizeMin, mapSizeMax } = STORY_LIMITS;

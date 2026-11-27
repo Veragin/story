@@ -29,7 +29,7 @@ export const LocationToolbar = observer(
                         onClick={() => onDelete(locationId)}
                         data-action="delete"
                     />
-                    {store.locationMaps.get(locationId) === null && (
+                    {store.locations.maps.get(locationId) === null && (
                         <TooltipIconButton
                             title={_('Add map')}
                             icon={AddIcon}
@@ -47,7 +47,7 @@ export const LocationToolbar = observer(
                         title={_('Close')}
                         icon={CloseIcon}
                         tone="inherit"
-                        onClick={() => store.selectLocation(null)}
+                        onClick={() => store.locations.select(null)}
                         data-action="close"
                     />
                 </>

@@ -18,16 +18,16 @@ type TProps = {
 
 export const LocationSidebar = observer(
     ({ store, locationId, onAddMap, onDelete }: TProps) => {
-        const location = store.locations.get(locationId);
+        const location = store.locations.byId.get(locationId);
 
         useEffect(() => {
-            void store.fetchLocationMap(locationId).catch(() => undefined);
+            void store.locations.fetchMap(locationId).catch(() => undefined);
         }, [store, locationId]);
 
         return (
             <SidebarOverlay>
                 <Sidebar
-                    label={store.locationName(locationId)}
+                    label={store.locations.name(locationId)}
                     data-testid="location-sidebar"
                 >
                     {location ? (
@@ -47,7 +47,7 @@ export const LocationSidebar = observer(
                                 onDelete={onDelete}
                             />
                             <SidebarHeading
-                                title={store.locationName(locationId)}
+                                title={store.locations.name(locationId)}
                                 badge={_('location')}
                             />
                             <SidebarMeta values={[locationId]} />

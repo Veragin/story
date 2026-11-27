@@ -18,8 +18,8 @@ export const LocationNameEditor = observer(
     ({ store, locationId, onEditInSidebar }: TProps) => {
         const [draft, setDraft] = useState<string | null>(null);
         const draftRef = useRef<string | null>(null);
-        const location = store.locations.get(locationId);
-        const name = store.locationName(locationId);
+        const location = store.locations.byId.get(locationId);
+        const name = store.locations.name(locationId);
 
         const updateDraft = (value: string | null) => {
             draftRef.current = value;
@@ -77,7 +77,7 @@ const flushDraft = (
 ) => {
     const text = draftRef.current?.trim();
     draftRef.current = null;
-    if (text) void store.renameLocation(locationId, text);
+    if (text) void store.locations.rename(locationId, text);
 };
 
 const SRow = styled('div')`
