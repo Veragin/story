@@ -2,7 +2,7 @@ import { action, makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TPassageDto } from '@story/protocol';
 import { type TVisualizerApi } from '../api';
 import { displayText } from '../domain/passageText';
-import type { EntityStore } from '../stores/EntityStore';
+import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
 import type { StoryEvents } from '../core/events/StoryEvents';
 import { Subscriptions } from '../core/events/Subscriptions';
@@ -18,7 +18,7 @@ export type TPassageIndex = TPassageSource & {
 type TPassageIndexOptions = {
     api: TVisualizerApi;
     events?: StoryEvents;
-    entities?: Pick<EntityStore, 'project'>;
+    entities?: Pick<EntitiesModule, 'project'>;
 };
 
 const toEntry = (passage: TPassageDto): TPassageEntry => ({
@@ -36,7 +36,7 @@ export class PassageIndex implements TPassageIndex {
     private generation = 0;
 
     private readonly api: TVisualizerApi;
-    private readonly entities?: Pick<EntityStore, 'project'>;
+    private readonly entities?: Pick<EntitiesModule, 'project'>;
     private readonly subscriptions: Subscriptions;
 
     constructor({ api, events, entities }: TPassageIndexOptions) {

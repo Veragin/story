@@ -3,7 +3,7 @@ import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TItemDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { EntityStore } from '../../../stores/EntityStore';
+import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { StructureModule } from '../../../modules/StructureModule/StructureModule';
 import { StructureEditorStore } from '../StructureEditorStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -14,7 +14,7 @@ const flush = async () => {
 
 describe('StructureEditorStore', () => {
     let api: TMockApi;
-    let entities: EntityStore;
+    let entities: EntitiesModule;
     let structure: StructureModule;
     let editor: StructureEditorStore;
     let stop: () => void;
@@ -22,7 +22,7 @@ describe('StructureEditorStore', () => {
     beforeEach(async () => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        entities = new EntityStore({ api, events });
+        entities = new EntitiesModule({ api: api.apis.entities, story: api, events });
         structure = new StructureModule({ api: api.apis.structure, events, entities });
         editor = new StructureEditorStore({ structure, entities });
         const releaseEntities = entities.start();
@@ -68,7 +68,7 @@ describe('StructureEditorStore', () => {
         ]);
         expect(await editor.type.save()).toBe(true);
         expect(editor.type.info).toBe('Updated 2 characters');
-        const thomas = (await api.getEntity('characters', 'thomas')) as TCharacterDto;
+        const thomas = (await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto;
         expect(thomas.userFields).toEqual({ energy: 0 });
     });
 
@@ -136,7 +136,7 @@ describe('StructureEditorStore', () => {
         const rows = editor.literal.draft ?? [];
         editor.setLiteralRows(rows.map((r) => (r.value === 'value' ? { ...r, value: 'valuable' } : r)));
         expect(await editor.literal.save()).toBe(true);
-        expect(((await api.getEntity('items', 'gold')) as TItemDto).type).toBe('valuable');
+        expect(((await api.apis.entities.getEntity({ kind: 'items', id: 'gold' })) as TItemDto).type).toBe('valuable');
 
         editor.setLiteralRows((editor.literal.draft ?? []).filter((r) => r.value !== 'tool'));
         expect(await editor.literal.save()).toBe(false);
@@ -166,11 +166,14 @@ describe('StructureEditorStore', () => {
             version: race?.version ?? '',
             fields: [...(race?.fields ?? []), { key: 'stats', type: { t: 'struct', name: 'TStats' }, optional: true }],
         });
-        const elf = await api.getCatalogEntry('races', 'elf');
-        await api.updateCatalogEntry('races', 'elf', {
-            version: elf.version,
-            values: { ...elf.values, stats: { strength: 2, title: 'Sir' } },
-        });
+        const elf = await api.apis.entities.getCatalogEntry({ name: 'races', id: 'elf' });
+        await api.apis.entities.updateCatalogEntry(
+            { name: 'races', id: 'elf' },
+            {
+                version: elf.version,
+                values: { ...elf.values, stats: { strength: 2, title: 'Sir' } },
+            }
+        );
 
         editor.show('types', 'TStats');
         editor.setRows(
@@ -179,7 +182,10 @@ describe('StructureEditorStore', () => {
             )
         );
         expect(await editor.type.save()).toBe(true);
-        expect((await api.getCatalogEntry('races', 'elf')).values.stats).toEqual({ power: 2, title: 'Sir' });
+        expect((await api.apis.entities.getCatalogEntry({ name: 'races', id: 'elf' })).values.stats).toEqual({
+            power: 2,
+            title: 'Sir',
+        });
         expect(editor.type.info).toBe('Updated 1 catalog');
     });
 

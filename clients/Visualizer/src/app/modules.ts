@@ -8,17 +8,19 @@ import { createGitApi, type TGitApi } from '../modules/GitModule/gitApi';
 import { GitModule } from '../modules/GitModule/GitModule';
 import { createStructureApi, type TStructureApi } from '../modules/StructureModule/structureApi';
 import { StructureModule } from '../modules/StructureModule/StructureModule';
-import { EntityStore } from '../stores/EntityStore';
+import { createEntitiesApi, type TEntitiesApi } from '../modules/EntitiesModule/entitiesApi';
+import { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
 
 export type TModuleApis = {
     git: TGitApi;
     structure: TStructureApi;
+    entities: TEntitiesApi;
 };
 
 export type TModules = {
     git: GitModule;
     structure: StructureModule;
-    entities: EntityStore;
+    entities: EntitiesModule;
 };
 
 export type TModuleDeps = {
@@ -31,10 +33,11 @@ export type TModuleDeps = {
 export const createModuleApis = (request: TRequest): TModuleApis => ({
     git: createGitApi(request),
     structure: createStructureApi(request),
+    entities: createEntitiesApi(request),
 });
 
 export const buildModules = (apis: TModuleApis, { events, auth, legacy }: TModuleDeps): TModules => {
-    const entities = new EntityStore({ api: legacy, events });
+    const entities = new EntitiesModule({ api: apis.entities, story: legacy, events });
     return {
         git: new GitModule({ api: apis.git, storyAccess: legacy.getStoryAccess, events, auth }),
         structure: new StructureModule({ api: apis.structure, events, entities }),

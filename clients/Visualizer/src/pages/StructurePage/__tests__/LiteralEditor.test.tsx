@@ -13,18 +13,18 @@ import {
 import { LiteralEditor } from '../LiteralEditor';
 import { StructureEditorStore } from '../StructureEditorStore';
 import {
-    createMockStores,
+    startMockModules,
     settle,
-    type TMockStores,
-} from '../../../stores/__tests__/mockStores';
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
 
 describe('LiteralEditor', () => {
-    let stores: TMockStores;
+    let stores: TStartedMockModules;
     let editor: StructureEditorStore;
     let stop: () => void;
 
     beforeEach(async () => {
-        stores = createMockStores();
+        stores = startMockModules();
         editor = new StructureEditorStore({
             structure: stores.structure,
             entities: stores.entities,
@@ -103,7 +103,12 @@ describe('LiteralEditor', () => {
             'gem',
         ]);
         expect(
-            ((await stores.api.getEntity('items', 'gold')) as TItemDto).type
+            (
+                (await stores.api.apis.entities.getEntity({
+                    kind: 'items',
+                    id: 'gold',
+                })) as TItemDto
+            ).type
         ).toBe('valuable');
     });
 

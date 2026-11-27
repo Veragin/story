@@ -5,7 +5,7 @@ import {
     type TMentionClass,
     type TMentionNameOf,
 } from '@story/shared';
-import type { EntityStore } from '../stores/EntityStore';
+import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
 import type { TSuggestion } from './aiToken';
 
 export { formatMention, type TMentionClass };
@@ -38,7 +38,7 @@ export type TMentionSources = {
 };
 
 export type TMentionStores = {
-    entities: Pick<EntityStore, 'project' | 'start'>;
+    entities: Pick<EntitiesModule, 'project' | 'start'>;
     passages: TPassageSource;
 };
 
@@ -76,7 +76,11 @@ const namedDetail = (id: string, name: string, extra?: string) =>
 const entriesOf = (kind: TMentionKind, { project, passages }: TMentionSources): TMentionEntry[] => {
     switch (kind) {
         case 'items':
-            return (project?.items ?? []).map(({ id, name, type }) => ({ id, name, detail: namedDetail(id, name, type) }));
+            return (project?.items ?? []).map(({ id, name, type }) => ({
+                id,
+                name,
+                detail: namedDetail(id, name, type),
+            }));
         case 'passages':
             return passages.map(({ id, title }) => ({ id, name: title, detail: namedDetail(id, title) }));
         default:

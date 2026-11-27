@@ -1,10 +1,4 @@
-import {
-    buildPath,
-    type TEntityDtoByKind,
-    type TEntityKind,
-    type TEntityListDto,
-    type TRouteBody,
-} from '@story/protocol';
+import { buildPath } from '@story/protocol';
 import { isStoryImageFile } from '@story/shared';
 import { openAiEvents } from './aiEvents';
 import type { TCreateEventSource, TStreamAuth } from '../core/events/ReconnectingEventSource';
@@ -47,24 +41,6 @@ export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => 
         getTrigger: (triggerId) => request('getTrigger', { triggerId }),
         updateTrigger: (triggerId, body) => request('updateTrigger', { triggerId }, body),
         deleteTrigger: (triggerId, body) => request('deleteTrigger', { triggerId }, body),
-
-        listEntities: async <K extends TEntityKind>(kind: K) =>
-            (await request('listEntities', { kind })) as TEntityListDto<K>,
-        createEntity: async <K extends TEntityKind>(kind: K, body: TRouteBody<'createEntity'>) =>
-            (await request('createEntity', { kind }, body)) as TEntityDtoByKind[K],
-        getEntity: async <K extends TEntityKind>(kind: K, id: string) =>
-            (await request('getEntity', { kind, id })) as TEntityDtoByKind[K],
-        updateEntity: async <K extends TEntityKind>(kind: K, id: string, body: TRouteBody<'updateEntity'>) =>
-            (await request('updateEntity', { kind, id }, body)) as TEntityDtoByKind[K],
-        deleteEntity: (kind, id, body) => request('deleteEntity', { kind, id }, body),
-        getEntityReferences: (kind, id) => request('getEntityReferences', { kind, id }),
-
-        listCatalogEntries: (name) => request('listCatalogEntries', { name }),
-        createCatalogEntry: (name, body) => request('createCatalogEntry', { name }, body),
-        getCatalogEntry: (name, id) => request('getCatalogEntry', { name, id }),
-        updateCatalogEntry: (name, id, body) => request('updateCatalogEntry', { name, id }, body),
-        deleteCatalogEntry: (name, id, body) => request('deleteCatalogEntry', { name, id }, body),
-        getCatalogEntryReferences: (name, id) => request('getCatalogEntryReferences', { name, id }),
 
         getSource: (owner, id) => request('getSource', { owner, id }),
         updateSource: (owner, id, body) => request('updateSource', { owner, id }, body),

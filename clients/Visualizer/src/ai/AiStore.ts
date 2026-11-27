@@ -12,7 +12,7 @@ import { errorMessage } from '../core/http/errorMessage';
 import { ApiError } from '../core/http/ApiError';
 import type { TAiEventsConnection } from '../api/aiEvents';
 import type { AuthStore } from '../api/auth';
-import type { EntityStore } from '../stores/EntityStore';
+import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
 import { Subscriptions } from '../core/events/Subscriptions';
 import { getUiState, setUiState } from '../core/uiState';
 import { formatMention, type TMentionClass } from './aiMentions';
@@ -23,7 +23,7 @@ import { PassageIndex, type TPassageIndex } from './PassageIndex';
 type TAiStoreOptions = {
     api: TVisualizerApi;
     auth?: Pick<AuthStore, 'onLogin'>;
-    entities?: Pick<EntityStore, 'project' | 'start'>;
+    entities?: Pick<EntitiesModule, 'project' | 'start'>;
     passages?: TPassageIndex;
 };
 

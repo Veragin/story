@@ -13,18 +13,18 @@ import { modals } from '../../../shell/modals';
 import { StructureEditorStore } from '../StructureEditorStore';
 import { StructureList } from '../StructureList';
 import {
-    createMockStores,
+    startMockModules,
     settle,
-    type TMockStores,
-} from '../../../stores/__tests__/mockStores';
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
 
 describe('StructureList', () => {
-    let stores: TMockStores;
+    let stores: TStartedMockModules;
     let editor: StructureEditorStore;
     let stop: () => void;
 
     beforeEach(async () => {
-        stores = createMockStores();
+        stores = startMockModules();
         editor = new StructureEditorStore({
             structure: stores.structure,
             entities: stores.entities,

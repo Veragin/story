@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto, TEntityDto, TItemDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { ApiError } from '../../../core/http/ApiError';
-import { EntityStore } from '../../../stores/EntityStore';
+import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { EntityFormStore } from '../EntityFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
@@ -14,7 +14,7 @@ const flush = async () => {
 describe('EntityFormStore', () => {
     let events: StoryEvents;
     let api: TMockApi;
-    let entities: EntityStore;
+    let entities: EntitiesModule;
     let store: EntityFormStore;
     let release: () => void;
 
@@ -22,7 +22,7 @@ describe('EntityFormStore', () => {
         sessionStorage.clear();
         events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        entities = new EntityStore({ api, events });
+        entities = new EntitiesModule({ api: api.apis.entities, story: api, events });
         store = new EntityFormStore({ entities, events });
         release = store.start();
     });
@@ -63,7 +63,7 @@ describe('EntityFormStore', () => {
         expect(store.dirty).toBe(false);
         expect(store.base!.version).not.toBe(before);
         expect(store.hasDraft('characters', 'thomas')).toBe(false);
-        const onServer = (await api.getEntity('characters', 'thomas')) as TCharacterDto;
+        const onServer = (await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto;
         expect(onServer.name).toBe('Tom');
         expect((onServer.init as Record<string, unknown>).health).toBe(50);
         expect(store.list.find((e) => e.id === 'thomas')).toMatchObject({ name: 'Tom' });
@@ -75,7 +75,10 @@ describe('EntityFormStore', () => {
 
     it('refetches a clean form in place on an external change', async () => {
         await store.show('npcs', 'franta');
-        await api.updateEntity('npcs', 'franta', { version: store.base!.version, name: 'František' });
+        await api.apis.entities.updateEntity(
+            { kind: 'npcs', id: 'franta' },
+            { version: store.base!.version, name: 'František' }
+        );
         // the mock marks its own writes as saved; pretend the author edited the file by hand
         api.simulateExternalChange('entity', 'npcs/franta');
         await flush();
@@ -86,7 +89,10 @@ describe('EntityFormStore', () => {
     it('keeps unsaved input on an external change and offers reload / keep mine', async () => {
         await store.show('npcs', 'franta');
         store.setField('description', 'mine');
-        await api.updateEntity('npcs', 'franta', { version: store.base!.version, name: 'František' });
+        await api.apis.entities.updateEntity(
+            { kind: 'npcs', id: 'franta' },
+            { version: store.base!.version, name: 'František' }
+        );
         api.simulateExternalChange('entity', 'npcs/franta');
         await flush();
         expect(store.stale?.current?.id).toBe('franta');
@@ -94,7 +100,7 @@ describe('EntityFormStore', () => {
 
         expect(await store.keepMine()).toBe(true);
         expect(store.stale).toBeNull();
-        const onServer = await api.getEntity('npcs', 'franta');
+        const onServer = await api.apis.entities.getEntity({ kind: 'npcs', id: 'franta' });
         expect(onServer).toMatchObject({ name: 'František', description: 'mine' });
     });
 
@@ -110,14 +116,14 @@ describe('EntityFormStore', () => {
         api.simulateExternalChange('entity', 'items/bow');
         await flush();
         expect(await store.save()).toBe(true);
-        expect(((await api.getEntity('items', 'bow')) as TItemDto).name).toBe('Longbow');
+        expect(((await api.apis.entities.getEntity({ kind: 'items', id: 'bow' })) as TItemDto).name).toBe('Longbow');
     });
 
     it('handles 409 stale on save; reload takes the version on disk', async () => {
         await store.show('locations', 'village');
         const version = store.base!.version;
         release(); // no live refresh: the conflict is found by the save itself
-        await api.updateEntity('locations', 'village', { version, name: 'Theirs' });
+        await api.apis.entities.updateEntity({ kind: 'locations', id: 'village' }, { version, name: 'Theirs' });
         store.setField('name', 'Mine');
 
         expect(await store.save()).toBe(false);
@@ -135,7 +141,7 @@ describe('EntityFormStore', () => {
         const diagnostics = [
             { file: 'data/characters/annie.ts', line: 3, column: 5, message: 'bad', field: 'init.health' },
         ];
-        api.updateEntity = () => Promise.reject(new ApiError(422, { error: 'invalid', diagnostics }));
+        api.apis.entities.updateEntity = () => Promise.reject(new ApiError(422, { error: 'invalid', diagnostics }));
         store.setField('init', { code: 'nope(' });
         expect(await store.save()).toBe(false);
         expect(store.diagnostics).toEqual(diagnostics);
@@ -160,7 +166,9 @@ describe('EntityFormStore', () => {
         expect(await store.remove()).toBe(true);
         expect(store.selectedId).toBeNull();
         expect(store.list.map((e) => e.id)).not.toContain('nobleMan');
-        await expect(api.getEntity('npcs', 'nobleMan')).rejects.toMatchObject({ status: 404 });
+        await expect(api.apis.entities.getEntity({ kind: 'npcs', id: 'nobleMan' })).rejects.toMatchObject({
+            status: 404,
+        });
     });
 
     it('deletes a location, clearing the values that pointed at it', async () => {
@@ -177,7 +185,7 @@ describe('EntityFormStore', () => {
 
     it('refuses to delete a referenced entity and lists the references', async () => {
         const references = [{ file: 'data/characters/thomas.ts', line: 10, text: "inventory: [{ id: 'bow' }]" }];
-        api.deleteEntity = () => Promise.reject(new ApiError(409, { error: 'referenced', references }));
+        api.apis.entities.deleteEntity = () => Promise.reject(new ApiError(409, { error: 'referenced', references }));
         await store.show('items', 'bow');
         expect(await store.remove()).toBe(false);
         expect(store.references).toEqual(references);
@@ -215,10 +223,12 @@ describe('EntityFormStore', () => {
     it('offers to re-create an entity deleted on disk', async () => {
         await store.show('characters', 'thomas');
         store.setField('name', 'Tommy');
-        await api.deleteEntity('characters', 'thomas', { version: store.base!.version });
+        await api.apis.entities.deleteEntity({ kind: 'characters', id: 'thomas' }, { version: store.base!.version });
         await flush();
         expect(store.stale).toEqual({ current: null });
         expect(await store.keepMine()).toBe(true);
-        expect(((await api.getEntity('characters', 'thomas')) as TCharacterDto).name).toBe('Tommy');
+        expect(((await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto).name).toBe(
+            'Tommy'
+        );
     });
 });

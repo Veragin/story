@@ -10,7 +10,7 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { settle } from '../../../stores/__tests__/mockStores';
+import { settle } from '../../../test-utils/mockModules';
 import { GitSettingsForm } from '../GitSettingsForm';
 import { GitModule } from '../../../modules/GitModule/GitModule';
 import { StoryEvents } from '../../../core/events/StoryEvents';

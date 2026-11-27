@@ -1,11 +1,13 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockSeed } from '../../../api/mockData';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import type { TCreateEntityBody } from '@story/protocol';
+import type { TMockApi } from '../../../api/mockApi';
+import { createMockModules } from '../../../test-utils/mockModules';
 import { ApiError } from '../../../core/http/ApiError';
 import { MapPageStore, type TMapPageStoreOptions } from '../MapPageStore';
 import { getUiState } from '../../../core/uiState';
-import { StoryEvents } from '../../../core/events/StoryEvents';
+import type { StoryEvents } from '../../../core/events/StoryEvents';
 
 type TSetup = {
     api: TMockApi;
@@ -18,14 +20,14 @@ type TSetup = {
 type TSetupOptions = Pick<TMapPageStoreOptions, 'mapId' | 'askDelete'> & { emptyMap?: boolean; persist?: boolean };
 
 const setup = async (opts: TSetupOptions = {}): Promise<TSetup> => {
-    const events = new StoryEvents({ createEventSource: undefined });
     const seed = createMockSeed();
     if (opts.emptyMap) seed.maps = [];
-    const api = createMockApi({ seed, events });
+    const { api, events, modules } = createMockModules({ seed });
     const confirm = vi.fn(() => Promise.resolve(true));
     const store = new MapPageStore({
         api,
         events,
+        modules,
         confirm,
         mapId: opts.mapId,
         askDelete: opts.askDelete,
@@ -89,10 +91,9 @@ describe('MapPageStore — loading', () => {
     });
 
     it('reports a load error (e.g. the server route answering 501)', async () => {
-        const events = new StoryEvents({ createEventSource: undefined });
-        const api = createMockApi({ events });
+        const { api, events, modules } = createMockModules();
         vi.spyOn(api, 'getMap').mockRejectedValue(new ApiError(501, { error: 'not_implemented' as never }));
-        const store = new MapPageStore({ api, events, persistUiState: false });
+        const store = new MapPageStore({ api, events, modules, persistUiState: false });
         store.start();
         await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
         expect(store.loadState).toBe('error');
@@ -241,7 +242,7 @@ describe('MapPageStore — modes and view state', () => {
         store.camera.set({ x: 12, y: 34, zoom: 2 });
         release();
 
-        const again = new MapPageStore({ api: store.api, persistUiState: true });
+        const again = new MapPageStore({ api: store.api, modules: store.modules, persistUiState: true });
         expect(again.mode).toBe('view');
         expect(again.hasSavedCamera).toBe(true);
     });
@@ -250,7 +251,7 @@ describe('MapPageStore — modes and view state', () => {
         const { store, release } = await setup({ persist: true });
         release();
         expect(getUiState('map:camera', null)).toBeNull();
-        const next = new MapPageStore({ api: store.api, persistUiState: true });
+        const next = new MapPageStore({ api: store.api, modules: store.modules, persistUiState: true });
         const releaseNext = next.start();
         await vi.waitFor(() => expect(next.loadState).not.toBe('loading'));
         next.setViewport({ width: 800, height: 600 });
@@ -264,7 +265,7 @@ describe('MapPageStore — modes and view state', () => {
         store.camera.set({ x: 100, y: 50, zoom: 1.5 });
         await settle(300);
         expect(getUiState<{ zoom: number } | null>('map:camera', null)?.zoom).toBe(1.5);
-        const next = new MapPageStore({ api: store.api, persistUiState: true });
+        const next = new MapPageStore({ api: store.api, modules: store.modules, persistUiState: true });
         expect(next.camera.zoom).toBe(1.5);
         expect(next.hasSavedCamera).toBe(true);
     });
@@ -275,12 +276,12 @@ describe('MapPageStore — locations', () => {
         const { api, store } = await setup();
         store.setViewport({ width: 800, height: 600 });
         store.setMode('locations');
-        const create = vi.spyOn(api, 'createEntity');
+        const create = vi.spyOn(api.apis.entities, 'createEntity');
         const update = vi.spyOn(api, 'updateMap');
         const dto = await store.addLocation({ id: 'forest', name: 'Dark forest' }, { x: 300, y: 200 });
         expect(dto.id).toBe('forest');
         expect(create.mock.invocationCallOrder[0]).toBeLessThan(update.mock.invocationCallOrder[0]);
-        expect((await api.getEntity('locations', 'forest')).name).toBe('Dark forest');
+        expect((await api.apis.entities.getEntity({ kind: 'locations', id: 'forest' })).name).toBe('Dark forest');
         const saved = await api.getMap('global');
         expect(saved.locations.forest.polygon.length).toBe(6);
         expect(saved.locations.forest.fill).toMatch(/^#[0-9a-f]{6}73$/i);
@@ -299,7 +300,7 @@ describe('MapPageStore — locations', () => {
 
     it('places an existing location that has no shape yet', async () => {
         const { api, store } = await setup();
-        await api.createEntity('locations', { id: 'cave' });
+        await api.apis.entities.createEntity({ kind: 'locations' }, { id: 'cave' });
         await store.loadLocations();
         expect(store.unplacedLocations.map((l) => l.id)).toEqual(['cave']);
         store.placeLocation('cave', { x: 0, y: 0 });
@@ -316,14 +317,16 @@ describe('MapPageStore — locations', () => {
 
         expect(await store.deleteLocation('village')).toBe('deleted');
         expect(confirm).toHaveBeenCalledTimes(2);
-        await expect(api.getEntity('locations', 'village')).rejects.toBeInstanceOf(ApiError);
+        await expect(api.apis.entities.getEntity({ kind: 'locations', id: 'village' })).rejects.toBeInstanceOf(
+            ApiError
+        );
         expect((await api.getMap('global')).locations.village).toBeUndefined();
         expect(store.locations.has('village')).toBe(false);
     });
 
     it('keeps the location and lists the references on 409 referenced', async () => {
         const { api, store } = await setup();
-        vi.spyOn(api, 'deleteEntity').mockRejectedValue(
+        vi.spyOn(api.apis.entities, 'deleteEntity').mockRejectedValue(
             new ApiError(409, {
                 error: 'referenced',
                 references: [
@@ -340,7 +343,7 @@ describe('MapPageStore — locations', () => {
     });
 
     it('saves a location through the entity update and tracks its version', async () => {
-        const { api, store } = await setup();
+        const { store } = await setup();
         const before = store.locations.get('village')!;
         const saved = await store.saveLocation(
             'village',
@@ -354,7 +357,7 @@ describe('MapPageStore — locations', () => {
         );
         expect(saved.version).not.toBe(before.version);
         expect(store.locations.get('village')?.version).toBe(saved.version);
-        expect((await api.getEntity('locations', 'village')).localCharacters).toHaveLength(2);
+        expect((await store.modules.entities.fetch('locations', 'village')).localCharacters).toHaveLength(2);
         await expect(store.saveLocation('village', { name: 'x' }, before.version)).rejects.toMatchObject({
             isStale: true,
         });
@@ -364,12 +367,12 @@ describe('MapPageStore — locations', () => {
         const { api, store } = await setup();
         await store.renameLocation('village', 'Town');
         expect(store.locationName('village')).toBe('Town');
-        expect((await api.getEntity('locations', 'village')).name).toBe('Town');
+        expect((await api.apis.entities.getEntity({ kind: 'locations', id: 'village' })).name).toBe('Town');
     });
 
     it('reports a failed rename as a notice', async () => {
         const { api, store } = await setup();
-        vi.spyOn(api, 'updateEntity').mockRejectedValue(new Error('disk full'));
+        vi.spyOn(api.apis.entities, 'updateEntity').mockRejectedValue(new Error('disk full'));
         await store.renameLocation('village', 'Town');
         expect(store.notice).toMatchObject({ kind: 'error', text: expect.stringContaining('disk full') });
     });
@@ -396,9 +399,10 @@ describe('MapPageStore — locations', () => {
     });
 });
 
+const INN: TCreateEntityBody<'locations'> = { id: 'village_inn', name: 'Inn', description: '', localCharacters: [] };
+
 describe('MapPageStore — location maps', () => {
-    const addInn = (api: TMockApi) =>
-        api.createEntity('locations', { id: 'village_inn', name: 'Inn', description: '', localCharacters: [] });
+    const addInn = (api: TMockApi) => api.apis.entities.createEntity({ kind: 'locations' }, INN);
 
     it('shows a missing location map as missing until it is added, then edits it', async () => {
         const { api, store } = await setup({ mapId: 'village' });

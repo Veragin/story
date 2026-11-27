@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import { useModules } from '../../app/useModules';
-import type { TModules } from '../../app/modules';
+import type { TModules } from '../../app/useModules';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';

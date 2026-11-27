@@ -10,6 +10,7 @@ import {
 } from '@story/protocol';
 import { isOneOf, validateId } from '@story/shared';
 import type { TVisualizerApi } from '../../api';
+import type { TModules } from '../../app/useModules';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { isStaleError } from '../../core/http/staleConflict';
@@ -52,6 +53,7 @@ export type TMapSize = { width: number; height: number };
 
 export type TMapPageStoreOptions = {
     api: TVisualizerApi;
+    modules: TModules;
     events?: StoryEvents;
     mapId?: string;
     autosaveMs?: number;
@@ -91,6 +93,7 @@ export const locationStyle = (color: string): Pick<TLocationShapeDto, 'fill' | '
 
 export class MapPageStore implements IMapHost {
     readonly api: TVisualizerApi;
+    readonly modules: TModules;
     readonly mapId: string;
     readonly camera: Camera;
     readonly tiles: MapStore;
@@ -131,6 +134,7 @@ export class MapPageStore implements IMapHost {
 
     constructor(options: TMapPageStoreOptions) {
         this.api = options.api;
+        this.modules = options.modules;
         this.mapId = options.mapId ?? GLOBAL_MAP_ID;
         this.autosaveMs = options.autosaveMs ?? 1000;
         this.confirm = options.confirm ?? (() => Promise.resolve(true));
@@ -183,6 +187,7 @@ export class MapPageStore implements IMapHost {
             this,
             {
                 api: false,
+                modules: false,
                 confirm: false,
                 askDelete: false,
                 base: false,
@@ -263,9 +268,9 @@ export class MapPageStore implements IMapHost {
     };
 
     loadLocations = async () => {
-        const list = await this.api.listEntities('locations');
+        const list = await this.modules.entities.fetchList('locations');
         runInAction(() => {
-            this.locations.replace(list.entities.map((l) => [l.id, l]));
+            this.locations.replace(list.map((l) => [l.id, l]));
             if (this.selectedLocationId && !this.map?.locations[this.selectedLocationId]) {
                 this.selectedLocationId = null;
             }
@@ -346,7 +351,7 @@ export class MapPageStore implements IMapHost {
 
     refetchLocation = async (id: string) => {
         try {
-            const dto = await this.api.getEntity('locations', id);
+            const dto = await this.modules.entities.fetch('locations', id);
             runInAction(() => this.locations.set(id, dto));
             return dto;
         } catch (e) {
@@ -553,7 +558,7 @@ export class MapPageStore implements IMapHost {
     addLocation = async (body: { id: string; name: string; description?: string }, center?: TPoint) => {
         const invalid = this.validateLocationId(body.id);
         if (invalid) throw new Error(invalid);
-        const dto = await this.api.createEntity('locations', {
+        const dto = await this.modules.entities.create('locations', {
             id: body.id,
             name: body.name || body.id,
             description: body.description ?? '',
@@ -669,7 +674,7 @@ export class MapPageStore implements IMapHost {
         const name = this.locationName(id);
         if (entity) {
             try {
-                await this.api.deleteEntity('locations', id, { version: entity.version });
+                await this.modules.entities.remove('locations', id, entity.version);
             } catch (e) {
                 if (e instanceof ApiError && e.isReferenced) {
                     this.setNotice({
@@ -716,7 +721,7 @@ export class MapPageStore implements IMapHost {
     };
 
     saveLocation = async (id: string, patch: Omit<TUpdateEntityBody<'locations'>, 'version'>, version: string) => {
-        const dto = await this.api.updateEntity('locations', id, { ...patch, version });
+        const dto = await this.modules.entities.update('locations', id, { ...patch, version });
         runInAction(() => this.locations.set(id, dto));
         return dto;
     };

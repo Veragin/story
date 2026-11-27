@@ -14,14 +14,14 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import {
-    createMockStores,
+    startMockModules,
     settle,
-    type TMockStores,
-} from '../../../stores/__tests__/mockStores';
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
 import { ChapterInfoDialog } from '../ChapterInfoDialog';
 
 describe('ChapterInfoDialog', () => {
-    let stores: TMockStores;
+    let stores: TStartedMockModules;
     let onClose: () => void;
 
     const open = async (chapterId: string) => {
@@ -48,7 +48,7 @@ describe('ChapterInfoDialog', () => {
 
     beforeEach(() => {
         sessionStorage.clear();
-        stores = createMockStores();
+        stores = startMockModules();
         onClose = vi.fn();
     });
 

@@ -4,13 +4,13 @@ import { deepEqual } from '@story/shared';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
 import { DraftResource } from '../../stores/DraftResource';
-import type { EntityStore } from '../../stores/EntityStore';
+import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import { writeResult } from '../../core/http/writeResult';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
 type TCatalogFormStoreOptions = {
-    entities: EntityStore;
+    entities: EntitiesModule;
     events?: StoryEvents;
 };
 
@@ -23,7 +23,7 @@ export class CatalogFormStore {
     loading = false;
     notFound = false;
 
-    readonly entities: EntityStore;
+    readonly entities: EntitiesModule;
     readonly resource: DraftResource<TCatalogEntryDto, TValueRecord>;
     private lastIds: Record<string, string> = {};
     private readonly subscriptions: Subscriptions;

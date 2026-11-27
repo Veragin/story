@@ -22,7 +22,7 @@ import { ModalHost } from '../../../shell/ModalHost';
 import { modals } from '../../../shell/modals';
 import type { TSettingsSection } from '../../../shell/router';
 import { StoryInfoStore } from '../../../shell/storyInfoStore';
-import { settle } from '../../../stores/__tests__/mockStores';
+import { settle } from '../../../test-utils/mockModules';
 import { SettingsPage } from '../SettingsPage';
 import type { StoryEvents } from '../../../core/events/StoryEvents';
 

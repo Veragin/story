@@ -12,13 +12,13 @@ import {
 } from '../../../test-utils/dom';
 import { CreateLiteralDialog } from '../CreateLiteralDialog';
 import {
-    createMockStores,
+    startMockModules,
     settle,
-    type TMockStores,
-} from '../../../stores/__tests__/mockStores';
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
 
 describe('CreateLiteralDialog', () => {
-    let stores: TMockStores;
+    let stores: TStartedMockModules;
     let created: ReturnType<typeof vi.fn<(literal: TLiteralDto) => void>>;
 
     const render = (owner?: string) =>
@@ -32,7 +32,7 @@ describe('CreateLiteralDialog', () => {
         );
 
     beforeEach(async () => {
-        stores = createMockStores();
+        stores = startMockModules();
         await act(settle);
         created = vi.fn<(literal: TLiteralDto) => void>();
     });

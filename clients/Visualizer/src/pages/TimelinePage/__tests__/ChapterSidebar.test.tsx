@@ -9,10 +9,10 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import {
-    createMockStores,
+    startMockModules,
     settle,
-    type TMockStores,
-} from '../../../stores/__tests__/mockStores';
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
 import { ModulesContext } from '../../../app/useModules';
 import { TimelineStore } from '../TimelineStore';
 import { ChapterSidebar } from '../ChapterSidebar';
@@ -20,13 +20,13 @@ import { ChapterSidebar } from '../ChapterSidebar';
 const CHAPTER = 'village';
 
 describe('ChapterSidebar', () => {
-    let stores: TMockStores;
+    let stores: TStartedMockModules;
     let store: TimelineStore;
     let openChapter: (chapterId: string) => void;
 
     beforeEach(async () => {
         sessionStorage.clear();
-        stores = createMockStores();
+        stores = startMockModules();
         openChapter = vi.fn();
         store = new TimelineStore(stores.api, stores.events, {
             confirm: () => Promise.resolve(true),

@@ -16,7 +16,7 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { EntityStore } from '../../../stores/EntityStore';
+import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { StructureModule } from '../../../modules/StructureModule/StructureModule';
 import { EntityForm } from '../EntityForm';
 import { EntityFormStore } from '../EntityFormStore';
@@ -40,7 +40,7 @@ const seedWithUserFields = () => {
 
 describe('EntityForm', () => {
     let api: TMockApi;
-    let entities: EntityStore;
+    let entities: EntitiesModule;
     let structure: StructureModule;
     let store: EntityFormStore;
     let release: () => void;
@@ -49,7 +49,11 @@ describe('EntityForm', () => {
         sessionStorage.clear();
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events, seed: seedWithUserFields() });
-        entities = new EntityStore({ api, events });
+        entities = new EntitiesModule({
+            api: api.apis.entities,
+            story: api,
+            events,
+        });
         structure = new StructureModule({
             api: api.apis.structure,
             events,
@@ -110,10 +114,10 @@ describe('EntityForm', () => {
             userFields: { energy: 7, nickname: 'Tom' },
         });
         await act(() => store.save());
-        let saved = (await api.getEntity(
-            'characters',
-            'thomas'
-        )) as TCharacterDto;
+        let saved = (await api.apis.entities.getEntity({
+            kind: 'characters',
+            id: 'thomas',
+        })) as TCharacterDto;
         expect(saved.userFields).toEqual({ energy: 7, nickname: 'Tom' });
 
         click('[data-form-field="nickname"] [data-action="remove-field"]');
@@ -121,7 +125,10 @@ describe('EntityForm', () => {
             userFields: { energy: 7, nickname: null },
         });
         await act(() => store.save());
-        saved = (await api.getEntity('characters', 'thomas')) as TCharacterDto;
+        saved = (await api.apis.entities.getEntity({
+            kind: 'characters',
+            id: 'thomas',
+        })) as TCharacterDto;
         expect(saved.userFields).toEqual({ energy: 7 });
     });
 

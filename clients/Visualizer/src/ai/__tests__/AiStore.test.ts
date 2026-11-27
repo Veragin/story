@@ -2,7 +2,7 @@ import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi, type TMockApi } from '../../api/mockApi';
 import { ApiError } from '../../core/http/ApiError';
-import { settle } from '../../stores/__tests__/mockStores';
+import { settle } from '../../test-utils/mockModules';
 import { getUiState, removeUiState } from '../../core/uiState';
 import { AI_OPEN_KEY, AiStore } from '../AiStore';
 

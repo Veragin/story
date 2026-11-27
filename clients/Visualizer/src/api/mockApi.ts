@@ -1,6 +1,5 @@
 import {
     isCode,
-    isValueRecord,
     LANDING_IMAGE_FILE,
     STORY_LANDING_IMAGE_ID,
     type TChangeEvent,
@@ -8,23 +7,15 @@ import {
     type TChapterLayoutDto,
     type TChapterPassagesDto,
     type TEditStoryInfoDto,
-    type TCharacterDto,
-    type TEntityDto,
-    type TEntityDtoByKind,
-    type TEntityKind,
     type TImageDto,
     type TImageOwner,
-    type TItemDto,
-    type TLocationDto,
     type TMapDto,
-    type TNpcDto,
     type TPassageDto,
     type TProjectDto,
     type TSourceDto,
     type TSourceOwner,
     type TTimelineLayoutDto,
     type TTriggerDto,
-    type TValueRecord,
     type TVersion,
 } from '@story/protocol';
 import { displayText, extractEdges } from '../domain/passageText';
@@ -39,6 +30,7 @@ import type { TVisualizerApi } from './types';
 import type { StoryEvents } from '../core/events/StoryEvents';
 import type { TModuleApis } from '../app/modules';
 import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitMock';
+import { createEntitiesMock } from '../modules/EntitiesModule/entitiesMock';
 
 // base64 of `RIFF`, how a webp starts
 const WEBP_BASE64_PREFIX = 'UklGR';
@@ -59,13 +51,6 @@ export type TMockApi = TVisualizerApi & {
     simulateExternalChange(kind: TChangeEvent['kind'], id: string): void;
     simulateRemoteGitCommit(commit?: TMockRemoteCommit): void;
     reset(): void;
-};
-
-const ENTITY_REF_NAMES: Record<TEntityKind, string> = {
-    characters: 'Character',
-    npcs: 'Npc',
-    locations: 'Location',
-    items: 'TItem',
 };
 
 const MOCK_STORY: TEditStoryInfoDto = {
@@ -98,7 +83,6 @@ export const createMockApi = ({
     let chapters = new Map<string, TChapterDto>();
     let passages = new Map<string, TPassageDto>();
     let triggers = new Map<string, TTriggerDto>();
-    let entities: { [K in TEntityKind]: Map<string, TEntityDtoByKind[K]> };
     let maps = new Map<string, TMapDto>();
     let timelineLayout: TTimelineLayoutDto;
     let chapterLayouts = new Map<string, TChapterLayoutDto>();
@@ -111,12 +95,6 @@ export const createMockApi = ({
         chapters = new Map(s.chapters.map((c) => [c.chapterId, withVersion(c)]));
         passages = new Map(s.passages.map((p) => [p.passageId, withVersion(p)]));
         triggers = new Map(s.triggers.map((t) => [t.triggerId, withVersion(t)]));
-        entities = {
-            characters: new Map(s.characters.map((e) => [e.id, withVersion(e)])),
-            npcs: new Map(s.npcs.map((e) => [e.id, withVersion(e)])),
-            locations: new Map(s.locations.map((e) => [e.id, withVersion(e)])),
-            items: new Map(s.items.map((e) => [e.id, withVersion(e)])),
-        };
         maps = new Map(s.maps.map((m) => [m.mapId, withVersion(m)]));
         timelineLayout = s.timelineLayout ? withVersion(s.timelineLayout) : { chapters: {}, triggers: {}, version: '' };
         chapterLayouts = new Map(
@@ -125,7 +103,7 @@ export const createMockApi = ({
         images = new Map();
         sources = new Map();
         story = clone(MOCK_STORY);
-        for (const part of [structureMock, engineApi, ai]) part.load(s);
+        for (const part of [structureMock, entitiesMock, engineApi, ai]) part.load(s);
         git.load();
         refreshDerived();
     };
@@ -181,7 +159,7 @@ export const createMockApi = ({
         const { file } =
             owner === 'passages'
                 ? get(passages, id, 'passage')
-                : get(entities[owner] as Map<string, TEntityDto>, id, `${owner}/${id}`);
+                : (entitiesMock.find(owner, id) ?? notFound(`${owner}/${id} "${id}"`));
         return file.replace(/\.ts$/, '.png');
     };
 
@@ -221,57 +199,6 @@ export const createMockApi = ({
         return { file: dto.file, text, version: `src-${version}` };
     };
 
-    const writeEntity = (kind: TEntityKind, id: string, patch: Record<string, unknown>) => {
-        const map = entities[kind] as Map<string, TEntityDto>;
-        const current = map.get(id);
-        if (!current) return;
-        const next = { ...current, ...patch, version: nextVersion() } as TEntityDto;
-        map.set(id, next);
-        emit({ kind: 'entity', id: `${kind}/${id}`, version: next.version, op: 'updated' });
-    };
-
-    const entityHolder = (
-        e: TEntityDto,
-        typeName: string,
-        path: string,
-        values: TValueRecord,
-        write: (values: TValueRecord) => Record<string, unknown>,
-        openProps = false
-    ): TMockHolder => ({
-        typeName,
-        file: e.file,
-        resource: { kind: 'entity', id: `${e.kind}/${e.id}` },
-        path,
-        values,
-        openProps,
-        write: (next) => writeEntity(e.kind, e.id, write(next)),
-    });
-
-    const initHolder = (e: TCharacterDto | TNpcDto, typeName: string): TMockHolder[] =>
-        isValueRecord(e.init) ? [entityHolder(e, typeName, 'init', e.init, (init) => ({ init }))] : [];
-
-    const userFieldsHolder = (e: TEntityDto, typeName: string): TMockHolder =>
-        entityHolder(e, typeName, '', ('userFields' in e && e.userFields) || {}, (userFields) => ({ userFields }));
-
-    const locationHolder = (e: TLocationDto): TMockHolder =>
-        entityHolder(
-            e,
-            'Location',
-            '',
-            { ...e.userFields, ...(Array.isArray(e.sublocations) ? { sublocations: e.sublocations } : {}) },
-            ({ sublocations, ...userFields }) => ({ userFields, sublocations })
-        );
-
-    const itemHolder = (e: TItemDto): TMockHolder =>
-        entityHolder(
-            e,
-            'TItemInfo',
-            '',
-            { name: e.name, type: e.type, ...e.props },
-            ({ name, type, ...props }) => ({ name, type, props }),
-            true
-        );
-
     const chapterHolder = (c: TChapterDto): TMockHolder => ({
         typeName: 'TChapter',
         file: c.file,
@@ -286,29 +213,19 @@ export const createMockApi = ({
         },
     });
 
-    const holders = (): TMockHolder[] => [
-        ...[...entities.characters.values()].flatMap((e) => [
-            userFieldsHolder(e, 'Character'),
-            ...initHolder(e, 'TCharacterData'),
-        ]),
-        ...[...entities.npcs.values()].flatMap((e) => [userFieldsHolder(e, 'Npc'), ...initHolder(e, 'TNpcData')]),
-        ...[...entities.locations.values()].map(locationHolder),
-        ...[...entities.items.values()].map(itemHolder),
-        ...[...chapters.values()].map(chapterHolder),
-    ];
+    const holders = (): TMockHolder[] => [...entitiesMock.holders(), ...[...chapters.values()].map(chapterHolder)];
 
     const structureMock = createStructureMock(ctx, {
         holders,
-        builtInIds: (target) =>
-            target.source === 'chapters' ? [...chapters.keys()] : [...entities[target.kind].keys()],
+        builtInIds: (target) => (target.source === 'chapters' ? [...chapters.keys()] : entitiesMock.ids(target.kind)),
+    });
+
+    const entitiesMock = createEntitiesMock(ctx, {
+        structure: structureMock,
+        onLocationDeleted: removeLocationFromMaps,
     });
 
     const engineApi = createMockEngineApi(ctx);
-
-    const deletePlan = (kind: TEntityKind, id: string) => {
-        const remaining = [...entities[kind].keys()].filter((key) => key !== id);
-        return structureMock.referencesTo(ENTITY_REF_NAMES[kind], id, remaining, `${kind}/${id}`);
-    };
 
     load(seed ?? createMockSeed());
 
@@ -361,16 +278,16 @@ export const createMockApi = ({
                               ),
                         triggerIds: c.triggerIds.filter((t): t is string => typeof t === 'string'),
                     })),
-                    characters: [...entities.characters.values()].map((e) => ({
+                    characters: entitiesMock.list('characters').map((e) => ({
                         id: e.id,
                         name: displayText(e.name, e.id),
                     })),
-                    npcs: [...entities.npcs.values()].map((e) => ({ id: e.id, name: displayText(e.name, e.id) })),
-                    locations: [...entities.locations.values()].map((e) => ({
+                    npcs: entitiesMock.list('npcs').map((e) => ({ id: e.id, name: displayText(e.name, e.id) })),
+                    locations: entitiesMock.list('locations').map((e) => ({
                         id: e.id,
                         name: displayText(e.name, e.id),
                     })),
-                    items: [...entities.items.values()].map((e) => ({
+                    items: entitiesMock.list('items').map((e) => ({
                         id: e.id,
                         name: displayText(e.name, e.id),
                         type: e.type,
@@ -436,7 +353,7 @@ export const createMockApi = ({
         addChapterCharacter: (chapterId, { characterId, startPassageLocalId = 'intro' }) =>
             write('addChapterCharacter', () => {
                 const chapter = get(chapters, chapterId, 'chapter');
-                get(entities.characters, characterId, 'character');
+                if (!entitiesMock.find('characters', characterId)) notFound(`character "${characterId}"`);
                 if (chapter.characters.some((c) => c.characterId === characterId)) {
                     fail(409, { error: 'exists', message: `${characterId} is already in ${chapterId}` });
                 }
@@ -563,13 +480,6 @@ export const createMockApi = ({
 
         ...engineApi.routes,
 
-        listCatalogEntries: (name) => structureMock.catalogRoutes.listCatalogEntries({ name }),
-        createCatalogEntry: (name, body) => structureMock.catalogRoutes.createCatalogEntry({ name }, body),
-        getCatalogEntry: (name, id) => structureMock.catalogRoutes.getCatalogEntry({ name, id }),
-        updateCatalogEntry: (name, id, body) => structureMock.catalogRoutes.updateCatalogEntry({ name, id }, body),
-        deleteCatalogEntry: (name, id, body) => structureMock.catalogRoutes.deleteCatalogEntry({ name, id }, body),
-        getCatalogEntryReferences: (name, id) => structureMock.catalogRoutes.getCatalogEntryReferences({ name, id }),
-
         ...ai.routes,
 
         getSource: (owner, id) => reply(() => sourceOf(owner, id)),
@@ -636,80 +546,6 @@ export const createMockApi = ({
                 return { ok: true as const };
             }),
 
-        listEntities: <K extends TEntityKind>(kind: K) =>
-            reply(() => ({ kind, entities: [...(entities[kind] as Map<string, TEntityDtoByKind[K]>).values()] })),
-        createEntity: <K extends TEntityKind>(kind: K, body: { id: string } & Record<string, unknown>) =>
-            write('createEntity', () => {
-                const map = entities[kind] as Map<string, TEntityDto>;
-                if (map.has(body.id)) fail(409, { error: 'exists', message: `${kind}/${body.id} exists` });
-                const base = { kind, id: body.id, version: nextVersion(), file: `data/${kind}/${body.id}.ts` };
-                const defaults: Record<TEntityKind, object> = {
-                    characters: { name: body.id, init: { health: 100, inventory: [] } },
-                    npcs: {
-                        name: body.id,
-                        description: '',
-                        init: { inventory: [], location: undefined, isDead: false },
-                    },
-                    locations: { name: body.id, description: '', localCharacters: [], init: {} },
-                    items: { name: body.id, type: 'value', source: 'itemInfo' },
-                };
-                const given = (value: unknown) => (isValueRecord(value) ? value : {});
-                // as on the server: defaults for the author's required fields
-                const own =
-                    kind === 'items'
-                        ? { props: { ...structureMock.userDefaults('TItemInfo'), ...given(body.props) } }
-                        : {
-                              userFields: {
-                                  ...structureMock.userDefaults(ENTITY_REF_NAMES[kind]),
-                                  ...given(body.userFields),
-                              },
-                          };
-                const entity = { ...defaults[kind], ...body, ...own, ...base } as unknown as TEntityDtoByKind[K];
-                map.set(body.id, entity);
-                emit({ kind: 'entity', id: `${kind}/${body.id}`, version: entity.version, op: 'created' });
-                return entity;
-            }),
-        getEntity: <K extends TEntityKind>(kind: K, id: string) =>
-            reply(() => get(entities[kind] as Map<string, TEntityDtoByKind[K]>, id, `${kind}/${id}`)),
-        updateEntity: <K extends TEntityKind>(kind: K, id: string, { version, ...patch }: { version: TVersion }) =>
-            write('updateEntity', () => {
-                const map = entities[kind] as Map<string, TEntityDtoByKind[K]>;
-                const current = get(map, id, `${kind}/${id}`);
-                checkVersion(current, version);
-                const next = { ...current, ...patch, version: nextVersion() } as TEntityDtoByKind[K];
-                // as on the server: `null` removes an optional field, user fields are merged per key
-                const record = next as Record<string, unknown>;
-                for (const [key, value] of Object.entries(patch)) {
-                    if (value === null) delete record[key];
-                }
-                if ('userFields' in patch && typeof patch.userFields === 'object' && patch.userFields) {
-                    const merged = { ...(current as { userFields?: object }).userFields, ...patch.userFields };
-                    record.userFields = Object.fromEntries(Object.entries(merged).filter(([, v]) => v !== null));
-                }
-                map.set(id, next);
-                emit({ kind: 'entity', id: `${kind}/${id}`, version: next.version, op: 'updated' });
-                return next;
-            }),
-        deleteEntity: (kind, id, { version }) =>
-            write('deleteEntity', () => {
-                const map = entities[kind] as Map<string, TEntityDto>;
-                const current = get(map, id, `${kind}/${id}`);
-                checkVersion(current, version);
-                const plan = deletePlan(kind, id);
-                if (plan.blocking.length > 0) fail(409, { error: 'referenced', references: plan.blocking });
-                map.delete(id);
-                if (kind === 'locations') removeLocationFromMaps(id);
-                emit({ kind: 'entity', id: `${kind}/${id}`, version: null, op: 'deleted' });
-                plan.apply();
-                return { ok: true as const, cleared: plan.cleared };
-            }),
-        getEntityReferences: (kind, id) =>
-            reply(() => {
-                get(entities[kind] as Map<string, TEntityDto>, id, `${kind}/${id}`);
-                const { cleared, blocking } = deletePlan(kind, id);
-                return { cleared, blocking };
-            }),
-
         getImage: (owner, id) => reply(() => imageOf(owner, id)),
         uploadImage: (owner, id, { version, data }) => write('uploadImage', () => storeImage(owner, id, version, data)),
         deleteImage: (owner, id, { version }) =>
@@ -767,7 +603,6 @@ export const createMockApi = ({
                 if (x) x.version = nextVersion();
                 return x?.version ?? null;
             };
-            const [entityKind, entityId] = id.split('/') as [TEntityKind, string];
             const version =
                 kind === 'chapter'
                     ? bump(chapters.get(id))
@@ -776,13 +611,13 @@ export const createMockApi = ({
                       : kind === 'trigger'
                         ? bump(triggers.get(id))
                         : kind === 'entity'
-                          ? bump(entities[entityKind]?.get(entityId) as TEntityDto | undefined)
+                          ? entitiesMock.bump(id)
                           : kind === 'map'
                             ? bump(maps.get(id))
                             : nextVersion();
             ctx.broadcast({ kind, id, version, op: 'updated' });
         },
-        apis: { git: git.routes, structure: structureMock.routes },
+        apis: { git: git.routes, structure: structureMock.routes, entities: entitiesMock.routes },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),
     };

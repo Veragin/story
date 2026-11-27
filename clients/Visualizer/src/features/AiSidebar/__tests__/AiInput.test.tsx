@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TAiStatus, TProjectDto } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { $, $$, get, mount, typeInto, unmount } from '../../../test-utils/dom';
-import { settle } from '../../../stores/__tests__/mockStores';
+import { settle } from '../../../test-utils/mockModules';
 import { AiInput } from '../AiInput';
 import { AiStore } from '../../../ai/AiStore';
 import type { TPassageIndex } from '../../../ai/PassageIndex';

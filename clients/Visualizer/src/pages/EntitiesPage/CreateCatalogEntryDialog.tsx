@@ -15,7 +15,7 @@ import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEditor';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { typeContextOf } from '../../domain/structure/structureContext';
-import type { EntityStore } from '../../stores/EntityStore';
+import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import { failureOf } from '../../core/http/writeResult';
 import { idErrorMessage, validateEntityId } from './entityFields';
@@ -23,7 +23,7 @@ import { idErrorMessage, validateEntityId } from './entityFields';
 type TProps = {
     type: TStructTypeDto;
     catalog: string;
-    entities: EntityStore;
+    entities: EntitiesModule;
     structure: StructureModule;
     onCreated: (entry: TCatalogEntryDto) => void;
     onClose: () => void;

@@ -1,6 +1,7 @@
 import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { TUpdateEntityBody } from '@story/protocol';
 import { StructureContext } from '../../../domain/structure/structureContext';
 import {
     click,
@@ -10,20 +11,20 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import {
-    createMockStores,
+    startMockModules,
     settle,
-    type TMockStores,
-} from '../../../stores/__tests__/mockStores';
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
 import { CatalogEntryForm } from '../CatalogEntryForm';
 import { CatalogFormStore } from '../CatalogFormStore';
 
 describe('CatalogEntryForm', () => {
-    let stores: TMockStores;
+    let stores: TStartedMockModules;
     let store: CatalogFormStore;
     let release: () => void;
 
     beforeEach(async () => {
-        stores = createMockStores();
+        stores = startMockModules();
         store = new CatalogFormStore({
             entities: stores.entities,
             events: stores.events,
@@ -60,7 +61,12 @@ describe('CatalogEntryForm', () => {
             await settle();
         });
         expect(
-            (await stores.api.getCatalogEntry('races', 'elf')).values
+            (
+                await stores.api.apis.entities.getCatalogEntry({
+                    name: 'races',
+                    id: 'elf',
+                })
+            ).values
         ).toEqual({ name: 'Elf', strength: 7 });
     });
 
@@ -85,7 +91,12 @@ describe('CatalogEntryForm', () => {
             await store.show('races', 'dwarf');
         });
         expect(
-            (await stores.api.getCatalogEntry('races', 'dwarf')).values.stats
+            (
+                await stores.api.apis.entities.getCatalogEntry({
+                    name: 'races',
+                    id: 'dwarf',
+                })
+            ).values.stats
         ).toEqual({ strength: 0 });
         const stats = '[data-form-field="stats"]';
         expect(document.querySelector(`${stats} [data-add-field]`)).toBeNull();
@@ -98,7 +109,12 @@ describe('CatalogEntryForm', () => {
             await settle();
         });
         expect(
-            (await stores.api.getCatalogEntry('races', 'dwarf')).values
+            (
+                await stores.api.apis.entities.getCatalogEntry({
+                    name: 'races',
+                    id: 'dwarf',
+                })
+            ).values
         ).toEqual({ name: 'Dwarf', strength: 5, stats: { strength: 9 } });
     });
 
@@ -120,11 +136,18 @@ describe('CatalogEntryForm', () => {
                 ],
             }
         );
-        const thomas = await api.getEntity('characters', 'thomas');
-        await api.updateEntity('characters', 'thomas', {
+        const thomas = await api.apis.entities.getEntity({
+            kind: 'characters',
+            id: 'thomas',
+        });
+        const elf: TUpdateEntityBody<'characters'> = {
             version: thomas.version,
             userFields: { race: 'elf' },
-        });
+        };
+        await api.apis.entities.updateEntity(
+            { kind: 'characters', id: 'thomas' },
+            elf
+        );
         await act(async () => {
             await store.remove();
         });

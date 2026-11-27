@@ -12,7 +12,7 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { settle } from '../../../stores/__tests__/mockStores';
+import { settle } from '../../../test-utils/mockModules';
 import { TimelineStore } from '../TimelineStore';
 import { TriggerDialog } from '../TriggerDialog';
 import { StoryEvents } from '../../../core/events/StoryEvents';

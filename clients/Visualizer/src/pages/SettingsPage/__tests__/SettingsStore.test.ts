@@ -2,7 +2,7 @@ import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { GitModule } from '../../../modules/GitModule/GitModule';
-import { settle } from '../../../stores/__tests__/mockStores';
+import { settle } from '../../../test-utils/mockModules';
 import { SettingsStore } from '../SettingsStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 

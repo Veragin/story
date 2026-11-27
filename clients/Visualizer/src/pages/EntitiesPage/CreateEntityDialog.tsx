@@ -12,7 +12,7 @@ import { FormTextInput } from '../../components/form/FormTextInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
 import { optionsOf } from '../../domain/structure/option';
-import type { EntityStore } from '../../stores/EntityStore';
+import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import {
     buildCreateBody,
@@ -33,7 +33,7 @@ const TITLE: Record<TEntityKind, () => string> = {
 
 type TProps = {
     kind: TEntityKind;
-    entities: EntityStore;
+    entities: EntitiesModule;
     structure: StructureModule;
     onCreated: (entity: TEntityDto) => void;
     onClose: () => void;

@@ -5,7 +5,7 @@ import { observer } from 'mobx-react-lite';
 import type { TEntityKind } from '@story/protocol';
 import { storyEvents } from '../../api';
 import { useModules } from '../../app/useModules';
-import type { TModules } from '../../app/modules';
+import type { TModules } from '../../app/useModules';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import { PageContainer, router } from '../../shell';
 import { CatalogEntryForm } from './CatalogEntryForm';

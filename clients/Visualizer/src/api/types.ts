@@ -4,25 +4,16 @@ import type {
     TAiResumeDto,
     TAiSendMessageDto,
     TAiSessionDto,
-    TCatalogEntryDto,
-    TCatalogListDto,
-    TClearedReferencesDto,
-    TCreateCatalogEntryBody,
-    TDeleteReferencesDto,
     TChapterDto,
     TChapterLayoutDto,
     TChapterPassagesDto,
     TCreateChapterBody,
-    TCreateEntityBody,
     TCreatePassageBody,
     TCreateTriggerBody,
     TDeleteMapBody,
     TEditStoryInfoDto,
     TEngineSection,
     TEngineSectionDto,
-    TEntityDtoByKind,
-    TEntityKind,
-    TEntityListDto,
     TGenerateImageBody,
     TGenerateImageResult,
     THealthDto,
@@ -41,8 +32,6 @@ import type {
     TUpdateChapterBody,
     TUpdateChapterLayoutBody,
     TUpdateEngineSectionBody,
-    TUpdateCatalogEntryBody,
-    TUpdateEntityBody,
     TUpdateMapBody,
     TUpdatePassageBody,
     TUpdateSourceBody,
@@ -86,20 +75,6 @@ export type TVisualizerApi = {
     getTrigger(triggerId: string): Promise<TTriggerDto>;
     updateTrigger(triggerId: string, body: TUpdateTriggerBody): Promise<TTriggerDto>;
     deleteTrigger(triggerId: string, body: TVersionedBody): Promise<TOkDto>;
-
-    listEntities<K extends TEntityKind>(kind: K): Promise<TEntityListDto<K>>;
-    createEntity<K extends TEntityKind>(kind: K, body: TCreateEntityBody<K>): Promise<TEntityDtoByKind[K]>;
-    getEntity<K extends TEntityKind>(kind: K, id: string): Promise<TEntityDtoByKind[K]>;
-    updateEntity<K extends TEntityKind>(kind: K, id: string, body: TUpdateEntityBody<K>): Promise<TEntityDtoByKind[K]>;
-    deleteEntity(kind: TEntityKind, id: string, body: TVersionedBody): Promise<TClearedReferencesDto>;
-    getEntityReferences(kind: TEntityKind, id: string): Promise<TDeleteReferencesDto>;
-
-    listCatalogEntries(name: string): Promise<TCatalogListDto>;
-    createCatalogEntry(name: string, body: TCreateCatalogEntryBody): Promise<TCatalogEntryDto>;
-    getCatalogEntry(name: string, id: string): Promise<TCatalogEntryDto>;
-    updateCatalogEntry(name: string, id: string, body: TUpdateCatalogEntryBody): Promise<TCatalogEntryDto>;
-    deleteCatalogEntry(name: string, id: string, body: TVersionedBody): Promise<TClearedReferencesDto>;
-    getCatalogEntryReferences(name: string, id: string): Promise<TDeleteReferencesDto>;
 
     getSource(owner: TSourceOwner, id: string): Promise<TSourceDto>;
     updateSource(owner: TSourceOwner, id: string, body: TUpdateSourceBody): Promise<TSourceDto>;

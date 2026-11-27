@@ -2,7 +2,10 @@
 import '@story/shared'; // installs the global `_`
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi } from '../../../api/mockApi';
+import {
+    createMockModules,
+    type TMockModules,
+} from '../../../test-utils/mockModules';
 import { InStructure } from '../../../test-utils/harness';
 import {
     $,
@@ -14,7 +17,6 @@ import {
 } from '../../../test-utils/dom';
 import { LocationSidebar } from '../LocationSidebar';
 import { MapPageStore } from '../MapPageStore';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const settle = async () => {
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
@@ -22,6 +24,7 @@ const settle = async () => {
 
 describe('LocationSidebar', () => {
     let store: MapPageStore;
+    let mock: TMockModules;
     const handlers = {
         onAddMap: vi.fn(),
         onDelete: vi.fn(),
@@ -43,10 +46,9 @@ describe('LocationSidebar', () => {
     beforeEach(async () => {
         sessionStorage.clear();
         Object.values(handlers).forEach((fn) => fn.mockClear());
-        const events = new StoryEvents({ createEventSource: undefined });
+        mock = createMockModules();
         store = new MapPageStore({
-            api: createMockApi({ events }),
-            events,
+            ...mock,
             confirm: () => Promise.resolve(true),
             persistUiState: false,
         });
@@ -76,17 +78,20 @@ describe('LocationSidebar', () => {
 
     it('saves the edited description and discards the rest', async () => {
         await open('village');
-        const update = vi.spyOn(store.api, 'updateEntity');
+        const update = vi.spyOn(mock.api.apis.entities, 'updateEntity');
         typeInto(
             get<HTMLTextAreaElement>('textarea[data-field="description"]'),
             'A quiet village'
         );
         click('[data-action="save"]');
         await act(settle);
-        expect(update).toHaveBeenCalledWith('locations', 'village', {
-            description: 'A quiet village',
-            version: expect.any(String),
-        });
+        expect(update).toHaveBeenCalledWith(
+            { kind: 'locations', id: 'village' },
+            {
+                description: 'A quiet village',
+                version: expect.any(String),
+            }
+        );
         expect(store.locations.get('village')?.description).toBe(
             'A quiet village'
         );

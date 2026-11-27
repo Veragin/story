@@ -5,7 +5,7 @@ import type { TStoryInfoDto } from '@story/protocol';
 import { createMockApi } from '../../api/mockApi';
 import { $, get, mountAsync, unmount } from '../../test-utils/dom';
 import { AI_OPEN_KEY, AiStore } from '../../ai/AiStore';
-import { settle } from '../../stores/__tests__/mockStores';
+import { settle } from '../../test-utils/mockModules';
 import { removeUiState } from '../../core/uiState';
 import { AiButton } from '../AiButton';
 

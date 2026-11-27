@@ -10,7 +10,7 @@ import {
 } from '../../domain/structure/structureRows';
 import type { TStructureSection } from '../../shell';
 import { DraftResource } from '../../stores/DraftResource';
-import type { EntityStore } from '../../stores/EntityStore';
+import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import type { TWriteResult } from '../../core/http/writeResult';
 import { Subscriptions } from '../../core/events/Subscriptions';
@@ -45,13 +45,13 @@ export class StructureEditorStore {
     canResetIncompatible = false;
 
     readonly structure: StructureModule;
-    readonly entities: EntityStore;
+    readonly entities: EntitiesModule;
     readonly type: DraftResource<TStructTypeDto, TTypeDraft>;
     readonly literal: DraftResource<TLiteralDto, TLiteralValueRow[]>;
     private resetIncompatible = false;
     private readonly subscriptions: Subscriptions;
 
-    constructor({ structure, entities }: { structure: StructureModule; entities: EntityStore }) {
+    constructor({ structure, entities }: { structure: StructureModule; entities: EntitiesModule }) {
         this.structure = structure;
         this.entities = entities;
         this.subscriptions = new Subscriptions({

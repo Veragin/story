@@ -12,17 +12,17 @@ import {
 } from '../../../test-utils/dom';
 import { CreateTypeDialog } from '../CreateTypeDialog';
 import {
-    createMockStores,
+    startMockModules,
     settle,
-    type TMockStores,
-} from '../../../stores/__tests__/mockStores';
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
 
 describe('CreateTypeDialog', () => {
-    let stores: TMockStores;
+    let stores: TStartedMockModules;
     let created: ReturnType<typeof vi.fn<(type: TStructTypeDto) => void>>;
 
     beforeEach(async () => {
-        stores = createMockStores();
+        stores = startMockModules();
         await act(settle);
         created = vi.fn<(type: TStructTypeDto) => void>();
         await mountAsync(

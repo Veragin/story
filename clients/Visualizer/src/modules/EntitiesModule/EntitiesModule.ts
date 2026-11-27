@@ -4,11 +4,13 @@ import {
     isEntityKind,
     type TCatalogEntryDto,
     type TChangeEvent,
+    type TChapterDto,
     type TClearedReferencesDto,
     type TCreateCatalogEntryBody,
     type TDeleteReferencesDto,
     type TCreateEntityBody,
     type TEntityDto,
+    type TEntityDtoByKind,
     type TEntityKind,
     type TProjectDto,
     type TRefTarget,
@@ -16,15 +18,30 @@ import {
     type TUpdateEntityBody,
     type TVersion,
 } from '@story/protocol';
-import type { TVisualizerApi } from '../api';
-import { errorMessage } from '../core/http/errorMessage';
-import type { TOption } from '../domain/structure/option';
-import type { StoryEvents } from '../core/events/StoryEvents';
-import { Subscriptions } from '../core/events/Subscriptions';
+import { errorMessage } from '../../core/http/errorMessage';
+import type { TOption } from '../../domain/structure/option';
+import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
+import type { TEntitiesApi } from './entitiesApi';
 
-type TEntityStoreOptions = {
-    api: TVisualizerApi;
+// the project and chapters come from other domains, read through the flat API until they are modules
+type TStoryReads = {
+    getProject: () => Promise<TProjectDto>;
+    getChapter: (chapterId: string) => Promise<TChapterDto>;
+};
+
+type TEntitiesModuleOptions = {
+    api: TEntitiesApi;
+    story: TStoryReads;
     events?: StoryEvents;
+};
+
+const isOfKind = <K extends TEntityKind>(kind: K, entity: TEntityDto): entity is TEntityDtoByKind[K] =>
+    entity.kind === kind;
+
+const ofKind = <K extends TEntityKind>(kind: K, entity: TEntityDto): TEntityDtoByKind[K] => {
+    if (isOfKind(kind, entity)) return entity;
+    throw new Error(`Expected one of ${kind}, got ${entity.kind}/${entity.id}`);
 };
 
 const kindOfEventId = (eventId: string): TEntityKind | null => {
@@ -32,19 +49,21 @@ const kindOfEventId = (eventId: string): TEntityKind | null => {
     return isEntityKind(kind) ? kind : null;
 };
 
-export class EntityStore {
+export class EntitiesModule {
     lists: Partial<Record<TEntityKind, TEntityDto[]>> = {};
     listLoading = false;
     listError: string | null = null;
     project: TProjectDto | null = null;
     catalogs: Record<string, TCatalogEntryDto[]> = {};
 
-    readonly api: TVisualizerApi;
+    private readonly api: TEntitiesApi;
+    private readonly story: TStoryReads;
     private readonly subscriptions: Subscriptions;
     private listTokens: Partial<Record<TEntityKind, number>> = {};
 
-    constructor({ api, events }: TEntityStoreOptions) {
+    constructor({ api, story, events }: TEntitiesModuleOptions) {
         this.api = api;
+        this.story = story;
         this.subscriptions = new Subscriptions({
             events,
             subscribe: (events) => [
@@ -55,10 +74,11 @@ export class EntityStore {
             resync: () => void this.refreshAll(),
             onStart: () => void (this.project ? this.refreshAll() : this.loadProject()),
         });
-        makeAutoObservable(
+        makeAutoObservable<EntitiesModule, 'api' | 'story'>(
             this,
             {
                 api: false,
+                story: false,
                 // Replaced, never mutated: plain objects stay plain (the api deep-clones bodies).
                 lists: observable.ref,
                 project: observable.ref,
@@ -102,7 +122,7 @@ export class EntityStore {
         this.listLoading = true;
         this.listError = null;
         try {
-            const { entities } = await this.api.listEntities(kind);
+            const { entities } = await this.api.listEntities({ kind });
             runInAction(() => {
                 if (this.listTokens[kind] === token) this.lists = { ...this.lists, [kind]: entities };
             });
@@ -119,7 +139,7 @@ export class EntityStore {
 
     async loadCatalog(name: string) {
         try {
-            const { entries } = await this.api.listCatalogEntries(name);
+            const { entries } = await this.api.listCatalogEntries({ name });
             runInAction(() => {
                 this.catalogs = { ...this.catalogs, [name]: entries };
             });
@@ -134,7 +154,7 @@ export class EntityStore {
 
     async loadProject() {
         try {
-            const project = await this.api.getProject();
+            const project = await this.story.getProject();
             runInAction(() => {
                 this.project = project;
             });
@@ -153,12 +173,17 @@ export class EntityStore {
         ]);
     }
 
-    fetch(kind: TEntityKind, id: string): Promise<TEntityDto> {
-        return this.api.getEntity(kind, id);
+    async fetchList<K extends TEntityKind>(kind: K): Promise<TEntityDtoByKind[K][]> {
+        const { entities } = await this.api.listEntities({ kind });
+        return entities.filter((entity) => isOfKind(kind, entity));
     }
 
-    async create(kind: TEntityKind, body: TCreateEntityBody): Promise<TEntityDto> {
-        const created = await this.api.createEntity(kind, body);
+    async fetch<K extends TEntityKind>(kind: K, id: string): Promise<TEntityDtoByKind[K]> {
+        return ofKind(kind, await this.api.getEntity({ kind, id }));
+    }
+
+    async create<K extends TEntityKind>(kind: K, body: TCreateEntityBody<K>): Promise<TEntityDtoByKind[K]> {
+        const created = ofKind(kind, await this.api.createEntity({ kind }, body));
         runInAction(() => {
             const list = this.lists[kind];
             if (list && !list.some((e) => e.id === created.id))
@@ -168,14 +193,14 @@ export class EntityStore {
         return created;
     }
 
-    async update(kind: TEntityKind, id: string, body: TUpdateEntityBody): Promise<TEntityDto> {
-        const saved = await this.api.updateEntity(kind, id, body);
+    async update<K extends TEntityKind>(kind: K, id: string, body: TUpdateEntityBody<K>): Promise<TEntityDtoByKind[K]> {
+        const saved = ofKind(kind, await this.api.updateEntity({ kind, id }, body));
         runInAction(() => this.replaceInList(saved));
         return saved;
     }
 
     async remove(kind: TEntityKind, id: string, version: TVersion): Promise<TClearedReferencesDto> {
-        const removed = await this.api.deleteEntity(kind, id, { version });
+        const removed = await this.api.deleteEntity({ kind, id }, { version });
         runInAction(() => {
             const list = this.lists[kind];
             if (list) this.lists = { ...this.lists, [kind]: list.filter((e) => e.id !== id) };
@@ -185,7 +210,7 @@ export class EntityStore {
     }
 
     deleteReferences(kind: TEntityKind, id: string): Promise<TDeleteReferencesDto> {
-        return this.api.getEntityReferences(kind, id);
+        return this.api.getEntityReferences({ kind, id });
     }
 
     catalogOf(name: string): TCatalogEntryDto[] {
@@ -193,23 +218,23 @@ export class EntityStore {
     }
 
     fetchCatalogEntry(name: string, id: string): Promise<TCatalogEntryDto> {
-        return this.api.getCatalogEntry(name, id);
+        return this.api.getCatalogEntry({ name, id });
     }
 
     async createCatalogEntry(name: string, body: TCreateCatalogEntryBody): Promise<TCatalogEntryDto> {
-        const created = await this.api.createCatalogEntry(name, body);
+        const created = await this.api.createCatalogEntry({ name }, body);
         runInAction(() => this.putCatalogEntry(created));
         return created;
     }
 
     async updateCatalogEntry(name: string, id: string, body: TUpdateCatalogEntryBody): Promise<TCatalogEntryDto> {
-        const saved = await this.api.updateCatalogEntry(name, id, body);
+        const saved = await this.api.updateCatalogEntry({ name, id }, body);
         runInAction(() => this.putCatalogEntry(saved));
         return saved;
     }
 
     async removeCatalogEntry(name: string, id: string, version: TVersion): Promise<TClearedReferencesDto> {
-        const removed = await this.api.deleteCatalogEntry(name, id, { version });
+        const removed = await this.api.deleteCatalogEntry({ name, id }, { version });
         runInAction(() => {
             this.catalogs = { ...this.catalogs, [name]: this.catalogOf(name).filter((e) => e.id !== id) };
         });
@@ -217,12 +242,12 @@ export class EntityStore {
     }
 
     catalogDeleteReferences(name: string, id: string): Promise<TDeleteReferencesDto> {
-        return this.api.getCatalogEntryReferences(name, id);
+        return this.api.getCatalogEntryReferences({ name, id });
     }
 
     async passageIdsOf(characterId: string): Promise<string[]> {
         const chapters = (this.project?.chapters ?? []).filter((c) => c.characterIds.includes(characterId));
-        const results = await Promise.all(chapters.map((c) => this.api.getChapter(c.id).catch(() => null)));
+        const results = await Promise.all(chapters.map((c) => this.story.getChapter(c.id).catch(() => null)));
         return results.flatMap((ch) => ch?.characters.find((c) => c.characterId === characterId)?.passageIds ?? []);
     }
 

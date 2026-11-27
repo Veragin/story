@@ -30,7 +30,7 @@ export const NpcFields = observer(
             />
             <FormImageEditor
                 label={_('Image')}
-                api={store.entities.api}
+                api={store.api}
                 owner="npcs"
                 id={draft.id}
                 value={draft.image}

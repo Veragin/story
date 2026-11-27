@@ -40,7 +40,7 @@ export const LocationFields = observer(
             />
             <FormImageEditor
                 label={_('Image')}
-                api={store.entities.api}
+                api={store.api}
                 owner="locations"
                 id={draft.id}
                 value={draft.image}

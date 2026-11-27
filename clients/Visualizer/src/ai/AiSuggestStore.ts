@@ -1,7 +1,13 @@
 import { makeAutoObservable, reaction } from 'mobx';
-import type { EntityStore } from '../stores/EntityStore';
+import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
 import { commandSuggestions } from './aiCommands';
-import { mentionSuggestions, splitMention, type TMentionClass, type TMentionResult, type TPassageSource } from './aiMentions';
+import {
+    mentionSuggestions,
+    splitMention,
+    type TMentionClass,
+    type TMentionResult,
+    type TPassageSource,
+} from './aiMentions';
 import { commonPrefix, findActiveToken, replaceToken, tokenText, type TActiveToken, type TSuggestion } from './aiToken';
 import type { AiStore } from './AiStore';
 
@@ -12,7 +18,7 @@ const PASSAGE_CLASS: TMentionClass = 'passage';
 
 type TAiSuggestStoreOptions = {
     host: Pick<AiStore, 'draft' | 'locked' | 'visible' | 'setDraft' | 'requestFocus'>;
-    entities?: Pick<EntityStore, 'project'>;
+    entities?: Pick<EntitiesModule, 'project'>;
     passages?: TPassageSource;
 };
 
@@ -23,7 +29,7 @@ export class AiSuggestStore {
     dismissedToken: string | null = null;
 
     private readonly host: TAiSuggestStoreOptions['host'];
-    private readonly entities?: Pick<EntityStore, 'project'>;
+    private readonly entities?: Pick<EntitiesModule, 'project'>;
     private readonly passages?: TPassageSource;
 
     constructor({ host, entities, passages }: TAiSuggestStoreOptions) {

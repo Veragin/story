@@ -2,11 +2,7 @@ import type {
     TCatalogEntryDto,
     TChapterDto,
     TChapterLayoutFile,
-    TCharacterDto,
-    TItemDto,
-    TLocationDto,
     TMapFile,
-    TNpcDto,
     TFieldDesc,
     TPassageDto,
     TStructureDto,
@@ -15,23 +11,20 @@ import type {
     TTriggerDto,
 } from '@story/protocol';
 import type { TSeed } from '../core/mock/mockHelpers';
+import type { TEntitiesSeed } from '../modules/EntitiesModule/entitiesMock';
+import type { TStructureSeed } from '../modules/StructureModule/structureMock';
 
 // hand-written copy: the client must not import `@story/data` at runtime
 
-export type TMockSeed = {
-    chapters: TSeed<TChapterDto>[];
-    passages: TSeed<TPassageDto>[];
-    triggers: TSeed<TTriggerDto>[];
-    characters: TSeed<TCharacterDto>[];
-    npcs: TSeed<TNpcDto>[];
-    locations: TSeed<TLocationDto>[];
-    items: TSeed<TItemDto>[];
-    maps: TMapFile[];
-    timelineLayout: TTimelineLayoutFile | null;
-    chapterLayouts: Record<string, TChapterLayoutFile>;
-    structure: TStructureDto;
-    catalogEntries: TSeed<TCatalogEntryDto>[];
-};
+export type TMockSeed = TStructureSeed &
+    TEntitiesSeed & {
+        chapters: TSeed<TChapterDto>[];
+        passages: TSeed<TPassageDto>[];
+        triggers: TSeed<TTriggerDto>[];
+        maps: TMapFile[];
+        timelineLayout: TTimelineLayoutFile | null;
+        chapterLayouts: Record<string, TChapterLayoutFile>;
+    };
 
 const chapterFile = (ch: string) => `data/chapters/${ch}/${ch}.chapter.ts`;
 const passageFile = (ch: string, char: string, file: string) => `data/chapters/${ch}/${char}.passages/${file}`;

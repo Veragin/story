@@ -1,8 +1,8 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TCharacterDto } from '@story/protocol';
+import type { TCharacterDto, TUpdateEntityBody } from '@story/protocol';
 import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import { EntityStore } from '../../../stores/EntityStore';
+import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { CatalogFormStore } from '../CatalogFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
 
@@ -12,14 +12,14 @@ const flush = async () => {
 
 describe('CatalogFormStore', () => {
     let api: TMockApi;
-    let entities: EntityStore;
+    let entities: EntitiesModule;
     let store: CatalogFormStore;
     let release: () => void;
 
     beforeEach(() => {
         const events = new StoryEvents({ createEventSource: undefined });
         api = createMockApi({ events });
-        entities = new EntityStore({ api, events });
+        entities = new EntitiesModule({ api: api.apis.entities, story: api, events });
         store = new CatalogFormStore({ entities, events });
         release = store.start();
     });
@@ -35,7 +35,10 @@ describe('CatalogFormStore', () => {
         store.setValues({ name: 'High elf', strength: 4 });
         expect(store.resource.dirty).toBe(true);
         expect(await store.resource.save()).toBe(true);
-        expect((await api.getCatalogEntry('races', 'elf')).values).toEqual({ name: 'High elf', strength: 4 });
+        expect((await api.apis.entities.getCatalogEntry({ name: 'races', id: 'elf' })).values).toEqual({
+            name: 'High elf',
+            strength: 4,
+        });
         expect(store.list.find((e) => e.id === 'elf')?.values.name).toBe('High elf');
         await flush();
         expect(store.resource.stale).toBeNull();
@@ -52,7 +55,10 @@ describe('CatalogFormStore', () => {
         await store.show('races', 'elf');
         store.setValues({ name: 'Mine', strength: 3 });
         const version = store.resource.base?.version ?? '';
-        await api.updateCatalogEntry('races', 'elf', { version, values: { name: 'Theirs', strength: 3 } });
+        await api.apis.entities.updateCatalogEntry(
+            { name: 'races', id: 'elf' },
+            { version, values: { name: 'Theirs', strength: 3 } }
+        );
         api.simulateExternalChange('catalog', 'races/elf');
         await flush();
         expect(store.resource.stale?.current?.values.name).toBe('Theirs');
@@ -68,8 +74,9 @@ describe('CatalogFormStore', () => {
                 fields: [{ key: 'race', type: { t: 'ref', name: 'Race' }, optional: true }],
             }
         );
-        const thomas = await api.getEntity('characters', 'thomas');
-        await api.updateEntity('characters', 'thomas', { version: thomas.version, userFields: { race: 'elf' } });
+        const thomas = await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' });
+        const elf: TUpdateEntityBody<'characters'> = { version: thomas.version, userFields: { race: 'elf' } };
+        await api.apis.entities.updateEntity({ kind: 'characters', id: 'thomas' }, elf);
 
         await store.show('races', 'elf');
         expect(await entities.catalogDeleteReferences('races', 'elf')).toMatchObject({
@@ -81,7 +88,9 @@ describe('CatalogFormStore', () => {
         expect(await store.remove()).toBe(true);
         expect(store.selectedId).toBeNull();
         expect(store.resource.cleared?.map((c) => c.path)).toEqual(['race']);
-        expect(((await api.getEntity('characters', 'thomas')) as TCharacterDto).userFields).toEqual({});
+        expect(
+            ((await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto).userFields
+        ).toEqual({});
         expect(store.list.map((e) => e.id)).toEqual(['dwarf']);
     });
 
@@ -95,7 +104,9 @@ describe('CatalogFormStore', () => {
                 fields: [{ key: 'race', type: { t: 'ref', name: 'Race' }, optional: false }],
             }
         );
-        expect(((await api.getEntity('characters', 'thomas')) as TCharacterDto).userFields).toEqual({ race: 'elf' });
+        expect(
+            ((await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto).userFields
+        ).toEqual({ race: 'elf' });
 
         await store.show('races', 'elf');
         expect(await store.remove()).toBe(true);

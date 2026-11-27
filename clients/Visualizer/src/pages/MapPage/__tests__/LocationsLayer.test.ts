@@ -1,6 +1,6 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi } from '../../../api/mockApi';
+import { createMockModules } from '../../../test-utils/mockModules';
 import { PolygonShape, Scene } from '../../../canvas';
 import {
     createCanvas,
@@ -12,12 +12,10 @@ import {
 } from '../../../canvas/__tests__/helpers';
 import { LocationsLayer } from '../LocationsLayer';
 import { MapPageStore } from '../MapPageStore';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const setup = async () => {
-    const events = new StoryEvents({ createEventSource: undefined });
-    const api = createMockApi({ events });
-    const store = new MapPageStore({ api, events, persistUiState: false });
+    const { api, events, modules } = createMockModules();
+    const store = new MapPageStore({ api, events, modules, persistUiState: false });
     store.start();
     await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
     store.setViewport({ width: 800, height: 600 });

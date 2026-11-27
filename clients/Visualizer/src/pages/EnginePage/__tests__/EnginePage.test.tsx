@@ -13,7 +13,7 @@ import {
     mountAsync,
     unmount,
 } from '../../../test-utils/dom';
-import { settle } from '../../../stores/__tests__/mockStores';
+import { settle } from '../../../test-utils/mockModules';
 import { EngineEditorStore } from '../EngineEditorStore';
 import { EnginePage } from '../EnginePage';
 import { StoryEvents } from '../../../core/events/StoryEvents';
