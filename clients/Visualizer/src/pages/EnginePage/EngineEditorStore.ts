@@ -7,10 +7,10 @@ import {
     type TEngineSection,
     type TEngineSectionDto,
 } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 import { errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
 import { DraftResource } from '../../stores/DraftResource';
 import { writeResult } from '../../stores/writeResult';
-import { deepEqual } from '../../utils/deepEqual';
 import { ENGINE_SECTION_INFO } from './engineSections';
 
 export type TEngineDraft = { description: string; code: string };

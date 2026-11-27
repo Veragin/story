@@ -1,10 +1,10 @@
 import { makeAutoObservable, runInAction } from 'mobx';
 import type { TCatalogEntryDto, TChangeEvent, TValueRecord } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 import { ApiError, errorMessage, type ApiEvents } from '../../api';
 import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import { writeResult } from '../../stores/writeResult';
-import { deepEqual } from '../../utils/deepEqual';
 
 type TCatalogFormStoreOptions = {
     entities: EntityStore;

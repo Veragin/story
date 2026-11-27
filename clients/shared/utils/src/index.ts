@@ -11,6 +11,7 @@ export * from './storyPath';
 
 export * from './throttle';
 export * from './typeguards';
+export * from './deepEqual';
 export * from './misc';
 export * from './toast';
 export * from './translations';

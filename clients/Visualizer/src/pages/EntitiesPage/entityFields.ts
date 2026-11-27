@@ -1,4 +1,3 @@
-import { deepEqual } from '../../utils/deepEqual';
 import {
     isValueRecord,
     type TCreateEntityBody,
@@ -7,6 +6,7 @@ import {
     type TItemSource,
     type TUpdateEntityBody,
 } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 
 const SERVER_FIELDS = ['version', 'file', 'line', 'exportName', 'kind', 'id'] as const;
 

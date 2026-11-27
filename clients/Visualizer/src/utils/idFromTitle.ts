@@ -1,9 +1,9 @@
+import { capitalize } from '@story/shared';
+
 const COMBINING_MARKS = /\p{M}/gu;
 const APOSTROPHES = /['’]/g;
 const NON_ALPHANUMERIC = /[^A-Za-z0-9]+/;
 const CASE_BOUNDARY = /(?<=[a-z0-9])(?=[A-Z])/;
-
-const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
 const camelCaseOf = (title: string): string =>
     title

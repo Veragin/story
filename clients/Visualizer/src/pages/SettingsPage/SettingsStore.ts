@@ -8,8 +8,8 @@ import {
     type TStoryFormErrors,
     type TStoryFormValue,
 } from '@story/ui';
+import { deepEqual } from '@story/shared';
 import { ApiError, errorMessage, type TVisualizerApi } from '../../api';
-import { deepEqual } from '../../utils/deepEqual';
 import type { AuthStore } from '../../api/auth';
 import type { GitStore } from '../../git/GitStore';
 import type { StoryInfoStore } from '../../shell/storyInfoStore';

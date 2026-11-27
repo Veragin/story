@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { styled } from '@mui/material';
 import { AddButton } from '../../components/buttons/AddButton';
-import { spacingCss } from '@story/ui';
 import {
     inferTypeRef,
     isCode,
@@ -19,6 +18,7 @@ import {
 } from '../../components/inputs/inputTypes';
 import { useTypeContext } from '../../domain/structure/structureContext';
 import { useRowList } from '../../components/list/useRowList';
+import { RowList } from '../../components/list/RowList';
 import { isValueArray, parseAs } from '../../domain/values/valueSource';
 import { RowActions } from '../../components/buttons/RowActions';
 import { ValueEditor } from './ValueEditor';
@@ -82,7 +82,7 @@ export const ArrayEditor = ({
         );
 
     return (
-        <SList data-field={dataField} aria-label={ariaLabel} role="list">
+        <RowList data-field={dataField} aria-label={ariaLabel} role="list">
             {items.map((item, index) => {
                 const rowLabel = `${ariaLabel} ${index + 1}`;
                 const change = (next: TValue) => rows.set(index, next);
@@ -126,17 +126,9 @@ export const ArrayEditor = ({
                     onClick={add}
                 />
             </SAdd>
-        </SList>
+        </RowList>
     );
 };
-
-const SList = styled('div')`
-    display: flex;
-    flex-direction: column;
-    gap: ${spacingCss(0.5)};
-    min-width: 0;
-    width: 100%;
-`;
 
 const SAdd = styled('div')`
     display: flex;

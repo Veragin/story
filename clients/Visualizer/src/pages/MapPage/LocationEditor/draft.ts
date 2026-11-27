@@ -1,6 +1,6 @@
 import type { TLocationDto, TValue } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 import { isArrayOf, isTextRecord, toMaybeCode } from '../../../domain/values/valueSource';
-import { deepEqual } from '../../../utils/deepEqual';
 
 export type TLocationDraft = Pick<TLocationDto, 'name' | 'description' | 'localCharacters'>;
 

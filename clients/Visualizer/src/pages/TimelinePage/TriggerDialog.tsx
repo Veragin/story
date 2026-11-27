@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { Alert } from '@mui/material';
 import type { TMaybeCode } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 import { ApiError } from '../../api';
 import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { ConflictAlert } from '../../features/resourceEditor/ConflictAlert';
-import { deepEqual } from '../../utils/deepEqual';
 import type { TimelineStore } from './TimelineStore';
 
 type TProps = {

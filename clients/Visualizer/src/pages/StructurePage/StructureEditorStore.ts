@@ -1,5 +1,6 @@
 import { makeAutoObservable, reaction, runInAction } from 'mobx';
 import type { TLiteralDto, TStructTypeDto, TVersion } from '@story/protocol';
+import { deepEqual } from '@story/shared';
 import {
     rowFields,
     rowRenames,
@@ -12,7 +13,6 @@ import { DraftResource } from '../../stores/DraftResource';
 import type { EntityStore } from '../../stores/EntityStore';
 import type { StructureStore } from '../../stores/StructureStore';
 import type { TWriteResult } from '../../stores/writeResult';
-import { deepEqual } from '../../utils/deepEqual';
 import { privateOwnerOf } from '../../domain/structure/structureContext';
 import { touchedSummary } from './structureText';
 
