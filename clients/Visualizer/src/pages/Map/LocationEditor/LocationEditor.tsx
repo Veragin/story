@@ -1,8 +1,8 @@
 import { observer } from 'mobx-react-lite';
 import { isCode, type TLocationDto } from '@story/protocol';
-import { FormMaybeCodeTextInput } from '../../../components/code/FormMaybeCodeTextInput';
-import { FormArrayEditor } from '../../../components/editors/FormArrayEditor';
-import { ConflictAlert } from '../../../components/feedback/ConflictAlert';
+import { FormMaybeCodeTextInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
+import { FormArrayEditor } from '../../../features/valueEditors/FormArrayEditor';
+import { ConflictAlert } from '../../../features/resourceEditor/ConflictAlert';
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert';
 import { FormDescriptionInput } from '../../../components/form/FormDescriptionInput';
 import { FormFields } from '../../../components/form/FormFields';
@@ -49,7 +49,9 @@ export const LocationEditor = observer(
                         placeholder={location.id}
                         disabled={saving}
                         dataField="name"
-                        onTitleChange={(next) => editor.setDraft({ name: next })}
+                        onTitleChange={(next) =>
+                            editor.setDraft({ name: next })
+                        }
                     />
                 )}
                 <SidebarMeta values={[location.id, location.file]} />

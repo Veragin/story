@@ -2,15 +2,15 @@ import { Link } from '@mui/material';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { observer } from 'mobx-react-lite';
 import { isCode, type TStructTypeDto } from '@story/protocol';
-import { EditorHeader } from '../../components/layout/EditorHeader';
+import { EditorHeader } from '../../features/resourceEditor/EditorHeader';
 import {
     FormCenter,
     FormMeta,
     FormPage,
 } from '../../components/layout/formLayout';
 import { FormFields } from '../../components/form/FormFields';
-import { ObjectEditor } from '../../components/editors/ObjectEditor/ObjectEditor';
-import { Notices } from '../../components/feedback/Notices';
+import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEditor';
+import { Notices } from '../../features/resourceEditor/Notices';
 import { router } from '../../shell';
 import type { CatalogFormStore } from './CatalogFormStore';
 import { confirmDelete } from './entityDialogs';

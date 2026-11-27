@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import type { TCharacterDto } from '@story/protocol';
-import { FormImageEditor } from '../../components/editors/FormImageEditor';
-import { FormMaybeCodeTextInput } from '../../components/code/FormMaybeCodeTextInput';
+import { FormImageEditor } from '../../features/ImageEditor/FormImageEditor';
+import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { DataTypeField } from './DataTypeField';
 import type { TEntityFieldsProps } from './entityFormProps';
 import { ENTITY_TYPE_NAMES } from './entityFields';

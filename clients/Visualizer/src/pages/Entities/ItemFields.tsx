@@ -2,8 +2,8 @@ import { observer } from 'mobx-react-lite';
 import { isCode, type TItemDto, type TValueRecord } from '@story/protocol';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { HintText } from '../../components/feedback/HintText';
-import { FieldDiagnostics } from '../../components/form/FieldDiagnostics';
-import { ObjectEditor } from '../../components/editors/ObjectEditor/ObjectEditor';
+import { FieldDiagnostics } from '../../features/resourceEditor/FieldDiagnostics';
+import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEditor';
 import type { TEntityFieldsProps } from './entityFormProps';
 import {
     ENTITY_TYPE_NAMES,

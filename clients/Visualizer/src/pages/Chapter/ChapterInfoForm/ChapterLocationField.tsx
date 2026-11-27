@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TDiagnosticDto, TMaybeCode } from '@story/protocol';
-import { FormMaybeCodeAutocompleteInput } from '../../../components/code/FormMaybeCodeAutocompleteInput';
+import { FormMaybeCodeAutocompleteInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
 import { useStructureContext } from '../../../structure/structureContext';
 
 type TProps = {

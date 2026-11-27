@@ -1,6 +1,6 @@
 import type { TDiagnosticDto } from '@story/protocol';
 import { CodeTextArea } from '../../../components/code/CodeTextArea';
-import { FieldDiagnostics } from '../../../components/form/FieldDiagnostics';
+import { FieldDiagnostics } from '../../../features/resourceEditor/FieldDiagnostics';
 
 export const CodeBlock = ({
     code,

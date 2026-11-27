@@ -111,7 +111,7 @@ The image of a passage, character, npc or location is the `.webp` or `.png` next
 - `GET …/images/:owner/:id/png` serves the bytes with an `ETag` (`304` on `If-None-Match`).
 - `PUT …/images/:owner/:id` with `{ version, data }` (base64 PNG or WebP, at most 10 MB) creates or replaces it, removing the sibling in the other format; `version: ''` means "there is none yet", a mismatch is `409 stale`. The signature is checked and nothing is converted on the server; the editor converts a JPEG to WebP before uploading.
 
-In the client, `clients/Visualizer/src/components/editors/ImageEditor.tsx` shows the image and the upload button in the passage editor and in the character / npc / location forms. In mock mode uploads live in memory as `data:` URLs.
+In the client, `clients/Visualizer/src/features/ImageEditor/ImageEditor.tsx` shows the image and the upload button in the passage editor and in the character / npc / location forms. In mock mode uploads live in memory as `data:` URLs.
 
 The game finds the same files: the play manifest (`GET /api/stories/<id>/play`) lists every `.png` under `data/`, and `clients/SinglePlayer/src/images.ts` maps them to their play-file URLs, so there too a missing `.png` just means no picture.
 

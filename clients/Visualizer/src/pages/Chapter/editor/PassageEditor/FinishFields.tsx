@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TFinishPassageDto } from '@story/protocol';
-import { FormMaybeCodeAutocompleteInput } from '../../../../components/code/FormMaybeCodeAutocompleteInput';
+import { FormMaybeCodeAutocompleteInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
 import { ExecuteField } from './ExecuteField';
 import type { TFieldsProps } from './types';
 

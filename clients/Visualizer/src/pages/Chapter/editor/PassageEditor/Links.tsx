@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { isCode, type TLinkDto, type TMaybeCode } from '@story/protocol';
 import { CodeBlock } from '../CodeBlock';
-import { DiagnosticsList } from '../../../../components/feedback/DiagnosticsList';
+import { DiagnosticsList } from '../../../../features/resourceEditor/DiagnosticsList';
 import { FormSection } from '../../../../components/form/FormSection';
 import { LinkEditor } from './LinkEditor';
 import { linkHasDiagnostics } from './linkSummary';

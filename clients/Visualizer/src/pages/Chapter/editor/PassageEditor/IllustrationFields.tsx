@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TIllustratedPassageDto } from '@story/protocol';
-import { FormImageEditor } from '../../../../components/editors/FormImageEditor';
+import { FormImageEditor } from '../../../../features/ImageEditor/FormImageEditor';
 import { isIllustrated } from './passageKinds';
 import type { TFieldsProps } from './types';
 

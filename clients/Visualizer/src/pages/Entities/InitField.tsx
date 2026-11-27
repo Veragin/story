@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TDataTypeDto, TMaybeCode, TValueRecord } from '@story/protocol';
-import { FormObjectEditor } from '../../components/editors/FormObjectEditor';
+import { FormObjectEditor } from '../../features/valueEditors/FormObjectEditor';
 import type { StructureStore } from '../../stores/StructureStore';
 import type { EntityFormStore } from './EntityFormStore';
 

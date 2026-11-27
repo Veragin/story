@@ -12,7 +12,7 @@ import { errorMessage } from '../../api';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
-import { ObjectEditor } from '../../components/editors/ObjectEditor/ObjectEditor';
+import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEditor';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { typeContextOf } from '../../structure/structureContext';
 import type { EntityStore } from '../../stores/EntityStore';

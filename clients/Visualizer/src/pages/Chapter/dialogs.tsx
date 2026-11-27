@@ -5,7 +5,7 @@ import { modals } from '../../shell';
 import { ReferencedError, type ChapterGraphStore } from './ChapterGraphStore';
 import { AddCharacterDialog } from './AddCharacterDialog';
 import { AddPassageDialog } from './AddPassageDialog';
-import { ReferencesDialog } from '../../components/dialog/ReferencesDialog';
+import { ReferencesDialog } from '../../features/resourceEditor/ReferencesDialog';
 import { ChapterInfoDialog } from './ChapterInfoForm/ChapterInfoDialog';
 import { passageIdPrefix } from './dialogUtils';
 import type { TPassageCreator } from './editor/PassageEditor/types';
@@ -85,7 +85,11 @@ export const linkedPassageCreator = (
         idPrefix,
         create: async (localId) => {
             try {
-                await store.addPassage({ characterId, localId, type: 'screen' });
+                await store.addPassage({
+                    characterId,
+                    localId,
+                    type: 'screen',
+                });
                 return true;
             } catch (e) {
                 await modals.alert(

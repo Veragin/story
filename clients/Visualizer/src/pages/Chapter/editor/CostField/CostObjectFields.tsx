@@ -1,5 +1,5 @@
 import type { TLinkCostObjectDto } from '@story/protocol';
-import { FormArrayEditor } from '../../../../components/editors/FormArrayEditor';
+import { FormArrayEditor } from '../../../../features/valueEditors/FormArrayEditor';
 import type { TDiagnosticsOf } from '../../../../components/inputs/inputTypes';
 import type { TOption } from '../../../../structure/option';
 import { AutocompleteInput } from '../../../../components/inputs/AutocompleteInput';
@@ -7,7 +7,7 @@ import { isString } from '../../../../values/valueSource';
 import { setField } from '../PassageEditor/listUtils';
 import { isCostItem } from '../costCode';
 import { CostItemRow } from './CostItemRow';
-import { FormMaybeCodeDeltaTimeInput } from '../../../../components/code/FormMaybeCodeDeltaTimeInput';
+import { FormMaybeCodeDeltaTimeInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeDeltaTimeInput';
 
 type TProps = {
     value: TLinkCostObjectDto;

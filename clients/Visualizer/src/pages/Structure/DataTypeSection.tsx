@@ -7,8 +7,8 @@ import {
     type TDiagnosticDto,
 } from '@story/protocol';
 import { CodeTextArea } from '../../components/code/CodeTextArea';
-import { FieldDiagnostics } from '../../components/form/FieldDiagnostics';
-import { StructureEditor } from '../../components/editors/StructureEditor/StructureEditor';
+import { FieldDiagnostics } from '../../features/resourceEditor/FieldDiagnostics';
+import { StructureEditor } from '../../features/StructureEditor/StructureEditor';
 import {
     rowFields,
     rowRenames,

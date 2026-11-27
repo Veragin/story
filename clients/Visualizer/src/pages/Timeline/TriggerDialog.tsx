@@ -3,11 +3,11 @@ import { observer } from 'mobx-react-lite';
 import { Alert } from '@mui/material';
 import type { TMaybeCode } from '@story/protocol';
 import { ApiError } from '../../api';
-import { FormMaybeCodeTextInput } from '../../components/code/FormMaybeCodeTextInput';
+import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
-import { ConflictAlert } from '../../components/feedback/ConflictAlert';
+import { ConflictAlert } from '../../features/resourceEditor/ConflictAlert';
 import { deepEqual } from '../../deepEqual';
 import type { TimelineStore } from './store/TimelineStore';
 

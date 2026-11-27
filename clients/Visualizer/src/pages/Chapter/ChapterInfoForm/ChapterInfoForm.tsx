@@ -9,10 +9,10 @@ import type {
     TValueRecord,
 } from '@story/protocol';
 import { FormFields } from '../../../components/form/FormFields';
-import { FormArrayEditor } from '../../../components/editors/FormArrayEditor';
+import { FormArrayEditor } from '../../../features/valueEditors/FormArrayEditor';
 import { DataTypeSection } from '../../Structure/DataTypeSection';
-import { FormObjectEditor } from '../../../components/editors/FormObjectEditor';
-import { FormMaybeCodeTimeRangeInput } from '../../../components/code/FormMaybeCodeTimeRangeInput';
+import { FormObjectEditor } from '../../../features/valueEditors/FormObjectEditor';
+import { FormMaybeCodeTimeRangeInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeTimeRangeInput';
 import { DescriptionInput } from '../../../components/inputs/DescriptionInput';
 import {
     noDiagnosticsOf,

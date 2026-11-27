@@ -5,7 +5,7 @@ import { spacingCss } from '@story/ui';
 import { router, useKey } from '../../shell';
 import { LoadErrorState } from '../../components/feedback/LoadErrorState';
 import { LoadingState } from '../../components/feedback/LoadingState';
-import { ReferenceList } from '../../components/feedback/ReferenceList';
+import { ReferenceList } from '../../features/resourceEditor/ReferenceList';
 import { ActionRow } from '../../components/layout/ActionRow';
 import { TileTools } from '../../MapEditor/components/TileTools';
 import type { MapPageStore } from './MapPageStore';

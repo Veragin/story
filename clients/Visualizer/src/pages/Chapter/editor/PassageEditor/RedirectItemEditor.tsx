@@ -1,9 +1,9 @@
 import { styled, Typography } from '@mui/material';
 import type { TRedirectItemDto } from '@story/protocol';
 import { DeleteButton } from '../../../../components/buttons/DeleteButton';
-import { FormFunctionEditor } from '../../../../components/editors/FormFunctionEditor';
-import { FormMaybeCodeAutocompleteInput } from '../../../../components/code/FormMaybeCodeAutocompleteInput';
-import { DiagnosticsList } from '../../../../components/feedback/DiagnosticsList';
+import { FormFunctionEditor } from '../../../../features/valueEditors/FormFunctionEditor';
+import { FormMaybeCodeAutocompleteInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
+import { DiagnosticsList } from '../../../../features/resourceEditor/DiagnosticsList';
 import type { TOption } from '../../../../structure/option';
 import { setField } from './listUtils';
 import { SItem, SSpacer, STitleRow } from './styles';

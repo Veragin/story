@@ -5,8 +5,8 @@ import {
     type TLinkCostDto,
     type TMaybeCode,
 } from '@story/protocol';
-import { CodeFallback } from '../../../../components/code/CodeFallback';
-import { DeltaTimeInput } from '../../../../components/inputs/DeltaTimeInput';
+import { CodeFallback } from '../../../../features/valueEditors/maybeCode/CodeFallback';
+import { DeltaTimeInput } from '../../../../features/valueEditors/time/DeltaTimeInput';
 import type {
     TDiagnosticsOf,
     TInputProps,

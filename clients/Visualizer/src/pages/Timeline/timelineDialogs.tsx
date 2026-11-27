@@ -1,5 +1,5 @@
 import type { TReferenceDto } from '@story/protocol';
-import { ReferencesDialog } from '../../components/dialog/ReferencesDialog';
+import { ReferencesDialog } from '../../features/resourceEditor/ReferencesDialog';
 import { modals } from '../../shell';
 import { AddTimelineItemDialog } from './AddTimelineItemDialog';
 import type { TimelineStore } from './store/TimelineStore';

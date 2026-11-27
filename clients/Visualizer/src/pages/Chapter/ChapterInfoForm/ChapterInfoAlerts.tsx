@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
-import { ConflictAlert } from '../../../components/feedback/ConflictAlert';
-import { DiagnosticsList } from '../../../components/feedback/DiagnosticsList';
+import { ConflictAlert } from '../../../features/resourceEditor/ConflictAlert';
+import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
 import type { ChapterInfoEditorStore } from './ChapterInfoEditorStore';
 
 type TProps = {

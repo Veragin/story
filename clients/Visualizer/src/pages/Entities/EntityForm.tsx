@@ -1,13 +1,13 @@
 import { observer } from 'mobx-react-lite';
 import { LoadingState } from '../../components/feedback/LoadingState';
-import { EditorHeader } from '../../components/layout/EditorHeader';
+import { EditorHeader } from '../../features/resourceEditor/EditorHeader';
 import {
     FormCenter,
     FormMeta,
     FormPage,
 } from '../../components/layout/formLayout';
 import { FormFields } from '../../components/form/FormFields';
-import { Notices } from '../../components/feedback/Notices';
+import { Notices } from '../../features/resourceEditor/Notices';
 import { router } from '../../shell';
 import type { StructureStore } from '../../stores/StructureStore';
 import { confirmDelete } from './entityDialogs';

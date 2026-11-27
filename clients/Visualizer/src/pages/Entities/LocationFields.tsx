@@ -1,8 +1,8 @@
 import { observer } from 'mobx-react-lite';
 import type { TLocationDto, TTypeRef } from '@story/protocol';
-import { FormArrayEditor } from '../../components/editors/FormArrayEditor';
-import { FormImageEditor } from '../../components/editors/FormImageEditor';
-import { FormMaybeCodeTextInput } from '../../components/code/FormMaybeCodeTextInput';
+import { FormArrayEditor } from '../../features/valueEditors/FormArrayEditor';
+import { FormImageEditor } from '../../features/ImageEditor/FormImageEditor';
+import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import {
     StructureContext,
     withoutRefOption,

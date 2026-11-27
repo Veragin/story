@@ -7,7 +7,7 @@ import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { HintText } from '../../components/feedback/HintText';
 import { BulletList } from '../../components/feedback/BulletList';
 import { DescriptionInput } from '../../components/inputs/DescriptionInput';
-import { SaveControls } from '../../components/layout/SaveControls';
+import { SaveControls } from '../../features/resourceEditor/SaveControls';
 import { Sidebar } from '../../components/layout/Sidebar';
 import { SidebarMeta } from '../../components/layout/SidebarMeta';
 import { SidebarToolbar } from '../../components/layout/SidebarToolbar';

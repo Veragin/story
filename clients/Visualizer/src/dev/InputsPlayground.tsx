@@ -8,14 +8,14 @@ import type {
     TValue,
     TValueRecord,
 } from '@story/protocol';
-import { FormArrayEditor } from '../components/editors/FormArrayEditor';
+import { FormArrayEditor } from '../features/valueEditors/FormArrayEditor';
 import { FormCheckbox } from '../components/form/FormCheckbox';
-import { FormFunctionEditor } from '../components/editors/FormFunctionEditor';
+import { FormFunctionEditor } from '../features/valueEditors/FormFunctionEditor';
 import { FormNumberInput } from '../components/form/FormNumberInput';
-import { FormObjectEditor } from '../components/editors/FormObjectEditor';
+import { FormObjectEditor } from '../features/valueEditors/FormObjectEditor';
 import { FormTextInput } from '../components/form/FormTextInput';
-import { FormMaybeCodeTextInput } from '../components/code/FormMaybeCodeTextInput';
-import { FormStructureEditor } from '../components/editors/FormStructureEditor';
+import { FormMaybeCodeTextInput } from '../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
+import { FormStructureEditor } from '../features/StructureEditor/FormStructureEditor';
 import { FormAutocompleteInput } from '../components/form/FormAutocompleteInput';
 import { FormFields } from '../components/form/FormFields';
 import { optionsOf } from '../structure/option';

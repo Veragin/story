@@ -16,7 +16,7 @@ import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SaveStatus } from '../../components/feedback/SaveStatus';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
-import { openSourceEditor } from '../../components/code/openSourceEditor';
+import { openSourceEditor } from '../../features/SourceEditorDialog/openSourceEditor';
 import { ControlBar, PageContainer, router, useKey } from '../../shell';
 import { ChapterGraphStore } from './ChapterGraphStore';
 import {

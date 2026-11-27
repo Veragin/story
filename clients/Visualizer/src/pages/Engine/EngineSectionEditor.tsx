@@ -4,7 +4,7 @@ import { observer } from 'mobx-react-lite';
 import type { TEngineSectionDto } from '@story/protocol';
 import { spacingCss } from '@story/ui';
 import { CodeEditor } from '../../components/code/CodeEditor';
-import { EditorHeader } from '../../components/layout/EditorHeader';
+import { EditorHeader } from '../../features/resourceEditor/EditorHeader';
 import {
     FormCenter,
     FormMeta,
@@ -15,7 +15,7 @@ import { FormSection } from '../../components/form/FormSection';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { HintText } from '../../components/feedback/HintText';
 import { LoadingState } from '../../components/feedback/LoadingState';
-import { Notices } from '../../components/feedback/Notices';
+import { Notices } from '../../features/resourceEditor/Notices';
 import { modals } from '../../shell';
 import type { EngineEditorStore } from './EngineEditorStore';
 import { ENGINE_SECTION_INFO } from './engineSections';

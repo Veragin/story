@@ -2,13 +2,13 @@ import { useEffect, useState } from 'react';
 import { Alert, AlertTitle, DialogContentText } from '@mui/material';
 import type { TDeleteReferencesDto } from '@story/protocol';
 import { errorMessage } from '../../api';
-import { clearedText } from '../../components/clearedReferences';
+import { clearedText } from '../../features/resourceEditor/clearedReferences';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { BulletList } from '../../components/feedback/BulletList';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import { LoadingState } from '../../components/feedback/LoadingState';
-import { ReferenceList } from '../../components/feedback/ReferenceList';
+import { ReferenceList } from '../../features/resourceEditor/ReferenceList';
 
 type TProps = {
     title: string;

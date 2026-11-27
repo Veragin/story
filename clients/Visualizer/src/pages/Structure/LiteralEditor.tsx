@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TLiteralDto } from '@story/protocol';
-import { EditorHeader } from '../../components/layout/EditorHeader';
+import { EditorHeader } from '../../features/resourceEditor/EditorHeader';
 import {
     FormCenter,
     FormMeta,
@@ -8,7 +8,7 @@ import {
 } from '../../components/layout/formLayout';
 import { FormFields } from '../../components/form/FormFields';
 import { FormStringListInput } from '../../components/form/FormStringListInput';
-import { Notices } from '../../components/feedback/Notices';
+import { Notices } from '../../features/resourceEditor/Notices';
 import { modals, router } from '../../shell';
 import type { StructureEditorStore } from './StructureEditorStore';
 import {

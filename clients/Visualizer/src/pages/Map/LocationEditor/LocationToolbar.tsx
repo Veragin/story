@@ -3,8 +3,8 @@ import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { TooltipIconButton } from '../../../components/buttons/TooltipIconButton';
-import type { IEditorSource } from '../../../components/layout/editorSource';
-import { SaveControls } from '../../../components/layout/SaveControls';
+import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
+import { SaveControls } from '../../../features/resourceEditor/SaveControls';
 import { SidebarToolbar } from '../../../components/layout/SidebarToolbar';
 import type { MapPageStore } from '../MapPageStore';
 

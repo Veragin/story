@@ -2,7 +2,7 @@ import { action, computed, makeObservable, observable, runInAction } from 'mobx'
 import type { TChapterDto, TDiagnosticDto, TUpdateChapterBody } from '@story/protocol';
 import { ApiError, errorMessage, type TVisualizerApi } from '../../../api';
 import { NO_DIAGNOSTICS } from '../../../api/diagnostics';
-import type { IEditorSource } from '../../../components/layout/editorSource';
+import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
 import { getUiState, removeUiState, setUiState } from '../../../ui-state';
 import { mapDiagnostics, type TDiagnosticIndex } from '../editor/diagnostics';
 import { CHAPTER_INFO_FIELDS, chapterFieldPaths, chapterInfoOf, type TChapterInfoValue } from './chapterInfo';

@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TLinearPassageDto } from '@story/protocol';
-import { FormMaybeCodeTextInput } from '../../../../components/code/FormMaybeCodeTextInput';
+import { FormMaybeCodeTextInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { ExecuteField } from './ExecuteField';
 import { IllustrationFields } from './IllustrationFields';
 import { NextPassageField } from './NextPassageField';

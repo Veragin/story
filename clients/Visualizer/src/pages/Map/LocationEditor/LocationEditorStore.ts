@@ -1,7 +1,7 @@
 import { action, computed, makeObservable, observable, runInAction } from 'mobx';
 import type { TLocationDto } from '@story/protocol';
 import { errorMessage, isLocationDto, isStaleError } from '../../../api';
-import type { IEditorSource } from '../../../components/layout/editorSource';
+import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
 import { locationPatch, rebaseDraft, toLocationDraft, type TLocationDraft, type TLocationPatch } from './draft';
 
 type TSaveLocation = (patch: TLocationPatch, version: string) => Promise<TLocationDto>;
