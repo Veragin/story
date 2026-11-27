@@ -11,7 +11,7 @@ import {
 import { deepEqual } from '@story/shared';
 import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
-import { ApiError } from '../../core/http/ApiError';
+import { isStaleError } from '../../core/http/staleConflict';
 import type { AuthStore } from '../../api/auth';
 import type { GitStore } from '../../git/GitStore';
 import type { StoryInfoStore } from '../../shell/storyInfoStore';
@@ -92,8 +92,8 @@ export class SettingsStore {
             await Promise.all([this.options.storyInfo.reload(), this.options.git.refresh()]);
             return true;
         } catch (e) {
-            if (e instanceof ApiError && e.isStale && isEditInfo(e.current)) {
-                const current = e.current;
+            const current = isStaleError(e, isEditInfo) ? e.current : null;
+            if (current) {
                 runInAction(() => (this.conflict = current));
             } else {
                 this.fail(e);

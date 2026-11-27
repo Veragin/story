@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Alert } from '@mui/material';
 import type { TMaybeCode } from '@story/protocol';
 import { deepEqual } from '@story/shared';
-import { ApiError } from '../../core/http/ApiError';
+import { isStaleError } from '../../core/http/staleConflict';
 import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
@@ -40,7 +40,7 @@ export const TriggerDialog = observer(
                 });
                 onClose();
             } catch (e) {
-                if (e instanceof ApiError && e.isStale) {
+                if (isStaleError(e)) {
                     void store.refetchTrigger(triggerId);
                     throw new Error(_('The trigger changed on disk.'));
                 }

@@ -3,6 +3,8 @@ import type { TChapterDto, TDiagnosticDto, TUpdateChapterBody } from '@story/pro
 import type { TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
+import { isStaleError } from '../../core/http/staleConflict';
+import { isChapterDto } from '../../domain/dtoGuards';
 import { NO_DIAGNOSTICS } from '../../components/inputs/inputTypes';
 import type { IEditorSource } from '../resourceEditor/editorSource';
 import { getUiState, removeUiState, setUiState } from '../../core/uiState';
@@ -121,7 +123,7 @@ export class ChapterInfoEditorStore implements IEditorSource {
         } catch (e) {
             runInAction(() => {
                 this.saving = false;
-                if (e instanceof ApiError && e.isStale) this.conflict = { current: (e.current as TChapterDto) ?? null };
+                if (isStaleError(e, isChapterDto)) this.conflict = { current: e.current };
                 else if (e instanceof ApiError && e.isInvalid) this.diagnostics = e.diagnostics;
                 else this.error = errorMessage(e);
             });

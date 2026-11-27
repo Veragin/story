@@ -12,6 +12,8 @@ import { isOneOf, validateId } from '@story/shared';
 import type { ApiEvents, TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
+import { isStaleError } from '../../core/http/staleConflict';
+import { isMapDto } from '../../domain/dtoGuards';
 import { displayText } from '../../domain/passageText';
 import { hashColor } from '../../utils/hashColor';
 import { idProblemMessage } from '../../components/dialog/idMessages';
@@ -455,8 +457,8 @@ export class MapPageStore implements IMapHost {
                 return;
             } catch (e) {
                 this.dirty = true;
-                if (e instanceof ApiError && e.isStale && attempt < MAX_STALE_RETRIES) {
-                    this.applyRemote((e.current as TMapDto | null) ?? null, 'merge');
+                if (isStaleError(e, isMapDto) && attempt < MAX_STALE_RETRIES) {
+                    this.applyRemote(e.current, 'merge');
                     if (sameMap(this.map, this.base)) {
                         this.dirty = false;
                         this.setSaveStatus('saved');
@@ -631,7 +633,7 @@ export class MapPageStore implements IMapHost {
         try {
             await this.api.deleteMap(id, { version: this.locationMaps.get(id) ?? '' });
         } catch (e) {
-            if (e instanceof ApiError && e.isStale) {
+            if (isStaleError(e)) {
                 await this.fetchLocationMap(id);
                 this.setNotice({ kind: 'warning', text: _('The map of %s changed on disk; delete it again.', name) });
                 return 'failed';
@@ -664,7 +666,7 @@ export class MapPageStore implements IMapHost {
                     });
                     return 'referenced';
                 }
-                if (e instanceof ApiError && e.isStale) {
+                if (isStaleError(e)) {
                     await this.refetchLocation(id);
                     this.setNotice({
                         kind: 'warning',

@@ -3,6 +3,8 @@ import type { TDiagnosticDto, TPassageDto, TPassageType, TUpdatePassageBody } fr
 import type { TVisualizerApi } from '../../../api';
 import { errorMessage } from '../../../core/http/errorMessage';
 import { ApiError } from '../../../core/http/ApiError';
+import { isStaleError } from '../../../core/http/staleConflict';
+import { isPassageDto } from '../../../domain/dtoGuards';
 import { getUiState, removeUiState, setUiState } from '../../../core/uiState';
 import { mapDiagnostics, passageFieldPaths, type TDiagnosticIndex } from '../../../domain/diagnostics';
 
@@ -143,8 +145,8 @@ export class PassageEditorStore {
         } catch (e) {
             runInAction(() => {
                 this.saving = false;
-                if (e instanceof ApiError && e.isStale) {
-                    this.conflict = { current: (e.current as TPassageDto | null) ?? null };
+                if (isStaleError(e, isPassageDto)) {
+                    this.conflict = { current: e.current };
                 } else if (e instanceof ApiError && e.isInvalid) {
                     this.diagnostics = e.diagnostics;
                 } else {

@@ -12,6 +12,8 @@ import type {
 import type { ApiEvents, TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
+import { isStaleError } from '../../core/http/staleConflict';
+import { isChapterDto, isTriggerDto } from '../../domain/dtoGuards';
 import { displayText } from '../../domain/passageText';
 import { getUiState, setUiState } from '../../core/uiState';
 import {
@@ -414,8 +416,8 @@ export class TimelineStore {
                 runInAction(() => this.chapters.set(chapterId, saved));
             } catch (e) {
                 this.rejectEdit(e, _('Chapter %s', chapterId), () => {
-                    if (e instanceof ApiError && e.isStale) {
-                        const current = e.current as TChapterDto | null;
+                    if (isStaleError(e, isChapterDto)) {
+                        const current = e.current;
                         if (current) this.chapters.set(chapterId, current);
                         else this.removeChapter(chapterId);
                     } else {
@@ -448,7 +450,7 @@ export class TimelineStore {
             } catch (e) {
                 error = e;
             }
-            if (error instanceof ApiError && error.isStale) {
+            if (isStaleError(error)) {
                 try {
                     await put(apply(await this.api.getTimelineLayout()));
                     return;
@@ -476,8 +478,8 @@ export class TimelineStore {
                 runInAction(() => this.triggers.set(triggerId, saved));
             } catch (e) {
                 this.rejectEdit(e, _('Trigger %s', triggerId), () => {
-                    if (e instanceof ApiError && e.isStale) {
-                        const current = e.current as TTriggerDto | null;
+                    if (isStaleError(e, isTriggerDto)) {
+                        const current = e.current;
                         if (current) this.triggers.set(triggerId, current);
                         else this.removeTrigger(triggerId);
                     } else {
@@ -501,7 +503,7 @@ export class TimelineStore {
             rollback();
             this.revision++;
         });
-        if (e instanceof ApiError && e.isStale) {
+        if (isStaleError(e)) {
             this.deps.notify(_('%s changed on disk; reloaded it, your change was not saved.', what), 'warning');
         } else {
             this.deps.notify(_('%s: saving failed. %s', what, errorMessage(e)), 'error');
@@ -544,14 +546,14 @@ export class TimelineStore {
         } catch (e) {
             if (e instanceof ApiError && e.isReferenced) {
                 this.deps.showReferences(_('%s is still referenced', name), e.references);
-            } else if (e instanceof ApiError && e.isStale) {
-                const current = e.current as TChapterDto | TTriggerDto | null;
+            } else if (isStaleError<TChapterDto | TTriggerDto>(e, isChapter ? isChapterDto : isTriggerDto)) {
+                const current = e.current;
                 runInAction(() => {
                     if (!current) {
                         if (isChapter) this.removeChapter(selection.id);
                         else this.removeTrigger(selection.id);
-                    } else if (isChapter) this.chapters.set(selection.id, current as TChapterDto);
-                    else this.triggers.set(selection.id, current as TTriggerDto);
+                    } else if (isTriggerDto(current)) this.triggers.set(selection.id, current);
+                    else this.chapters.set(selection.id, current);
                 });
                 this.deps.notify(_('%s changed on disk; reloaded it, nothing was deleted.', name), 'warning');
             } else {

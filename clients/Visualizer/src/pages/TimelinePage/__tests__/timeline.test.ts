@@ -154,6 +154,34 @@ describe('TimelineStore', () => {
         expect((await s.api.getTrigger('nobleHouseRobbery')).time).toBe('4.1. 0:00');
     });
 
+    it('on a stale trigger move takes the file version and tells the user', async () => {
+        const trigger = await s.api.getTrigger('nobleHouseRobbery');
+        await s.api.updateTrigger('nobleHouseRobbery', { version: trigger.version, name: 'Changed elsewhere' });
+        await s.store.commitTrigger('nobleHouseRobbery', 3 * DAY_S);
+        expect(s.deps.notify).toHaveBeenCalledWith(expect.stringContaining('changed on disk'), 'warning');
+        expect(s.store.triggers.get('nobleHouseRobbery')?.name).toBe('Changed elsewhere');
+        expect(s.store.triggerTime('nobleHouseRobbery')).toBe(parseTime('1.12 0:0'));
+    });
+
+    it('on a stale delete takes the file version of the chapter or trigger and deletes nothing', async () => {
+        const chapter = await s.api.getChapter('wedding');
+        await s.api.updateChapter('wedding', { version: chapter.version, title: 'Changed elsewhere' });
+        s.store.select({ kind: 'chapter', id: 'wedding' });
+        expect(await s.store.deleteSelected()).toBe(false);
+        expect(s.store.chapters.get('wedding')?.title).toBe('Changed elsewhere');
+        await expect(s.api.getChapter('wedding')).resolves.toBeTruthy();
+
+        const trigger = await s.api.getTrigger('nobleHouseRobbery');
+        await s.api.updateTrigger('nobleHouseRobbery', { version: trigger.version, name: 'Changed elsewhere' });
+        s.store.select({ kind: 'trigger', id: 'nobleHouseRobbery' });
+        expect(await s.store.deleteSelected()).toBe(false);
+        expect(s.store.triggers.get('nobleHouseRobbery')?.name).toBe('Changed elsewhere');
+        await expect(s.api.getTrigger('nobleHouseRobbery')).resolves.toBeTruthy();
+
+        expect(s.deps.notify).toHaveBeenCalledTimes(2);
+        expect(s.deps.notify).toHaveBeenCalledWith(expect.stringContaining('nothing was deleted'), 'warning');
+    });
+
     it('delete asks first, and does nothing when cancelled', async () => {
         s.store.select({ kind: 'chapter', id: 'wedding' });
         s.deps.confirm.mockResolvedValueOnce(false);

@@ -14,6 +14,8 @@ import {
 import type { ApiEvents, TVisualizerApi } from '../../api';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
+import { isStaleError } from '../../core/http/staleConflict';
+import { isChapterLayoutDto } from '../../domain/dtoGuards';
 import { displayText, extractEdges } from '../../domain/passageText';
 import type { TOption } from '../../domain/structure/option';
 import { getUiState, setUiState } from '../../core/uiState';
@@ -413,9 +415,9 @@ export class ChapterGraphStore {
         } catch (e) {
             // newer moves win
             for (const [id, p] of moves) if (!this.pendingMoves.has(id)) this.pendingMoves.set(id, p);
-            if (e instanceof ApiError && e.isStale && attempt === 0) {
+            if (isStaleError(e, isChapterLayoutDto) && attempt === 0) {
                 // someone else wrote the layout: lay our moves over theirs and retry once
-                const current = e.current as TChapterLayoutDto | null;
+                const current = e.current;
                 runInAction(() =>
                     this.applyLayout(current ?? { chapterId: this.chapterId, version: EMPTY_VERSION, passages: {} })
                 );
@@ -459,7 +461,7 @@ export class ChapterGraphStore {
             runInAction(() => (this.chapter = chapter));
         } catch (e) {
             if (e instanceof ApiError && e.isReferenced) throw new ReferencedError(e.references);
-            if (e instanceof ApiError && e.isStale) await this.refetchChapter();
+            if (isStaleError(e)) await this.refetchChapter();
             throw e;
         }
         if (this.editor && this.editor.base.characterId === characterId) this.closeEditor();
@@ -485,7 +487,7 @@ export class ChapterGraphStore {
             await this.api.deletePassage(passageId, { version: passage.version });
         } catch (e) {
             if (e instanceof ApiError && e.isReferenced) throw new ReferencedError(e.references);
-            if (e instanceof ApiError && e.isStale) await this.refetchPassages();
+            if (isStaleError(e)) await this.refetchPassages();
             throw e;
         }
         if (this.editor?.passageId === passageId) {
