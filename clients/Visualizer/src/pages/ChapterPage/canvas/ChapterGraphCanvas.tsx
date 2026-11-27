@@ -4,17 +4,18 @@ import { styled } from '@mui/material';
 import {
     Camera,
     isAnchor,
+    isCameraState,
     LineShape,
     RectShape,
     Scene,
     SelectionController,
     type Shape,
-    type TCameraState,
 } from '../../../canvas';
 import type { AiModule } from '../../../modules/AiModule/AiModule';
 import { router } from '../../../shell';
-import { getUiState, setUiState } from '../../../core/uiState';
-import { uiKeys, type ChapterGraphStore } from '../ChapterGraphStore';
+import { loadCamera, persistCamera } from '../../../core/persistedCamera';
+import type { ChapterGraphStore } from '../ChapterGraphStore';
+import { CAMERA_SAVE_MS, CHAPTER_UI_KEYS } from '../chapterTypes';
 import { BOX } from './autoLayout';
 import {
     isGhostId,
@@ -68,8 +69,8 @@ export const ChapterGraphCanvas = ({ store, ai }: TProps) => {
     useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas) return;
-        const cameraKey = uiKeys.camera(store.chapterId);
-        const savedCamera = getUiState<TCameraState | null>(cameraKey, null);
+        const cameraKey = CHAPTER_UI_KEYS.camera(store.chapterId);
+        const savedCamera = loadCamera(cameraKey, isCameraState);
         const camera = new Camera({
             ...(savedCamera ?? { x: -40, y: -40, zoom: 1 }),
             minZoom: 0.15,
@@ -319,21 +320,15 @@ export const ChapterGraphCanvas = ({ store, ai }: TProps) => {
             { fireImmediately: true }
         );
 
-        let cameraTimer: ReturnType<typeof setTimeout> | null = null;
         const offs = [
             disposeSync,
             offPress,
-            camera.subscribe((state) => {
-                if (cameraTimer) clearTimeout(cameraTimer);
-                cameraTimer = setTimeout(
-                    () =>
-                        setUiState(cameraKey, {
-                            x: state.x,
-                            y: state.y,
-                            zoom: state.zoom,
-                        }),
-                    250
-                );
+            persistCamera({
+                key: cameraKey,
+                delayMs: CAMERA_SAVE_MS,
+                camera,
+                read: () => camera.state,
+                onRelease: 'save',
             }),
             scene.events.on('select', ({ shape }) => {
                 const id = shape && !isGhostId(shape.id) ? shape.id : null;
@@ -386,8 +381,6 @@ export const ChapterGraphCanvas = ({ store, ai }: TProps) => {
         ];
 
         return () => {
-            if (cameraTimer) clearTimeout(cameraTimer);
-            setUiState(cameraKey, camera.state);
             offs.forEach((off) => off());
             selection.destroy();
             scene.destroy();

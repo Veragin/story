@@ -4,7 +4,8 @@ import type { TScreenPassageDto } from '@story/protocol';
 import { createMockModules } from '../../../test-utils/mockModules';
 import type { ChapterModule } from '../../../modules/ChapterModule/ChapterModule';
 import { ApiError } from '../../../core/http/ApiError';
-import { ChapterGraphStore, ReferencedError } from '../ChapterGraphStore';
+import { ChapterGraphStore } from '../ChapterGraphStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';
 import { buildGraph, ghostId } from '../canvas/buildGraph';
 import { mapDiagnostics, passageFieldPaths } from '../../../domain/diagnostics';
@@ -12,10 +13,11 @@ import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
 
 const setup = async (chapterId = 'village', saveDelayMs = 500) => {
     const { api, events, modules } = createMockModules();
-    const store = new ChapterGraphStore({ chapterId, modules, events, saveDelayMs });
+    const ui = createTestStoreUi();
+    const store = new ChapterGraphStore({ chapterId, modules, ui, saveDelayMs });
     const release = store.start();
     await vi.waitFor(() => expect(store.status).not.toBe('loading'));
-    return { api, chapter: modules.chapter, events, store, release };
+    return { api, chapter: modules.chapter, events, store, ui, release };
 };
 
 // lets the mock's setTimeout(0) event dispatch and its refetches settle
@@ -143,6 +145,20 @@ describe('ChapterGraphStore layout save', () => {
         expect(store.saveStatus).toBe('saved');
     });
 
+    it('keeps the moves after a failed save and writes them on release', async () => {
+        const { chapter, store, release } = await setup('village', 10_000);
+        const spy = vi.spyOn(chapter, 'saveChapterLayout').mockRejectedValueOnce(new Error('disk full'));
+        store.setPosition('village-thomas-intro', { x: 3, y: 4 });
+        await store.flushLayout();
+        expect(store.saveStatus).toBe('error');
+        expect(store.saveError).toBe('disk full');
+
+        release();
+        await vi.waitFor(() => expect(store.saveStatus).toBe('saved'));
+        expect(spy).toHaveBeenCalledTimes(2);
+        expect((await chapter.getChapterLayout('village')).passages['village-thomas-intro']).toEqual({ x: 3, y: 4 });
+    });
+
     it('refreshes the layout in place on a change event, keeping unsaved moves', async () => {
         const { chapter, store, release } = await setup('village', 10_000);
         store.setPosition('village-thomas-intro', { x: 1, y: 1 });
@@ -163,16 +179,16 @@ describe('ChapterGraphStore layout save', () => {
 describe('ChapterGraphStore characters', () => {
     it('summarises the remove-character confirmation with the passage count', async () => {
         const { store } = await setup('kingdom');
-        const annie = store.removeCharacterSummary('annie');
+        const annie = store.actions.removeCharacterSummary('annie');
         expect(annie).toMatchObject({ name: 'Annie', chapterTitle: 'Kingdom Chapter', passageCount: 2 });
         expect(annie.message).toBe('Remove Annie from Kingdom Chapter? This deletes 2 passages.');
-        expect(store.removeCharacterSummary('thomas').message).toBe(
+        expect(store.actions.removeCharacterSummary('thomas').message).toBe(
             'Remove Thomas from Kingdom Chapter? This deletes 1 passage.'
         );
     });
 
     it('removes a character and its passages, or reports the references on 409', async () => {
-        const { chapter, store } = await setup('kingdom');
+        const { chapter, store, ui } = await setup('kingdom');
 
         // annie's palace now links to thomas's visit: removing thomas must be refused
         const palace = (await chapter.getPassage('kingdom-annie-palace')) as TScreenPassageDto;
@@ -181,12 +197,16 @@ describe('ChapterGraphStore characters', () => {
         await chapter.updatePassage(palace.passageId, { version: palace.version, body });
         await store.refetchAll();
 
-        const refused = await store.removeCharacter('thomas').catch((e: unknown) => e);
-        expect(refused).toBeInstanceOf(ReferencedError);
-        expect((refused as ReferencedError).references.map((r) => r.passageId)).toEqual(['kingdom-annie-palace']);
+        const refused = await store.actions.removeCharacter('thomas');
+        expect(refused.status).toBe('referenced');
+        expect(ui.showReferences).toHaveBeenCalledTimes(1);
+        const [shown] = vi.mocked(ui.showReferences).mock.calls[0];
+        expect(shown.title).toBe('Thomas is still referenced');
+        expect(shown.references.map((r) => r.passageId)).toEqual(['kingdom-annie-palace']);
+        expect(ui.alert).not.toHaveBeenCalled();
         expect(store.passages.some((p) => p.characterId === 'thomas')).toBe(true);
 
-        await store.removeCharacter('annie');
+        expect((await store.actions.removeCharacter('annie')).status).toBe('ok');
         expect(store.chapterCharacters.map((c) => c.id)).toEqual(['thomas']);
         expect(store.passages.map((p) => p.passageId)).toEqual(['kingdom-thomas-visit']);
     });
@@ -194,7 +214,7 @@ describe('ChapterGraphStore characters', () => {
     it('adds a character, offers only the ones not in the chapter, and selects the start passage', async () => {
         const { store } = await setup('village');
         expect(store.availableCharacters.map((c) => c.id)).toEqual(['annie']);
-        await store.addCharacter('annie', 'start');
+        await store.actions.addCharacter('annie', 'start');
         expect(store.availableCharacters).toEqual([]);
         expect(store.passages.map((p) => p.passageId)).toContain('village-annie-start');
         expect(store.selectedId).toBe('village-annie-start');
@@ -203,12 +223,42 @@ describe('ChapterGraphStore characters', () => {
 
     it('creates and deletes a passage', async () => {
         const { store } = await setup('village');
-        await store.createPassage({ characterId: 'thomas', localId: 'lake', type: 'linear' });
+        await store.actions.createPassage({ characterId: 'thomas', localId: 'lake', type: 'linear' });
         expect(store.selectedId).toBe('village-thomas-lake');
         expect(store.chapterCharacters[0].passageCount).toBe(4);
-        await store.deletePassage('village-thomas-lake');
+        expect((await store.actions.deletePassage('village-thomas-lake')).status).toBe('ok');
         expect(store.passages.map((p) => p.passageId)).not.toContain('village-thomas-lake');
         expect(store.selectedId).toBeNull();
+    });
+
+    it('asks before deleting, and shows the references instead of deleting a linked passage', async () => {
+        const { store, ui } = await setup('village');
+        vi.mocked(ui.confirm).mockResolvedValueOnce(false);
+        await store.actions.confirmDeletePassage('village-thomas-forest');
+        expect(store.passages.map((p) => p.passageId)).toContain('village-thomas-forest');
+
+        await store.actions.confirmDeletePassage('village-thomas-forest');
+        expect(ui.confirm).toHaveBeenCalledTimes(2);
+        expect(ui.showReferences).toHaveBeenCalledWith(
+            expect.objectContaining({
+                title: 'village-thomas-forest is still referenced',
+                message: 'Nothing was deleted. These places still link to it:',
+            })
+        );
+        expect(store.passages.map((p) => p.passageId)).toContain('village-thomas-forest');
+    });
+
+    it('reloads the passages and alerts when the passage changed on disk', async () => {
+        const { chapter, store, ui } = await setup('village');
+        vi.spyOn(chapter, 'deletePassage').mockRejectedValueOnce(new ApiError(409, { error: 'stale' }));
+        const refetch = vi.spyOn(chapter, 'listPassages');
+
+        const result = await store.actions.deletePassage('village-thomas-forest');
+        expect(result.status).toBe('stale');
+        expect(refetch).toHaveBeenCalled();
+        expect(ui.alert).toHaveBeenCalledWith('stale (409)', 'Could not delete village-thomas-forest');
+        expect(ui.showReferences).not.toHaveBeenCalled();
+        expect(store.passages.map((p) => p.passageId)).toContain('village-thomas-forest');
     });
 });
 

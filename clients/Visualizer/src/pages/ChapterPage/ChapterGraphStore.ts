@@ -4,63 +4,41 @@ import {
     EMPTY_VERSION,
     type TChapterDto,
     type TChapterLayoutDto,
-    type TCreatePassageBody,
     type TPassageDto,
     type TPassageEdgeDto,
     type TProjectDto,
-    type TReferenceDto,
     type TSourceOwner,
 } from '@story/protocol';
 import type { TModules } from '../../app/useModules';
 import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
-import { ApiError } from '../../core/http/ApiError';
-import { isStaleError } from '../../core/http/staleConflict';
 import { displayText, extractEdges } from '../../domain/passageText';
 import type { TOption } from '../../domain/structure/option';
 import { getUiState, setUiState } from '../../core/uiState';
-import type { TSaveStatus } from '../../components/feedback/SaveStatus';
+import type { TAutoSaveStatus } from '../../core/AutoSaver';
+import { coalesce } from '../../utils/coalesce';
 import { BOX, GAP, placeMissing } from './canvas/autoLayout';
 import { buildGraph, type TGraph } from './canvas/buildGraph';
 import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
-import { coalesce } from '../../utils/coalesce';
+import { ChapterLayoutSaver } from './ChapterLayoutSaver';
+import { createChapterActions, type TChapterActions } from './chapterActions';
+import {
+    CHAPTER_UI_KEYS,
+    LAYOUT_SAVE_MS,
+    type IChapterActionsHost,
+    type IChapterLayoutHost,
+    type TChapterCharacter,
+    type TChapterGraphOptions,
+} from './chapterTypes';
 
-type TChapterGraphOptions = {
-    chapterId: string;
-    modules: Pick<TModules, 'chapter' | 'story'>;
-    events: StoryEvents;
-    saveDelayMs?: number;
-};
-
-type TRemoveCharacterSummary = {
-    characterId: string;
-    name: string;
-    chapterTitle: string;
-    passageCount: number;
-    passageIds: string[];
-    message: string;
-};
-
-export class ReferencedError extends Error {
-    constructor(readonly references: TReferenceDto[]) {
-        super('referenced');
-        this.name = 'ReferencedError';
-    }
-}
-
-export const uiKeys = {
-    camera: (chapterId: string) => `chapter:${chapterId}:camera`,
-    selected: (chapterId: string) => `chapter:${chapterId}:selected`,
-    editor: (chapterId: string) => `chapter:${chapterId}:editor`,
-};
-
-export class ChapterGraphStore {
+export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHost {
     readonly chapterId: string;
+    readonly actions: TChapterActions;
     private readonly chapters: ChapterModule;
     private readonly story: Pick<TModules['story'], 'getProject'>;
-    private readonly saveDelayMs: number;
+    private readonly layoutSaver: ChapterLayoutSaver;
     private readonly subscriptions: Subscriptions;
 
     status: 'loading' | 'ready' | 'error' = 'loading';
@@ -77,42 +55,37 @@ export class ChapterGraphStore {
 
     selectedId: string | null;
     editor: PassageEditorStore | null = null;
-    saveStatus: TSaveStatus = 'idle';
-    saveError: string | null = null;
 
-    private pendingMoves = new Map<string, TPoint>();
-    private saveTimer: ReturnType<typeof setTimeout> | null = null;
-    private saving: Promise<void> | null = null;
     private pendingEditorId: string | null;
 
-    constructor({ chapterId, modules, events, saveDelayMs = 500 }: TChapterGraphOptions) {
+    constructor({ chapterId, modules, ui, saveDelayMs = LAYOUT_SAVE_MS }: TChapterGraphOptions) {
         this.chapterId = chapterId;
         this.chapters = modules.chapter;
         this.story = modules.story;
+        this.layoutSaver = new ChapterLayoutSaver({ host: this, chapters: modules.chapter, delayMs: saveDelayMs });
+        this.actions = createChapterActions({ host: this, chapters: modules.chapter, ui });
         this.subscriptions = new Subscriptions({
-            events,
+            events: modules.events,
             subscribe: (events) => this.subscribe(events),
             resync: () => void this.refetchAll(),
-            acquire: () => [...this.watch(), () => this.stop()],
+            acquire: () => [...this.watch(), () => void this.layoutSaver.flush()],
             onStart: () => void this.load(),
         });
-        this.saveDelayMs = saveDelayMs;
-        this.selectedId = getUiState<string | null>(uiKeys.selected(chapterId), null);
-        this.pendingEditorId = getUiState<string | null>(uiKeys.editor(chapterId), null);
+        this.selectedId = getUiState<string | null>(CHAPTER_UI_KEYS.selected(chapterId), null);
+        this.pendingEditorId = getUiState<string | null>(CHAPTER_UI_KEYS.editor(chapterId), null);
 
         makeAutoObservable<
             ChapterGraphStore,
-            'chapters' | 'story' | 'pendingMoves' | 'saveTimer' | 'saving' | 'pendingEditorId'
+            'chapters' | 'story' | 'layoutSaver' | 'subscriptions' | 'pendingEditorId'
         >(
             this,
             {
+                actions: false,
                 chapters: false,
                 story: false,
-                pendingMoves: false,
-                saveTimer: false,
-                saving: false,
+                layoutSaver: false,
+                subscriptions: false,
                 pendingEditorId: false,
-                hasUnsavedLayout: false,
                 chapter: observable.ref,
                 passages: observable.ref,
                 rawEdges: observable.ref,
@@ -168,7 +141,7 @@ export class ChapterGraphStore {
         return this.chapter ? displayText(this.chapter.title, this.chapterId) : this.chapterId;
     }
 
-    get chapterCharacters(): { id: string; name: string; passageCount: number; passageIds: string[] }[] {
+    get chapterCharacters(): TChapterCharacter[] {
         return (this.chapter?.characters ?? []).map((c) => ({
             id: c.characterId,
             name: this.characterName(c.characterId),
@@ -180,6 +153,14 @@ export class ChapterGraphStore {
     get availableCharacters(): { id: string; name: string }[] {
         const inChapter = new Set(this.chapter?.characters.map((c) => c.characterId));
         return (this.project?.characters ?? []).filter((c) => !inChapter.has(c.id));
+    }
+
+    get saveStatus(): TAutoSaveStatus {
+        return this.layoutSaver.status;
+    }
+
+    get saveError(): string | null {
+        return this.layoutSaver.error;
     }
 
     get selectedPassage(): TPassageDto | null {
@@ -254,7 +235,7 @@ export class ChapterGraphStore {
 
     refetchChapter = coalesce(async () => {
         const chapter = await this.chapters.getChapter(this.chapterId).catch(() => null);
-        if (chapter) runInAction(() => (this.chapter = chapter));
+        if (chapter) this.setChapter(chapter);
     });
 
     refetchPassages = coalesce(async () => {
@@ -284,11 +265,12 @@ export class ChapterGraphStore {
         if (this.editor) this.editor.onExternal(passages.find((p) => p.passageId === this.editor?.passageId) ?? null);
     }
 
-    private applyLayout(layout: TChapterLayoutDto) {
-        this.layout = {
-            ...layout,
-            passages: { ...layout.passages, ...Object.fromEntries(this.pendingMoves) },
-        };
+    setChapter(chapter: TChapterDto) {
+        this.chapter = chapter;
+    }
+
+    applyLayout(layout: TChapterLayoutDto) {
+        this.layout = this.layoutSaver.withPendingMoves(layout);
         this.fillAutoPositions();
     }
 
@@ -302,7 +284,7 @@ export class ChapterGraphStore {
 
     select(passageId: string | null) {
         this.selectedId = passageId;
-        setUiState(uiKeys.selected(this.chapterId), passageId ?? undefined);
+        setUiState(CHAPTER_UI_KEYS.selected(this.chapterId), passageId ?? undefined);
     }
 
     openEditor(passageId: string) {
@@ -315,7 +297,7 @@ export class ChapterGraphStore {
             onSaved: (saved) => this.onPassageSaved(saved),
             onGone: () => this.closeEditor(),
         });
-        setUiState(uiKeys.editor(this.chapterId), passageId);
+        setUiState(CHAPTER_UI_KEYS.editor(this.chapterId), passageId);
         if (passage.type === 'finish') void this.loadFinishOptions(passage.characterId);
     }
 
@@ -340,7 +322,7 @@ export class ChapterGraphStore {
 
     closeEditor() {
         this.editor = null;
-        setUiState(uiKeys.editor(this.chapterId), undefined);
+        setUiState(CHAPTER_UI_KEYS.editor(this.chapterId), undefined);
     }
 
     private onPassageSaved(saved: TPassageDto) {
@@ -353,150 +335,19 @@ export class ChapterGraphStore {
 
     setPosition(passageId: string, p: TPoint) {
         const point = { x: Math.round(p.x), y: Math.round(p.y) };
-        this.pendingMoves.set(passageId, point);
         this.layout = {
             chapterId: this.chapterId,
             version: this.layout?.version ?? EMPTY_VERSION,
             passages: { ...(this.layout?.passages ?? {}), [passageId]: point },
         };
-        this.saveStatus = 'pending';
-        if (this.saveTimer) clearTimeout(this.saveTimer);
-        this.saveTimer = setTimeout(() => {
-            this.saveTimer = null;
-            void this.flushLayout();
-        }, this.saveDelayMs);
+        this.layoutSaver.move(passageId, point);
     }
 
-    get hasUnsavedLayout() {
-        return this.pendingMoves.size > 0 || this.saving !== null;
-    }
-
-    async flushLayout(): Promise<void> {
-        if (this.saveTimer) {
-            clearTimeout(this.saveTimer);
-            this.saveTimer = null;
-        }
-        if (this.saving) {
-            await this.saving;
-            if (this.pendingMoves.size > 0) return this.flushLayout();
-            return;
-        }
-        if (this.pendingMoves.size === 0) return;
-        this.saving = this.saveLayout().finally(() => (this.saving = null));
-        await this.saving;
-    }
-
-    private async saveLayout(attempt = 0): Promise<void> {
-        const moves = new Map(this.pendingMoves);
-        this.pendingMoves.clear();
-        runInAction(() => (this.saveStatus = 'saving'));
-        const known = new Set(this.passages.map((p) => p.passageId));
-        const base = this.layout?.passages ?? {};
-        // keep everything while passages are not loaded yet
-        const passages = Object.fromEntries(
-            Object.entries({ ...base, ...Object.fromEntries(moves) }).filter(
-                ([id]) => known.size === 0 || known.has(id)
-            )
-        );
-        try {
-            const saved = await this.chapters.saveChapterLayout(this.chapterId, {
-                version: this.layout?.version ?? EMPTY_VERSION,
-                passages,
-            });
-            runInAction(() => {
-                this.applyLayout(saved);
-                this.saveStatus = this.pendingMoves.size > 0 ? 'pending' : 'saved';
-                this.saveError = null;
-            });
-        } catch (e) {
-            // newer moves win
-            for (const [id, p] of moves) if (!this.pendingMoves.has(id)) this.pendingMoves.set(id, p);
-            const stale = this.chapters.staleChapterLayout(e);
-            if (stale && attempt === 0) {
-                // someone else wrote the layout: lay our moves over theirs and retry once
-                const current = stale.current;
-                runInAction(() =>
-                    this.applyLayout(current ?? { chapterId: this.chapterId, version: EMPTY_VERSION, passages: {} })
-                );
-                return this.saveLayout(1);
-            }
-            runInAction(() => {
-                this.saveStatus = 'error';
-                this.saveError = errorMessage(e);
-            });
-        }
-    }
-
-    async addCharacter(characterId: string, startPassageLocalId?: string): Promise<TChapterDto> {
-        const chapter = await this.chapters.addCharacter(this.chapterId, characterId, startPassageLocalId);
-        runInAction(() => (this.chapter = chapter));
-        await this.refetchPassages();
-        const start = `${this.chapterId}-${characterId}-${startPassageLocalId || 'intro'}`;
-        if (this.passages.some((p) => p.passageId === start)) this.select(start);
-        return chapter;
-    }
-
-    removeCharacterSummary(characterId: string): TRemoveCharacterSummary {
-        const entry = this.chapter?.characters.find((c) => c.characterId === characterId);
-        const passageCount = entry?.passageCount ?? 0;
-        const name = this.characterName(characterId);
-        const chapterTitle = this.chapterTitle;
-        const message =
-            passageCount === 1
-                ? _('Remove %s from %s? This deletes 1 passage.', name, chapterTitle)
-                : _('Remove %s from %s? This deletes %d passages.', name, chapterTitle, passageCount);
-        return { characterId, name, chapterTitle, passageCount, passageIds: entry?.passageIds ?? [], message };
-    }
-
-    async removeCharacter(characterId: string): Promise<void> {
-        const version = this.chapter?.version ?? EMPTY_VERSION;
-        try {
-            const chapter = await this.chapters.removeCharacter(this.chapterId, characterId, version);
-            runInAction(() => (this.chapter = chapter));
-        } catch (e) {
-            if (e instanceof ApiError && e.isReferenced) throw new ReferencedError(e.references);
-            if (isStaleError(e)) await this.refetchChapter();
-            throw e;
-        }
-        if (this.editor && this.editor.base.characterId === characterId) this.closeEditor();
-        await this.refetchPassages();
-    }
-
-    async createPassage(body: TCreatePassageBody): Promise<TPassageDto> {
-        const passage = await this.addPassage(body);
-        this.select(passage.passageId);
-        return passage;
-    }
-
-    async addPassage(body: TCreatePassageBody): Promise<TPassageDto> {
-        const passage = await this.chapters.createPassage(this.chapterId, body);
-        await Promise.all([this.refetchPassages(), this.refetchChapter()]);
-        return passage;
-    }
-
-    async deletePassage(passageId: string): Promise<void> {
-        const passage = this.passages.find((p) => p.passageId === passageId);
-        if (!passage) return;
-        try {
-            await this.chapters.deletePassage(passageId, passage.version);
-        } catch (e) {
-            if (e instanceof ApiError && e.isReferenced) throw new ReferencedError(e.references);
-            if (isStaleError(e)) await this.refetchPassages();
-            throw e;
-        }
-        if (this.editor?.passageId === passageId) {
-            this.editor.discard();
-            this.closeEditor();
-        }
-        if (this.selectedId === passageId) this.select(null);
-        await Promise.all([this.refetchPassages(), this.refetchChapter()]);
+    flushLayout(): Promise<void> {
+        return this.layoutSaver.flush();
     }
 
     sourceTarget(passageId?: string): { owner: TSourceOwner; id: string } {
         return passageId ? { owner: 'passage', id: passageId } : { owner: 'chapter', id: this.chapterId };
-    }
-
-    private stop() {
-        void this.flushLayout().catch(() => undefined);
     }
 }

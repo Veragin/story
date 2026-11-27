@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { observer } from 'mobx-react-lite';
 import { ButtonBase, styled, Tooltip } from '@mui/material';
 import { spacingCss } from '@story/ui';
@@ -10,14 +10,16 @@ import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SaveStatus } from '../../components/feedback/SaveStatus';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { openSourceEditor } from '../../features/SourceEditorDialog/openSourceEditor';
-import { ControlBar, PageContainer, router, useKey } from '../../shell';
-import { ChapterGraphStore } from './ChapterGraphStore';
 import {
-    confirmDeletePassage,
-    linkedPassageCreator,
-    openChapterInfoDialog,
-    openAddPassage,
-} from './chapterDialogs';
+    ControlBar,
+    PageContainer,
+    router,
+    storeUi,
+    useKey,
+    usePageStore,
+} from '../../shell';
+import { ChapterGraphStore } from './ChapterGraphStore';
+import { openChapterInfoDialog, openAddPassage } from './chapterDialogs';
 import { PassageEditor } from './PassageEditor/PassageEditor';
 import { ChapterGraphCanvas } from './canvas/ChapterGraphCanvas';
 import { ChapterOverview } from './ChapterOverview';
@@ -29,22 +31,15 @@ type TProps = {
 export const ChapterPage = observer(({ chapterId }: TProps) => {
     const modules = useModules();
     const { ai } = modules;
-    const [store] = useState(
-        () =>
-            new ChapterGraphStore({
-                chapterId,
-                modules,
-                events: modules.events,
-            })
+    const store = usePageStore(
+        () => new ChapterGraphStore({ chapterId, modules, ui: storeUi })
     );
-
-    useEffect(() => store.start(), [store]);
 
     useEffect(() => ai.passages.attachChapter(store), [ai, store]);
 
     useKey('Delete', () => {
         if (!store.selectedId) return false;
-        void confirmDeletePassage(store);
+        void store.actions.confirmDeletePassage();
         return true;
     });
     useKey('Enter', () => {
@@ -86,7 +81,7 @@ export const ChapterPage = observer(({ chapterId }: TProps) => {
                 />
                 <TooltipIconButton
                     title={_('Add passage')}
-                    onClick={() => openAddPassage(store)}
+                    onClick={() => void openAddPassage(store)}
                     icon={NoteAddIcon}
                     tone="inherit"
                 />
@@ -112,8 +107,7 @@ export const ChapterPage = observer(({ chapterId }: TProps) => {
                                     passageOptions={store.passages.map((p) => ({
                                         id: p.passageId,
                                     }))}
-                                    passageCreator={linkedPassageCreator(
-                                        store,
+                                    passageCreator={store.actions.passageCreator(
                                         store.editor.base.characterId
                                     )}
                                     finishOptions={store.finishOptions}
@@ -125,8 +119,7 @@ export const ChapterPage = observer(({ chapterId }: TProps) => {
                                     }))}
                                     onClose={() => store.closeEditor()}
                                     onDelete={() =>
-                                        void confirmDeletePassage(
-                                            store,
+                                        void store.actions.confirmDeletePassage(
                                             store.editor?.passageId
                                         )
                                     }

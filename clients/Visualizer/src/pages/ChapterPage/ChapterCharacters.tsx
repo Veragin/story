@@ -6,10 +6,14 @@ import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { FormSection } from '../../components/form/FormSection';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import type { ChapterGraphStore } from './ChapterGraphStore';
-import { confirmRemoveCharacter, openAddCharacter } from './chapterDialogs';
+import { askAddCharacter } from './chapterDialogs';
 import { hashColor, type THashHsl } from '../../utils/hashColor';
 
-const CHARACTER_HSL: THashHsl = { saturation: 65, lightness: 62, hue: 'mod360' };
+const CHARACTER_HSL: THashHsl = {
+    saturation: 65,
+    lightness: 62,
+    hue: 'mod360',
+};
 
 type TProps = {
     store: ChapterGraphStore;
@@ -23,7 +27,7 @@ export const ChapterCharacters = observer(({ store }: TProps) => (
                 action={
                     <Button
                         size="small"
-                        onClick={() => openAddCharacter(store)}
+                        onClick={() => void askAddCharacter(store)}
                     >
                         {_('Add character')}
                     </Button>
@@ -34,7 +38,9 @@ export const ChapterCharacters = observer(({ store }: TProps) => (
                 {store.chapterCharacters.map((c) => (
                     <SCharacter key={c.id}>
                         <SSwatch
-                            style={{ borderColor: hashColor(c.id, CHARACTER_HSL) }}
+                            style={{
+                                borderColor: hashColor(c.id, CHARACTER_HSL),
+                            }}
                         />
                         <span>
                             {c.name} —{' '}
@@ -46,7 +52,7 @@ export const ChapterCharacters = observer(({ store }: TProps) => (
                             title={_('Remove %s from this chapter', c.name)}
                             icon={PersonRemoveIcon}
                             onClick={() =>
-                                void confirmRemoveCharacter(store, c.id)
+                                void store.actions.confirmRemoveCharacter(c.id)
                             }
                         />
                     </SCharacter>

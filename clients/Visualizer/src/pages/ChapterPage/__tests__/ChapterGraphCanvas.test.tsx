@@ -6,8 +6,12 @@ import { createMockModules } from '../../../test-utils/mockModules';
 import { click, doubleClick, drag } from '../../../canvas/__tests__/helpers';
 import { get, mount, unmount } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { BOX } from '../canvas/autoLayout';
 import { ChapterGraphCanvas } from '../canvas/ChapterGraphCanvas';
+import { CHAPTER_UI_KEYS } from '../chapterTypes';
+import { loadCamera } from '../../../core/persistedCamera';
+import { isCameraState } from '../../../canvas';
 
 const CAMERA_OFFSET = 40;
 const PASSAGE_ID = 'kingdom-annie-intro';
@@ -29,11 +33,11 @@ describe('ChapterGraphCanvas', () => {
 
     beforeEach(async () => {
         sessionStorage.clear();
-        const { events, modules } = createMockModules();
+        const { modules } = createMockModules();
         store = new ChapterGraphStore({
             chapterId: 'kingdom',
             modules,
-            events,
+            ui: createTestStoreUi(),
         });
         release = store.start();
         await vi.waitFor(() => expect(store.status).not.toBe('loading'));
@@ -70,6 +74,23 @@ describe('ChapterGraphCanvas', () => {
         act(() => click(canvas, 5000, 5000));
         expect(store.selectedId).toBeNull();
         expect(store.editor?.passageId).toBe(PASSAGE_ID);
+    });
+
+    it('saves the camera on unmount and restores it on the next mount', () => {
+        const key = CHAPTER_UI_KEYS.camera('kingdom');
+        expect(loadCamera(key, isCameraState)).toBeNull();
+        unmount();
+        const saved = loadCamera(key, isCameraState);
+        expect(saved).toEqual({
+            x: -CAMERA_OFFSET,
+            y: -CAMERA_OFFSET,
+            zoom: 1,
+        });
+
+        mount(<ChapterGraphCanvas store={store} ai={ai} />);
+        canvas = get<HTMLCanvasElement>('canvas');
+        act(() => click(canvas, ...boxCenter(PASSAGE_ID)));
+        expect(store.selectedId).toBe(PASSAGE_ID);
     });
 
     it('selecting programmatically does not open the editor', () => {

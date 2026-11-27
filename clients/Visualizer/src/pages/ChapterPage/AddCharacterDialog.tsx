@@ -12,7 +12,7 @@ import { idError } from '../../components/dialog/idMessages';
 type TProps = {
     store: ChapterGraphStore;
     onClose: () => void;
-    onAdded?: (characterId: string) => void;
+    onAdded: (characterId: string) => void;
 };
 
 export const AddCharacterDialog = observer(
@@ -25,9 +25,11 @@ export const AddCharacterDialog = observer(
 
         const { busy, error, submit } = useDialogSubmit(
             async () => {
-                await store.addCharacter(characterId, startId || undefined);
-                onClose();
-                onAdded?.(characterId);
+                await store.actions.addCharacter(
+                    characterId,
+                    startId || undefined
+                );
+                onAdded(characterId);
             },
             { canSubmit }
         );

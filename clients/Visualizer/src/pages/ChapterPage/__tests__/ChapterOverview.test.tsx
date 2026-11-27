@@ -14,6 +14,7 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
+import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { ChapterOverview } from '../ChapterOverview';
 
 // lets the mock's setTimeout(0) event dispatch and its refetches settle
@@ -33,7 +34,7 @@ describe('ChapterOverview', () => {
         store = new ChapterGraphStore({
             chapterId: 'village',
             modules,
-            events: modules.events,
+            ui: createTestStoreUi(),
         });
         release = store.start();
         await vi.waitFor(() => expect(store.status).not.toBe('loading'));

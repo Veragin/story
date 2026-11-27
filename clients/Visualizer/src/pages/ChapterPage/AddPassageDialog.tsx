@@ -25,11 +25,12 @@ const PASSAGE_TYPE_LABELS: Record<TPassageType, () => string> = {
 type TProps = {
     store: ChapterGraphStore;
     onClose: () => void;
-    onAddCharacter: (onAdded: (characterId: string) => void) => void;
+    onCreated: (passageId: string) => void;
+    onAddCharacter: () => Promise<string | null>;
 };
 
 export const AddPassageDialog = observer(
-    ({ store, onClose, onAddCharacter }: TProps) => {
+    ({ store, onClose, onCreated, onAddCharacter }: TProps) => {
         const characters = store.chapterCharacters;
         const [characterId, setCharacterId] = useState(characters[0]?.id ?? '');
         const [type, setType] = useState<TPassageType>('screen');
@@ -46,18 +47,20 @@ export const AddPassageDialog = observer(
             localError === null &&
             !exists;
 
-        const addCharacter = () => onAddCharacter(setCharacterId);
+        const addCharacter = async () => {
+            const added = await onAddCharacter();
+            if (added) setCharacterId(added);
+        };
 
         const { busy, error, submit } = useDialogSubmit(
             async () => {
-                const passage = await store.createPassage({
+                const passage = await store.actions.createPassage({
                     characterId,
                     localId,
                     type,
                     title: titleId.title.trim(),
                 });
-                onClose();
-                store.openEditor(passage.passageId);
+                onCreated(passage.passageId);
             },
             { canSubmit }
         );
@@ -87,7 +90,7 @@ export const AddPassageDialog = observer(
                             <Button
                                 color="inherit"
                                 size="small"
-                                onClick={addCharacter}
+                                onClick={() => void addCharacter()}
                             >
                                 {_('Add character')}
                             </Button>
@@ -112,7 +115,7 @@ export const AddPassageDialog = observer(
                                     title={_('Add character')}
                                     icon={PersonAddIcon}
                                     data-action="add-character"
-                                    onClick={addCharacter}
+                                    onClick={() => void addCharacter()}
                                 />
                             }
                             dataField="characterId"
