@@ -43,9 +43,9 @@ clients/
     src/pages/        MapPage, TimelinePage, ChapterPage, EntitiesPage, StructurePage, EnginePage, SettingsPage
     src/stores/       shared stores: StructureStore (literals, classes, types), EntityStore (entity and catalog lists), DraftResource
     src/pages/MapPage/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
-    src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/
+    src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/, ChapterInfoForm/, git/, AiSidebar/
     src/components/   basic shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (CodeEditor), list/, buttons/, dialog/, feedback/, layout/
-    src/domain/       non-UI story logic: values/ (value logic), structure/ (StructureContext, typeRefs)
+    src/domain/       non-UI story logic: values/ (value logic), structure/ (StructureContext, typeRefs), diagnostics.ts
     src/core/, src/utils/, src/app/  uiState; generic helpers; the entry (main.tsx), AppProviders and theme
   LandingPage/ @story/visualizer-landing-page  the story list, React + MobX, Vite on :8153
     src/api.ts        typed client over GLOBAL_ROUTES (+ a story's /info)

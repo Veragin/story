@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import { HintText } from '../../components/feedback/HintText';
-import { GitSettingsForm } from '../../git/GitSettingsForm';
+import { GitSettingsForm } from '../../features/git/GitSettingsForm';
 import type { GitStore } from '../../git/GitStore';
 
 type TProps = {

@@ -2,7 +2,7 @@ import { action, computed, makeObservable, observable, reaction, runInAction, to
 import type { TDiagnosticDto, TPassageDto, TPassageType, TUpdatePassageBody } from '@story/protocol';
 import { ApiError, errorMessage, type TVisualizerApi } from '../../../api';
 import { getUiState, removeUiState, setUiState } from '../../../core/uiState';
-import { mapDiagnostics, passageFieldPaths, type TDiagnosticIndex } from '../editor/diagnostics';
+import { mapDiagnostics, passageFieldPaths, type TDiagnosticIndex } from '../../../domain/diagnostics';
 
 const EDITABLE_FIELDS: Record<TPassageType, readonly string[]> = {
     start: ['docComment', 'execute', 'description', 'nextPassageId'],

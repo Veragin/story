@@ -6,7 +6,7 @@ import { ReferencedError, type ChapterGraphStore } from './ChapterGraphStore';
 import { AddCharacterDialog } from './AddCharacterDialog';
 import { AddPassageDialog } from './AddPassageDialog';
 import { ReferencesDialog } from '../../features/resourceEditor/ReferencesDialog';
-import { ChapterInfoDialog } from './ChapterInfoForm/ChapterInfoDialog';
+import { ChapterInfoDialog } from '../../features/ChapterInfoForm/ChapterInfoDialog';
 import { passageIdPrefix } from './dialogUtils';
 import type { TPassageCreator } from './PassageEditor/types';
 

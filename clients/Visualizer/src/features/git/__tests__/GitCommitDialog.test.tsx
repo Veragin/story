@@ -1,0 +1,151 @@
+import '@story/shared';
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiEvents, createMockApi, type TMockApi } from '../../../api';
+import {
+    $,
+    $$,
+    click,
+    get,
+    mountAsync,
+    typeInto,
+    unmount,
+} from '../../../test-utils/dom';
+import { settle } from '../../../stores/__tests__/mockStores';
+import { GitCommitDialog } from '../GitCommitDialog';
+import { GitStore } from '../../../git/GitStore';
+
+describe('GitCommitDialog', () => {
+    let api: TMockApi;
+    let store: GitStore;
+    let release: () => void;
+    let onClose: ReturnType<typeof vi.fn<() => void>>;
+    let onCommitted: ReturnType<typeof vi.fn<() => void>>;
+
+    beforeEach(async () => {
+        const events = new ApiEvents({ createEventSource: undefined });
+        api = createMockApi({ events });
+        store = new GitStore({ api, events, refreshDelayMs: 0 });
+        release = store.start();
+        await settle();
+        await store.setup({
+            remoteUrl: 'https://example.com/story.git',
+            branch: 'main',
+            initial: 'push',
+        });
+        const layout = await api.getTimelineLayout();
+        await api.updateTimelineLayout(layout);
+        await settle();
+        onClose = vi.fn<() => void>();
+        onCommitted = vi.fn<() => void>();
+        await mountAsync(
+            <GitCommitDialog
+                store={store}
+                onClose={onClose}
+                onCommitted={onCommitted}
+            />
+        );
+    });
+
+    afterEach(() => {
+        unmount();
+        release();
+    });
+
+    const submit = () =>
+        act(async () => {
+            click('[role=dialog] button[type=submit]');
+            await settle();
+        });
+
+    it('lists the changes by kind, needs a message, and commits and pushes', async () => {
+        expect(get('[data-kind=modified]').textContent).toContain(
+            'data/layout/timeline.ts'
+        );
+        expect(
+            get<HTMLButtonElement>('[role=dialog] button[type=submit]').disabled
+        ).toBe(true);
+        expect(
+            get<HTMLInputElement>('input[aria-label="Push after commit"]')
+                .checked
+        ).toBe(true);
+
+        typeInto(
+            get<HTMLTextAreaElement>('textarea[aria-label=Message]'),
+            'Tidy the timeline'
+        );
+        await submit();
+
+        expect(onCommitted).toHaveBeenCalled();
+        expect(onClose).not.toHaveBeenCalled();
+        expect(store.dirty).toBe(false);
+        expect(store.status?.ahead).toBe(0);
+    });
+
+    it('commits only the checked files, every file checked by default', async () => {
+        await act(async () => {
+            const chapterLayout = await api.getChapterLayout('village');
+            await api.updateChapterLayout('village', chapterLayout);
+            await settle();
+        });
+        const boxes = $$<HTMLInputElement>('[data-path] input[type=checkbox]');
+        expect(boxes.map((b) => b.checked)).toEqual([true, true]);
+        const chapterPath = store.status?.changes.find(
+            (c) => c.path !== 'data/layout/timeline.ts'
+        )?.path;
+        expect(chapterPath).toBeDefined();
+
+        act(() => click('input[aria-label="data/layout/timeline.ts"]'));
+        expect(
+            get<HTMLInputElement>('input[aria-label="data/layout/timeline.ts"]')
+                .checked
+        ).toBe(false);
+        typeInto(
+            get<HTMLTextAreaElement>('textarea[aria-label=Message]'),
+            'Only the chapter'
+        );
+        await submit();
+
+        expect(onCommitted).toHaveBeenCalled();
+        expect(store.status?.changes).toEqual([
+            { path: 'data/layout/timeline.ts', kind: 'modified' },
+        ]);
+    });
+
+    it('cannot commit with every file unchecked', () => {
+        typeInto(
+            get<HTMLTextAreaElement>('textarea[aria-label=Message]'),
+            'Nothing'
+        );
+        act(() => click('input[aria-label="data/layout/timeline.ts"]'));
+        expect(
+            get<HTMLButtonElement>('[role=dialog] button[type=submit]').disabled
+        ).toBe(true);
+    });
+
+    it('shows a rejected push and recovers with pull then push', async () => {
+        api.simulateRemoteGitCommit({ subject: 'From elsewhere' });
+        typeInto(
+            get<HTMLTextAreaElement>('textarea[aria-label=Message]'),
+            'Local work'
+        );
+        await submit();
+
+        expect(onCommitted).not.toHaveBeenCalled();
+        expect(get('[role=dialog]').textContent).toContain(
+            'Committed locally, but the push failed'
+        );
+        expect($('textarea[aria-label=Message]')).toBeNull();
+        const pullThenPush = $$('[role=dialog] button').find(
+            (b) => b.textContent === 'Pull then push'
+        );
+        expect(pullThenPush).toBeDefined();
+
+        await act(async () => {
+            pullThenPush?.click();
+            await settle();
+        });
+        expect(onCommitted).toHaveBeenCalled();
+        expect(store.status).toMatchObject({ ahead: 0, behind: 0 });
+    });
+});

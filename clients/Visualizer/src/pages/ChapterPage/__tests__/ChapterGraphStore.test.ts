@@ -5,7 +5,7 @@ import { ApiError, ApiEvents, createMockApi, type TMockApi } from '../../../api'
 import { ChapterGraphStore, ReferencedError } from '../ChapterGraphStore';
 import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';
 import { buildGraph, ghostId } from '../canvas/buildGraph';
-import { mapDiagnostics, passageFieldPaths } from '../editor/diagnostics';
+import { mapDiagnostics, passageFieldPaths } from '../../../domain/diagnostics';
 import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
 
 const setup = (chapterId = 'village', saveDelayMs = 500) => {

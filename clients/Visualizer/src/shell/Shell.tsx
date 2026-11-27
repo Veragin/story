@@ -15,7 +15,7 @@ import { StructurePage } from '../pages/StructurePage/StructurePage';
 import { SettingsPage } from '../pages/SettingsPage/SettingsPage';
 import { StructureContext } from '../domain/structure/structureContext';
 import { aiStore, structureStore } from '../context';
-import { AiSidebar } from '../ai/AiSidebar';
+import { AiSidebar } from '../features/AiSidebar/AiSidebar';
 
 // CodeMirror stays out of the main bundle until the tab opens
 const EnginePage = lazy(async () => ({

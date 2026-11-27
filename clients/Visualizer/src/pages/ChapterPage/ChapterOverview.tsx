@@ -14,8 +14,8 @@ import { SidebarToolbar } from '../../components/layout/SidebarToolbar';
 import type { ChapterGraphStore } from './ChapterGraphStore';
 import { ChapterCharacters } from './ChapterCharacters';
 import { ChapterHeading } from './ChapterHeading';
-import { ChapterInfoAlerts } from './ChapterInfoForm/ChapterInfoAlerts';
-import { useChapterInfoEditor } from './ChapterInfoForm/useChapterInfoEditor';
+import { ChapterInfoAlerts } from '../../features/ChapterInfoForm/ChapterInfoAlerts';
+import { useChapterInfoEditor } from '../../features/ChapterInfoForm/useChapterInfoEditor';
 
 type TProps = {
     store: ChapterGraphStore;

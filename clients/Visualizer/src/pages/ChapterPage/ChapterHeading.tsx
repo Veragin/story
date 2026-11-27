@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { isCode } from '@story/protocol';
 import { SidebarHeading } from '../../components/layout/SidebarHeading';
-import type { ChapterInfoEditorStore } from './ChapterInfoForm/ChapterInfoEditorStore';
+import type { ChapterInfoEditorStore } from '../../features/ChapterInfoForm/ChapterInfoEditorStore';
 
 type TProps = {
     editor: ChapterInfoEditorStore;

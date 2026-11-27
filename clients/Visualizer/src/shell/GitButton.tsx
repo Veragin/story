@@ -3,8 +3,8 @@ import { Badge, IconButton, styled, Tooltip } from '@mui/material';
 import CallSplitIcon from '@mui/icons-material/CallSplit';
 import { observer } from 'mobx-react-lite';
 import { gitStore } from '../context';
-import { GitMenu } from '../git/GitMenu';
-import { openGitSettings } from '../git/gitDialogs';
+import { GitMenu } from '../features/git/GitMenu';
+import { openGitSettings } from '../features/git/gitDialogs';
 
 export const GitButton = observer(() => {
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
