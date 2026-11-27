@@ -10,7 +10,7 @@ import AdsClickIcon from '@mui/icons-material/AdsClick';
 import { spacingCss } from '@story/ui';
 import type { MapStore } from '../MapStore';
 import type { TTileTool } from '../types';
-import { Panel } from '../../components/layout/Panel';
+import { Panel } from '../../../../components/layout/Panel';
 import { Palette } from './Palette/Palette';
 import { EditWidget } from './EditWidget';
 

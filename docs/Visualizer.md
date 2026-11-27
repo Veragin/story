@@ -127,7 +127,6 @@ pages/      Map, Timeline, Chapter, Entities, Structure, Engine (each has a MobX
 stores/     the shared stores: StructureStore, EntityStore, DraftResource, writeResult (singletons in context.ts)
 git/        GitStore (singleton `gitStore` in context.ts), GitMenu, the commit / branch / history / settings dialogs (gitDialogs.tsx)
 ai/         AiStore (singleton `aiStore` in context.ts), AiSidebar and its parts, aiCommands (see AI agent)
-MapEditor/  hex tile renderer ported from mapMaker, used by the Map page
 features/   UI parts used by more than one page: resourceEditor/ (EditorHeader, SaveControls, ConflictAlert, Notices,
             DiagnosticsList, ReferencesDialog, …), valueEditors/ (ValueEditor, ObjectEditor, ArrayEditor, FunctionEditor,
             maybeCode/, time/), StructureEditor/, ImageEditor/, SourceEditorDialog/
@@ -194,8 +193,8 @@ The story list and the way into every story: http://localhost:8153 in dev, `/` i
 
 Behaviour that is settled (keep it unless the user asks otherwise):
 
-- **Map** (`pages/Map/`, `MapEditor/`)
-    - Two stacked canvases share one `Camera`: the hex tiles (`MapEditor/MapEngine/Draw.ts`) and the Locations `Scene` on top (`LocationsLayer.ts`). The Locations scene owns WASD/arrow input in every mode; in tiles mode its canvas is click-through.
+- **Map** (`pages/Map/`, tiles in `pages/Map/tiles/`)
+    - Two stacked canvases share one `Camera`: the hex tiles (`pages/Map/tiles/MapEngine/Draw.ts`) and the Locations `Scene` on top (`LocationsLayer.ts`). The Locations scene owns WASD/arrow input in every mode; in tiles mode its canvas is click-through.
     - Modes:
         - `view`: read-only map. Clicking a location opens the right sidebar (`LocationSidebar`: its fields as label / text, then **Open** or **Add map**, **Edit** (the location modal, editable) and **Delete**). Double-click opens the location's map, or asks for a size and adds one.
         - `locations`: polygon editing, plus a toolbar with add, colour, open and delete.

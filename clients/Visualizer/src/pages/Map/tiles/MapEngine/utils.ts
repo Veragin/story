@@ -1,4 +1,4 @@
-import type { TRect, TSize } from '../../canvas';
+import type { TRect, TSize } from '../../../../canvas/index';
 import type { TMapDocument, TTile } from '../types';
 import { HEX_RADIUS, MAP_TILE_AVG_HEIGHT, MAP_TILE_WIDTH, MINIMAP_RATIO } from './constants';
 

@@ -1,12 +1,12 @@
 import { observer } from 'mobx-react-lite';
 import EditIcon from '@mui/icons-material/Edit';
 import { Row } from '@story/ui';
-import { AddButton } from '../../../components/buttons/AddButton';
-import { DeleteButton } from '../../../components/buttons/DeleteButton';
-import { TooltipIconButton } from '../../../components/buttons/TooltipIconButton';
+import { AddButton } from '../../../../../components/buttons/AddButton';
+import { DeleteButton } from '../../../../../components/buttons/DeleteButton';
+import { TooltipIconButton } from '../../../../../components/buttons/TooltipIconButton';
 import type { MapStore } from '../../MapStore';
-import { PanelSection } from '../../../components/layout/PanelSection';
-import { List } from './List';
+import { PanelSection } from '../../../../../components/layout/PanelSection';
+import { PaletteList } from './PaletteList';
 import { Color } from './Color';
 import { BrushSizeSlider } from '../BrushSizeSlider';
 
@@ -50,7 +50,7 @@ export const ColorPicker = observer(
                     </Row>
                 }
             >
-                <List role="listbox" aria-label={_('Tile type')}>
+                <PaletteList role="listbox" aria-label={_('Tile type')}>
                     {Object.entries(palette).map(([colorId, entry]) => (
                         <Color
                             key={colorId}
@@ -60,7 +60,7 @@ export const ColorPicker = observer(
                             onClick={() => mapStore.setSelectedColorId(colorId)}
                         />
                     ))}
-                </List>
+                </PaletteList>
             </PanelSection>
         );
     }

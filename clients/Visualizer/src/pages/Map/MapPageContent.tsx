@@ -7,7 +7,7 @@ import { LoadErrorState } from '../../components/feedback/LoadErrorState';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { ReferenceList } from '../../features/resourceEditor/ReferenceList';
 import { ActionRow } from '../../components/layout/ActionRow';
-import { TileTools } from '../../MapEditor/components/TileTools';
+import { TileTools } from './tiles/components/TileTools';
 import type { MapPageStore } from './MapPageStore';
 import { MapControlBar } from './MapControlBar';
 import { MapCanvas } from './MapCanvas';

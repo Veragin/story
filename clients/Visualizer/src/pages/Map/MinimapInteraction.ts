@@ -1,7 +1,7 @@
 import { reaction } from 'mobx';
 import type { ISceneInteraction, Scene, TPoint, TScenePointerEvent } from '../../canvas';
-import { minimapSize } from '../../MapEditor/MapEngine/utils';
-import type { MapStore } from '../../MapEditor/MapStore';
+import { minimapSize } from './tiles/MapEngine/utils';
+import type { MapStore } from './tiles/MapStore';
 
 // the minimap is drawn on the tiles canvas below the scene, so the scene leaves its corner clear and claims its input
 export class MinimapInteraction implements ISceneInteraction {

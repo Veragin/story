@@ -1,7 +1,7 @@
 import { styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 
-export const List = styled('div')`
+export const PaletteList = styled('div')`
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-content: start;

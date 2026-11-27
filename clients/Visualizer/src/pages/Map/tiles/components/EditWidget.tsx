@@ -1,9 +1,9 @@
 import { observer } from 'mobx-react-lite';
 import type { MapStore } from '../MapStore';
-import { HintText } from '../../components/feedback/HintText';
-import { FormFields } from '../../components/form/FormFields';
-import { FormTextInput } from '../../components/form/FormTextInput';
-import { PanelSection } from '../../components/layout/PanelSection';
+import { HintText } from '../../../../components/feedback/HintText';
+import { FormFields } from '../../../../components/form/FormFields';
+import { FormTextInput } from '../../../../components/form/FormTextInput';
+import { PanelSection } from '../../../../components/layout/PanelSection';
 
 type TProps = {
     mapStore: MapStore;

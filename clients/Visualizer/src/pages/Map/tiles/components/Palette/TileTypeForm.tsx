@@ -2,11 +2,11 @@ import { useState, type FormEvent } from 'react';
 import { Button } from '@mui/material';
 import type { MapStore } from '../../MapStore';
 import { isPaletteNameTaken } from '../../palette';
-import { FormColorInput } from '../../../components/form/FormColorInput';
-import { FormFields } from '../../../components/form/FormFields';
-import { FormTextInput } from '../../../components/form/FormTextInput';
-import { ActionRow } from '../../../components/layout/ActionRow';
-import { PanelSection } from '../../../components/layout/PanelSection';
+import { FormColorInput } from '../../../../../components/form/FormColorInput';
+import { FormFields } from '../../../../../components/form/FormFields';
+import { FormTextInput } from '../../../../../components/form/FormTextInput';
+import { ActionRow } from '../../../../../components/layout/ActionRow';
+import { PanelSection } from '../../../../../components/layout/PanelSection';
 
 type TProps = {
     mapStore: MapStore;

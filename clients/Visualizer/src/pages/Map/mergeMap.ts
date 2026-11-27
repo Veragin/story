@@ -1,17 +1,9 @@
 import type { TMapDto } from '@story/protocol';
-import { createDefaultMapData } from '../../MapEditor/createDefaultMapData';
-import type { TMapDocument, TMapTile } from '../../MapEditor/types';
+import { createDefaultMapData } from './tiles/createDefaultMapData';
+import type { TMapDocument, TMapTile } from './tiles/types';
 
-export const toMapDocument = ({
-    mapId,
-    title,
-    width,
-    height,
-    data,
-    palette,
-    locations,
-    maps,
-}: TMapDto): TMapDocument => structuredClone({ mapId, title, width, height, data, palette, locations, maps });
+export const toMapDocument = ({ mapId, title, width, height, data, palette, locations, maps }: TMapDto): TMapDocument =>
+    structuredClone({ mapId, title, width, height, data, palette, locations, maps });
 
 const sameTile = (a: TMapTile | undefined, b: TMapTile | undefined) =>
     a?.tile === b?.tile && (a?.label ?? '') === (b?.label ?? '') && (a?.description ?? '') === (b?.description ?? '');

@@ -7,7 +7,7 @@ import { FormNumberInput } from '../../components/form/FormNumberInput';
 import {
     DEFAULT_MAP_HEIGHT,
     DEFAULT_MAP_WIDTH,
-} from '../../MapEditor/createDefaultMapData';
+} from './tiles/createDefaultMapData';
 import type { TMapSize } from './MapPageStore';
 
 const sideError = (n: number) => {
@@ -24,11 +24,7 @@ type TProps = {
     onClose: () => void;
 };
 
-export const MapSizeDialog = ({
-    locationName,
-    onConfirm,
-    onClose,
-}: TProps) => {
+export const MapSizeDialog = ({ locationName, onConfirm, onClose }: TProps) => {
     const [width, setWidth] = useState(DEFAULT_MAP_WIDTH);
     const [height, setHeight] = useState(DEFAULT_MAP_HEIGHT);
     const widthError = sideError(width);

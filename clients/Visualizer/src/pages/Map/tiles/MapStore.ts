@@ -1,6 +1,6 @@
 import { action, makeObservable, observable } from 'mobx';
-import type { Camera, TPoint, TSize } from '../canvas';
-import { getUiState, setUiState } from '../ui-state';
+import type { Camera, TPoint, TSize } from '../../../canvas/index';
+import { getUiState, setUiState } from '../../../ui-state';
 import { Draw } from './MapEngine/Draw';
 import { MouseListener } from './MapEngine/MouseListener';
 import { MAX_BRUSH_SIZE } from './MapEngine/constants';

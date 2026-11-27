@@ -1,6 +1,6 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Camera } from '../../canvas';
+import { Camera } from '../../../../canvas/index';
 import {
     createCanvas,
     fire,
@@ -8,7 +8,7 @@ import {
     installFrames,
     pendingFrames,
     uninstallFrames,
-} from '../../canvas/__tests__/helpers';
+} from '../../../../canvas/__tests__/helpers';
 import { createDefaultMapData } from '../createDefaultMapData';
 import { MapStore, type IMapHost } from '../MapStore';
 import { computeTileIndex, computeTilePos, findNeighbor, mapWorldBounds } from '../MapEngine/utils';

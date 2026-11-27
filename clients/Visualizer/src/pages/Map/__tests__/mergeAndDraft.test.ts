@@ -1,7 +1,7 @@
 import '@story/shared';
 import { describe, expect, it } from 'vitest';
 import type { TLocationDto } from '@story/protocol';
-import { createDefaultMapData } from '../../../MapEditor/createDefaultMapData';
+import { createDefaultMapData } from '../tiles/createDefaultMapData';
 import { mergeMaps } from '../mergeMap';
 import { locationPatch, rebaseDraft, toLocalCharacters, toLocationDraft } from '../LocationEditor/draft';
 

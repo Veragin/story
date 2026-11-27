@@ -42,7 +42,7 @@ clients/
     src/shell/        top bar, hash router, control-bar slot, modals, keyboard helper
     src/pages/        Map, Timeline, Chapter, Entities, Structure
     src/stores/       shared stores: StructureStore (literals, classes, types), EntityStore (entity and catalog lists), DraftResource
-    src/MapEditor/    the hex tile renderer (ported from mapMaker), used by the Map page
+    src/pages/Map/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
     src/components/   shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (code-aware wrappers, SourceEditorDialog), editors/, buttons/, dialog/, feedback/, layout/
     src/values/, src/structure/, src/hooks/  non-UI value logic, StructureContext, useRowList
   LandingPage/ @story/visualizer-landing-page  the story list, React + MobX, Vite on :8153

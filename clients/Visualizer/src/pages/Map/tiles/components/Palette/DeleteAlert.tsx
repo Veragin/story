@@ -1,7 +1,7 @@
 import { Button, styled } from '@mui/material';
 import type { MapStore } from '../../MapStore';
-import { ActionRow } from '../../../components/layout/ActionRow';
-import { PanelSection } from '../../../components/layout/PanelSection';
+import { ActionRow } from '../../../../../components/layout/ActionRow';
+import { PanelSection } from '../../../../../components/layout/PanelSection';
 
 type TProps = {
     mapStore: MapStore;

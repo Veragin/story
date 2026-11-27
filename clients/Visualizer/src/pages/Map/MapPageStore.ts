@@ -11,11 +11,11 @@ import {
 import { isOneOf } from '@story/shared';
 import { ApiError, displayText, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
 import { Camera, type TCameraState, type TPoint, type TSize } from '../../canvas';
-import { createDefaultMapData } from '../../MapEditor/createDefaultMapData';
-import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from '../../MapEditor/MapEngine/constants';
-import { mapWorldBounds } from '../../MapEditor/MapEngine/utils';
-import { MapStore, type IMapHost } from '../../MapEditor/MapStore';
-import type { TMapDocument } from '../../MapEditor/types';
+import { createDefaultMapData } from './tiles/createDefaultMapData';
+import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from './tiles/MapEngine/constants';
+import { mapWorldBounds } from './tiles/MapEngine/utils';
+import { MapStore, type IMapHost } from './tiles/MapStore';
+import type { TMapDocument } from './tiles/types';
 import type { TConfirmOptions } from '../../shell/modals';
 import { getUiState, setUiState } from '../../ui-state';
 import type { TSaveStatus } from '../../components/feedback/SaveStatus';

@@ -1,4 +1,4 @@
-import type { Camera, TPoint } from '../../canvas';
+import type { Camera, TPoint } from '../../../../canvas/index';
 import type { MapStore } from '../MapStore';
 import { computeTileIndex, isInsideMap } from './utils';
 
