@@ -25,6 +25,7 @@ import { buildGraph, type TGraph } from './canvas/buildGraph';
 import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
+import { coalesce } from '../../utils/coalesce';
 
 type TChapterGraphOptions = {
     chapterId: string;
@@ -53,29 +54,6 @@ export const uiKeys = {
     camera: (chapterId: string) => `chapter:${chapterId}:camera`,
     selected: (chapterId: string) => `chapter:${chapterId}:selected`,
     editor: (chapterId: string) => `chapter:${chapterId}:editor`,
-};
-
-// a call while in flight queues exactly one more run
-const coalesce = (fn: () => Promise<void>) => {
-    let running: Promise<void> | null = null;
-    let again = false;
-    return (): Promise<void> => {
-        if (running) {
-            again = true;
-            return running;
-        }
-        running = (async () => {
-            try {
-                do {
-                    again = false;
-                    await fn();
-                } while (again);
-            } finally {
-                running = null;
-            }
-        })();
-        return running;
-    };
 };
 
 export class ChapterGraphStore {

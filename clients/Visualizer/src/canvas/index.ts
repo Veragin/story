@@ -1,6 +1,6 @@
 export * from './types';
 export * as geometry from './geometry';
-export { Camera, type TCameraListener, type TCameraOptions, type TCameraState } from './Camera';
+export { Camera, isCameraState, type TCameraListener, type TCameraOptions, type TCameraState } from './Camera';
 export { Emitter } from './Emitter';
 export { isTypingTarget } from './input';
 export { measureTextWidth, wrapText, drawTextBlock } from './text';

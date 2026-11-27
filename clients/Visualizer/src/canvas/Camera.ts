@@ -4,6 +4,18 @@ import type { TPoint, TRect, TSize } from './types';
 // `x`/`y` is the world point at the screen's top-left; screen = (world - {x, y}) * zoom
 export type TCameraState = { x: number; y: number; zoom: number };
 
+export const isCameraState = (v: unknown): v is TCameraState =>
+    typeof v === 'object' &&
+    v !== null &&
+    'x' in v &&
+    'y' in v &&
+    'zoom' in v &&
+    Number.isFinite(v.x) &&
+    Number.isFinite(v.y) &&
+    typeof v.zoom === 'number' &&
+    Number.isFinite(v.zoom) &&
+    v.zoom > 0;
+
 export type TCameraOptions = Partial<TCameraState> & {
     minZoom?: number;
     maxZoom?: number;

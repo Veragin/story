@@ -1,5 +1,5 @@
 import { makeAutoObservable, observable } from 'mobx';
-import { Camera, type TCameraState, type TPoint, type TSize } from '../../canvas';
+import { Camera, isCameraState, type TCameraState, type TPoint, type TSize } from '../../canvas';
 import { loadCamera, persistCamera } from '../../core/persistedCamera';
 import { MAP_BORDER, MAX_ZOOM, MIN_ZOOM } from './tiles/MapEngine/constants';
 import { mapWorldBounds } from './tiles/MapEngine/utils';
@@ -11,18 +11,6 @@ type TMapViewportOptions = {
     persist: boolean;
     map: () => TMapDocument | null;
 };
-
-const isCameraState = (v: unknown): v is TCameraState =>
-    typeof v === 'object' &&
-    v !== null &&
-    'x' in v &&
-    'y' in v &&
-    'zoom' in v &&
-    Number.isFinite(v.x) &&
-    Number.isFinite(v.y) &&
-    typeof v.zoom === 'number' &&
-    Number.isFinite(v.zoom) &&
-    v.zoom > 0;
 
 const clamp = (v: number, lo: number, hi: number) => (lo > hi ? v : Math.min(hi, Math.max(lo, v)));
 
