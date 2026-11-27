@@ -12,7 +12,7 @@ import {
 } from '../../../canvas/__tests__/helpers';
 import { TimelineView } from '../canvas/TimelineView';
 import { STRIP_HEIGHT } from '../canvas/TimeStripShape';
-import { TimelineStore, type TTimelineDeps } from '../store/TimelineStore';
+import { TimelineStore, type TTimelineDeps } from '../TimelineStore';
 import {
     DEFAULT_PX_PER_SECOND,
     formatTime,
@@ -22,7 +22,7 @@ import {
     snapTime,
     timeToX,
     xToTime,
-} from '../store/timeScale';
+} from '../canvas/timeScale';
 
 const VILLAGE_START = parseTime('2.1. 8:00') as number;
 const VILLAGE_END = parseTime('5.1. 8:00') as number;

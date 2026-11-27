@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { isCode } from '@story/protocol';
-import { SidebarHeading } from '../../../../components/layout/SidebarHeading';
-import { isIllustrated } from './passageKinds';
+import { SidebarHeading } from '../../../components/layout/SidebarHeading';
+import { isIllustrated } from './isIllustrated';
 import type { TFieldsProps } from './types';
 
 export const PassageHeading = observer(

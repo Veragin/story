@@ -4,7 +4,7 @@ import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { HintText } from '../../components/feedback/HintText';
 import { FieldDiagnostics } from '../../features/resourceEditor/FieldDiagnostics';
 import { ObjectEditor } from '../../features/valueEditors/ObjectEditor/ObjectEditor';
-import type { TEntityFieldsProps } from './entityFormProps';
+import type { TEntityFieldsProps } from './TEntityFieldsProps';
 import {
     ENTITY_TYPE_NAMES,
     ITEM_FIELDS,

@@ -1,5 +1,5 @@
-import { idFromTitle } from '../../../../utils/idFromTitle';
-import { idError } from '../../dialogUtils';
+import { idFromTitle } from '../../../utils/idFromTitle';
+import { idError } from '../dialogUtils';
 import type { TPassageCreator } from './types';
 
 const localIdOf = (input: string, idPrefix: string) => {

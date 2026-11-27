@@ -1,9 +1,9 @@
 import { observer } from 'mobx-react-lite';
 import { Button } from '@mui/material';
-import { ConflictAlert } from '../../../../features/resourceEditor/ConflictAlert';
-import { DiagnosticsList } from '../../../../features/resourceEditor/DiagnosticsList';
-import { ErrorAlert } from '../../../../components/feedback/ErrorAlert';
-import type { PassageEditorStore } from '../PassageEditorStore';
+import { ConflictAlert } from '../../../features/resourceEditor/ConflictAlert';
+import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
+import { ErrorAlert } from '../../../components/feedback/ErrorAlert';
+import type { PassageEditorStore } from './PassageEditorStore';
 
 type TProps = {
     store: PassageEditorStore;

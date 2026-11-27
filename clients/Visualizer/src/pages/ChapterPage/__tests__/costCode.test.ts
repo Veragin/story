@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isCostItem, parseCost } from '../editor/costCode';
+import { isCostItem, parseCost } from '../CostField/costCode';
 import { parseDelta } from '../../../domain/values/deltaTime';
 
 describe('parseDelta', () => {

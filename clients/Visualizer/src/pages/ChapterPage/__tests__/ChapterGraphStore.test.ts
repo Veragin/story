@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TPassageDto, TScreenPassageDto } from '@story/protocol';
 import { ApiError, ApiEvents, createMockApi, type TMockApi } from '../../../api';
 import { ChapterGraphStore, ReferencedError } from '../ChapterGraphStore';
-import { BOX, layeredLayout, placeMissing } from '../graph/autoLayout';
-import { buildGraph, ghostId } from '../graph/buildGraph';
+import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';
+import { buildGraph, ghostId } from '../canvas/buildGraph';
 import { mapDiagnostics, passageFieldPaths } from '../editor/diagnostics';
-import { PassageEditorStore } from '../editor/PassageEditorStore';
+import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
 
 const setup = (chapterId = 'village', saveDelayMs = 500) => {
     const events = new ApiEvents({ createEventSource: undefined });

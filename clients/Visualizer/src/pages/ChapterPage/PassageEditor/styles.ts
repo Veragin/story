@@ -1,6 +1,6 @@
 import { Paper, styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
-import { AddButton } from '../../../../components/buttons/AddButton';
+import { AddButton } from '../../../components/buttons/AddButton';
 
 export const STitleRow = styled('div')`
     display: flex;

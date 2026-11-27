@@ -18,7 +18,7 @@ import { ChapterInfoAlerts } from '../ChapterPage/ChapterInfoForm/ChapterInfoAle
 import { ChapterInfoEditorForm } from '../ChapterPage/ChapterInfoForm/ChapterInfoEditorForm';
 import { useChapterInfoEditor } from '../ChapterPage/ChapterInfoForm/useChapterInfoEditor';
 import { useStructureStores } from '../ChapterPage/ChapterInfoForm/useStructureStores';
-import type { TimelineStore } from './store/TimelineStore';
+import type { TimelineStore } from './TimelineStore';
 import { ChapterParents } from './ChapterParents';
 
 type TProps = {

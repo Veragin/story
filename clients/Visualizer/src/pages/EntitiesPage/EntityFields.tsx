@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import type { TEntityDto } from '@story/protocol';
 import { CharacterFields } from './CharacterFields';
-import type { TEntityFieldsProps } from './entityFormProps';
+import type { TEntityFieldsProps } from './TEntityFieldsProps';
 import { ItemFields } from './ItemFields';
 import { LocationFields } from './LocationFields';
 import { NpcFields } from './NpcFields';

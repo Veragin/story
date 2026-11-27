@@ -21,9 +21,9 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import { InStructure } from '../../../test-utils/harness';
-import { PassageEditor } from '../editor/PassageEditor/PassageEditor';
-import { PassageEditorStore } from '../editor/PassageEditorStore';
-import type { TPassageCreator } from '../editor/PassageEditor/types';
+import { PassageEditor } from '../PassageEditor/PassageEditor';
+import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
+import type { TPassageCreator } from '../PassageEditor/types';
 
 const ITEMS = [
     { id: 'bread', label: 'Bread' },

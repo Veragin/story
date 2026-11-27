@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react-lite';
-import { FormFunctionEditor } from '../../../../features/valueEditors/FormFunctionEditor';
+import { FormFunctionEditor } from '../../../features/valueEditors/FormFunctionEditor';
 import type { TFieldsProps } from './types';
 
 export const ExecuteField = observer(

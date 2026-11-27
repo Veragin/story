@@ -1,10 +1,10 @@
 import { styled } from '@mui/material';
-import { InlineRow } from '../../../../components/layout/InlineRow';
-import type { TInputProps } from '../../../../components/inputs/inputTypes';
-import type { TOption } from '../../../../domain/structure/option';
-import { NumberInput } from '../../../../components/inputs/NumberInput';
-import { AutocompleteInput } from '../../../../components/inputs/AutocompleteInput';
-import type { TCostItem } from '../costCode';
+import { InlineRow } from '../../../components/layout/InlineRow';
+import type { TInputProps } from '../../../components/inputs/inputTypes';
+import type { TOption } from '../../../domain/structure/option';
+import { NumberInput } from '../../../components/inputs/NumberInput';
+import { AutocompleteInput } from '../../../components/inputs/AutocompleteInput';
+import type { TCostItem } from './costCode';
 
 type TProps = TInputProps<TCostItem> & {
     items: readonly TOption[];

@@ -15,9 +15,9 @@ import { ApiError, displayText, errorMessage, extractEdges, type ApiEvents, type
 import type { TOption } from '../../domain/structure/option';
 import { getUiState, setUiState } from '../../core/uiState';
 import type { TSaveStatus } from '../../components/feedback/SaveStatus';
-import { BOX, GAP, placeMissing } from './graph/autoLayout';
-import { buildGraph, type TGraph } from './graph/buildGraph';
-import { PassageEditorStore } from './editor/PassageEditorStore';
+import { BOX, GAP, placeMissing } from './canvas/autoLayout';
+import { buildGraph, type TGraph } from './canvas/buildGraph';
+import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
 
 type TChapterGraphOptions = {
     chapterId: string;

@@ -1,19 +1,27 @@
 import { observer } from 'mobx-react-lite';
-import type { TStartPassageDto } from '@story/protocol';
-import { FormMaybeCodeTextInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
+import type { TLinearPassageDto } from '@story/protocol';
+import { FormMaybeCodeTextInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { ExecuteField } from './ExecuteField';
+import { IllustrationFields } from './IllustrationFields';
 import { NextPassageField } from './NextPassageField';
 import type { TFieldsProps } from './types';
 
-export const StartFields = observer(
+export const LinearFields = observer(
     ({
         draft,
         edit,
         diag,
         passageOptions,
+        api,
         preamble,
-    }: TFieldsProps<TStartPassageDto>) => (
+    }: TFieldsProps<TLinearPassageDto>) => (
         <>
+            <IllustrationFields
+                draft={draft}
+                edit={edit}
+                diag={diag}
+                api={api}
+            />
             <ExecuteField
                 draft={draft}
                 edit={edit}
@@ -21,14 +29,14 @@ export const StartFields = observer(
                 preamble={preamble}
             />
             <FormMaybeCodeTextInput
-                label={_('In-game description')}
+                label={_('Body')}
                 multiline
-                value={draft.description}
+                value={draft.body}
                 onChange={(v) =>
-                    edit((d) => d.type === 'start' && (d.description = v ?? ''))
+                    edit((d) => d.type === 'linear' && (d.body = v ?? ''))
                 }
-                diagnostics={diag('description')}
-                dataField="description"
+                diagnostics={diag('body')}
+                dataField="body"
             />
             <NextPassageField
                 draft={draft}

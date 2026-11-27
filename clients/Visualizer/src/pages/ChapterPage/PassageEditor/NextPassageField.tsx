@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TPassageDto, TSequentialPassageDto } from '@story/protocol';
-import { FormMaybeCodeAutocompleteInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
+import { FormMaybeCodeAutocompleteInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
 import type { TFieldsProps } from './types';
 
 const isSequential = (d: TPassageDto): d is TSequentialPassageDto =>

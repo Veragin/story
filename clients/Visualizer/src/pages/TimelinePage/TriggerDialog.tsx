@@ -9,7 +9,7 @@ import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
 import { ConflictAlert } from '../../features/resourceEditor/ConflictAlert';
 import { deepEqual } from '../../utils/deepEqual';
-import type { TimelineStore } from './store/TimelineStore';
+import type { TimelineStore } from './TimelineStore';
 
 type TProps = {
     store: TimelineStore;

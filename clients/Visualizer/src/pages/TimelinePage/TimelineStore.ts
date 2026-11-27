@@ -9,8 +9,8 @@ import type {
     TTriggerDto,
     TUpdateTriggerBody,
 } from '@story/protocol';
-import { ApiError, displayText, errorMessage, type ApiEvents, type TVisualizerApi } from '../../../api';
-import { getUiState, setUiState } from '../../../core/uiState';
+import { ApiError, displayText, errorMessage, type ApiEvents, type TVisualizerApi } from '../../api';
+import { getUiState, setUiState } from '../../core/uiState';
 import {
     clampPxPerSecond,
     DEFAULT_PX_PER_SECOND,
@@ -19,7 +19,7 @@ import {
     parseTime,
     timeToX,
     xToTime,
-} from './timeScale';
+} from './canvas/timeScale';
 
 export type TTimelineSelection = { kind: 'chapter' | 'trigger'; id: string } | null;
 

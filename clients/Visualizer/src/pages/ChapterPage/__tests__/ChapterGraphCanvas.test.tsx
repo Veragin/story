@@ -6,8 +6,8 @@ import { ApiEvents, createMockApi } from '../../../api';
 import { click, doubleClick, drag } from '../../../canvas/__tests__/helpers';
 import { get, mount, unmount } from '../../../test-utils/dom';
 import { ChapterGraphStore } from '../ChapterGraphStore';
-import { BOX } from '../graph/autoLayout';
-import { ChapterGraphCanvas } from '../graph/ChapterGraphCanvas';
+import { BOX } from '../canvas/autoLayout';
+import { ChapterGraphCanvas } from '../canvas/ChapterGraphCanvas';
 
 const CAMERA_OFFSET = 40;
 const PASSAGE_ID = 'kingdom-annie-intro';

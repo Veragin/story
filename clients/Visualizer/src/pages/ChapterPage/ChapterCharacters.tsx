@@ -6,8 +6,8 @@ import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { FormSection } from '../../components/form/FormSection';
 import { EmptyState } from '../../components/feedback/EmptyState';
 import type { ChapterGraphStore } from './ChapterGraphStore';
-import { confirmRemoveCharacter, openAddCharacter } from './dialogs';
-import { characterColor } from './graph/colors';
+import { confirmRemoveCharacter, openAddCharacter } from './chapterDialogs';
+import { characterColor } from './canvas/colors';
 
 type TProps = {
     store: ChapterGraphStore;

@@ -1,10 +1,10 @@
 import { styled, Typography } from '@mui/material';
 import type { TRedirectItemDto } from '@story/protocol';
-import { DeleteButton } from '../../../../components/buttons/DeleteButton';
-import { FormFunctionEditor } from '../../../../features/valueEditors/FormFunctionEditor';
-import { FormMaybeCodeAutocompleteInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
-import { DiagnosticsList } from '../../../../features/resourceEditor/DiagnosticsList';
-import type { TOption } from '../../../../domain/structure/option';
+import { DeleteButton } from '../../../components/buttons/DeleteButton';
+import { FormFunctionEditor } from '../../../features/valueEditors/FormFunctionEditor';
+import { FormMaybeCodeAutocompleteInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
+import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
+import type { TOption } from '../../../domain/structure/option';
 import { setField } from './listUtils';
 import { SItem, SSpacer, STitleRow } from './styles';
 import type { TDiag } from './types';

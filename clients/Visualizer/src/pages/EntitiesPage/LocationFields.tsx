@@ -11,7 +11,7 @@ import { HintText } from '../../components/feedback/HintText';
 import { router } from '../../shell';
 import { LOCAL_CHARACTER_TYPE } from '../../domain/structure/typeRefs';
 import { DataTypeField } from './DataTypeField';
-import type { TEntityFieldsProps } from './entityFormProps';
+import type { TEntityFieldsProps } from './TEntityFieldsProps';
 import { ENTITY_TYPE_NAMES } from './entityFields';
 import { InitField } from './InitField';
 import { UserFields } from './UserFields';

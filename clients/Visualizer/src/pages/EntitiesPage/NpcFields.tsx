@@ -3,7 +3,7 @@ import type { TNpcDto } from '@story/protocol';
 import { FormImageEditor } from '../../features/ImageEditor/FormImageEditor';
 import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { DataTypeField } from './DataTypeField';
-import type { TEntityFieldsProps } from './entityFormProps';
+import type { TEntityFieldsProps } from './TEntityFieldsProps';
 import { ENTITY_TYPE_NAMES } from './entityFields';
 import { InitField } from './InitField';
 import { UserFields } from './UserFields';

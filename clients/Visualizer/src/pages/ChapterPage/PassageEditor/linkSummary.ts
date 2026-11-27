@@ -1,6 +1,6 @@
 import { isCode, isDeltaTime, type TLinkDto, type TMaybeCode } from '@story/protocol';
-import type { TOption } from '../../../../domain/structure/option';
-import { formatDelta } from '../costCode';
+import type { TOption } from '../../../domain/structure/option';
+import { formatDelta } from '../CostField/costCode';
 import type { TDiag } from './types';
 
 export type TSummaryPart = { text: string } | { code: string };

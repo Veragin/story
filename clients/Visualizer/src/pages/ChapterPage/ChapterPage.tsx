@@ -24,9 +24,9 @@ import {
     linkedPassageCreator,
     openChapterInfoDialog,
     openAddPassage,
-} from './dialogs';
-import { PassageEditor } from './editor/PassageEditor/PassageEditor';
-import { ChapterGraphCanvas } from './graph/ChapterGraphCanvas';
+} from './chapterDialogs';
+import { PassageEditor } from './PassageEditor/PassageEditor';
+import { ChapterGraphCanvas } from './canvas/ChapterGraphCanvas';
 import { ChapterOverview } from './ChapterOverview';
 
 type TProps = {

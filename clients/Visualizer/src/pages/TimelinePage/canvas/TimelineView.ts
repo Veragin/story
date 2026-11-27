@@ -14,8 +14,8 @@ import {
     type TScenePointerEvent,
 } from '../../../canvas';
 import { displayText } from '../../../api';
-import { CHAPTER_HEIGHT, type TimelineStore } from '../store/TimelineStore';
-import { snapStep, snapTime } from '../store/timeScale';
+import { CHAPTER_HEIGHT, type TimelineStore } from '../TimelineStore';
+import { snapStep, snapTime } from './timeScale';
 import { STRIP_HEIGHT, TimeStripShape, TRIGGER_DOT_OFFSET } from './TimeStripShape';
 import { TriggerShape } from './TriggerShape';
 

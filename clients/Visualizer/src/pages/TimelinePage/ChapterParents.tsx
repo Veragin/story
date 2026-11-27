@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { Link, styled } from '@mui/material';
 import { LabeledField, spacingCss } from '@story/ui';
-import type { TimelineStore } from './store/TimelineStore';
+import type { TimelineStore } from './TimelineStore';
 
 type TProps = {
     store: TimelineStore;

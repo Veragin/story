@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TDiagnosticDto, TLinkDto } from '@story/protocol';
-import { formatDelta } from '../editor/costCode';
-import { linkHasDiagnostics, linkSummary, type TSummaryPart } from '../editor/PassageEditor/linkSummary';
+import { formatDelta } from '../CostField/costCode';
+import { linkHasDiagnostics, linkSummary, type TSummaryPart } from '../PassageEditor/linkSummary';
 
 const plain = (parts: TSummaryPart[]) => parts.map((p) => ('code' in p ? 'ƒ' : p.text)).join('');
 

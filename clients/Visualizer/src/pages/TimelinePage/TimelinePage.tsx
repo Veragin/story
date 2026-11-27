@@ -13,7 +13,7 @@ import { LoadErrorState } from '../../components/feedback/LoadErrorState';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { SelectInput } from '../../components/inputs/SelectInput';
 import { ControlBar, modals, PageContainer, router, useKey } from '../../shell';
-import { TimelineStore, toastNotify } from './store/TimelineStore';
+import { TimelineStore, toastNotify } from './TimelineStore';
 import { TimelineView, type TTimelineTooltip } from './canvas/TimelineView';
 import { ChapterSidebar } from './ChapterSidebar';
 import {

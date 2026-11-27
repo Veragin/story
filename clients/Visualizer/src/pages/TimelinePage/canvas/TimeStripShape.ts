@@ -1,6 +1,6 @@
 import { Time, type TimeManager } from '@story/shared';
 import { geometry, Shape, type TPoint, type TRect, type TSize } from '../../../canvas';
-import { labelStep, xToTime } from '../store/timeScale';
+import { labelStep, xToTime } from './timeScale';
 
 export const STRIP_HEIGHT = 96;
 export const TRIGGER_DOT_OFFSET = 34;

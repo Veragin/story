@@ -13,7 +13,7 @@ import {
     settle,
     type TMockStores,
 } from '../../../stores/__tests__/mockStores';
-import { TimelineStore } from '../store/TimelineStore';
+import { TimelineStore } from '../TimelineStore';
 import { ChapterSidebar } from '../ChapterSidebar';
 
 const CHAPTER = 'village';

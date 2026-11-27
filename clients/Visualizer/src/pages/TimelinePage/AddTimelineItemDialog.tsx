@@ -8,7 +8,7 @@ import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInp
 import { FormRadioInput } from '../../components/form/FormRadioInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
-import type { TimelineStore } from './store/TimelineStore';
+import type { TimelineStore } from './TimelineStore';
 
 // ids end up in identifiers and passage ids (`<chapter>-<character>-<local>`)
 const ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9]*$/;

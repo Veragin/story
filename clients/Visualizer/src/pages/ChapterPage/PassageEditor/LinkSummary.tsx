@@ -2,10 +2,10 @@ import { styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
-import { TooltipIconButton } from '../../../../components/buttons/TooltipIconButton';
-import { DeleteButton } from '../../../../components/buttons/DeleteButton';
+import { TooltipIconButton } from '../../../components/buttons/TooltipIconButton';
+import { DeleteButton } from '../../../components/buttons/DeleteButton';
 import type { TLinkDto } from '@story/protocol';
-import type { TOption } from '../../../../domain/structure/option';
+import type { TOption } from '../../../domain/structure/option';
 import { linkSummary } from './linkSummary';
 import { SummaryParts } from './SummaryParts';
 

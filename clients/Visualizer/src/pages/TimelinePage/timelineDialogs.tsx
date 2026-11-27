@@ -2,7 +2,7 @@ import type { TReferenceDto } from '@story/protocol';
 import { ReferencesDialog } from '../../features/resourceEditor/ReferencesDialog';
 import { modals } from '../../shell';
 import { AddTimelineItemDialog } from './AddTimelineItemDialog';
-import type { TimelineStore } from './store/TimelineStore';
+import type { TimelineStore } from './TimelineStore';
 import { TimelineHelpDialog } from './TimelineHelpDialog';
 import { TriggerDialog } from './TriggerDialog';
 

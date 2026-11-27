@@ -1,11 +1,11 @@
 import type { TLinkDto } from '@story/protocol';
-import { FormFunctionEditor } from '../../../../features/valueEditors/FormFunctionEditor';
-import { FormMaybeCodeNumberInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeNumberInput';
-import { FormMaybeCodeTextInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
-import { FormMaybeCodeAutocompleteInput } from '../../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
-import { nestedDiagnostics } from '../../../../components/inputs/inputTypes';
+import { FormFunctionEditor } from '../../../features/valueEditors/FormFunctionEditor';
+import { FormMaybeCodeNumberInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeNumberInput';
+import { FormMaybeCodeTextInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
+import { FormMaybeCodeAutocompleteInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
+import { nestedDiagnostics } from '../../../components/inputs/inputTypes';
 import { CostField } from '../CostField/CostField';
-import { DiagnosticsList } from '../../../../features/resourceEditor/DiagnosticsList';
+import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
 import { setField } from './listUtils';
 import { newPassageOption } from './newPassageOption';
 import type { TDiag, TOptionsProps } from './types';

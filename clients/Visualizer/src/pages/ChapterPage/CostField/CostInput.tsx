@@ -5,17 +5,17 @@ import {
     type TLinkCostDto,
     type TMaybeCode,
 } from '@story/protocol';
-import { CodeFallback } from '../../../../features/valueEditors/maybeCode/CodeFallback';
-import { DeltaTimeInput } from '../../../../features/valueEditors/time/DeltaTimeInput';
+import { CodeFallback } from '../../../features/valueEditors/maybeCode/CodeFallback';
+import { DeltaTimeInput } from '../../../features/valueEditors/time/DeltaTimeInput';
 import type {
     TDiagnosticsOf,
     TInputProps,
-} from '../../../../components/inputs/inputTypes';
-import { InlineRow } from '../../../../components/layout/InlineRow';
-import { SelectInput } from '../../../../components/inputs/SelectInput';
-import type { TOption } from '../../../../domain/structure/option';
-import { DEFAULT_DELTA_TIME } from '../../../../domain/values/deltaTime';
-import { parseCost } from '../costCode';
+} from '../../../components/inputs/inputTypes';
+import { InlineRow } from '../../../components/layout/InlineRow';
+import { SelectInput } from '../../../components/inputs/SelectInput';
+import type { TOption } from '../../../domain/structure/option';
+import { DEFAULT_DELTA_TIME } from '../../../domain/values/deltaTime';
+import { parseCost } from './costCode';
 import { CostObjectFields } from './CostObjectFields';
 
 type TCostKind = 'time' | 'object';

@@ -17,7 +17,7 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import { settle } from '../../../stores/__tests__/mockStores';
-import { TimelineStore } from '../store/TimelineStore';
+import { TimelineStore } from '../TimelineStore';
 import { TriggerDialog } from '../TriggerDialog';
 
 const TRIGGER = 'nobleHouseRobbery';
