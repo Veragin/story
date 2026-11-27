@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { Alert, Button, styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import { router, useKey } from '../../shell';
-import { LoadErrorState } from '../../components/feedback/LoadErrorState';
+import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { ReferenceList } from '../../features/resourceEditor/ReferenceList';
 import { ActionRow } from '../../components/layout/ActionRow';
@@ -79,8 +79,8 @@ export const MapPageContent = observer(({ store }: { store: MapPageStore }) => {
             )}
             {store.loadState === 'error' && (
                 <SCenter>
-                    <LoadErrorState
-                        message={_(
+                    <ErrorAlert
+                        error={_(
                             'Could not load the map: %s',
                             store.loadError ?? ''
                         )}

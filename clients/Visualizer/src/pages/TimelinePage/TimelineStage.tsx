@@ -4,7 +4,7 @@ import { styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import { useVisualizerStore } from '../../app/timeManager';
 import { HintText } from '../../components/feedback/HintText';
-import { LoadErrorState } from '../../components/feedback/LoadErrorState';
+import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { Tooltip } from '../../components/Tooltip/Tooltip';
 import type { TimelineStore } from './TimelineStore';
@@ -60,8 +60,8 @@ export const TimelineStage = observer(({ store, viewRef }: TProps) => {
             )}
             {store.status === 'error' && (
                 <SStatus>
-                    <LoadErrorState
-                        message={_(
+                    <ErrorAlert
+                        error={_(
                             'Could not load the timeline: %s',
                             store.loadError ?? ''
                         )}
