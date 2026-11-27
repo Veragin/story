@@ -3,11 +3,9 @@ import { observer } from 'mobx-react-lite';
 import { Alert } from '@mui/material';
 import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInput';
 import { FormTextInput } from '../../components/form/FormTextInput';
-import { AppDialog } from '../../components/dialog/AppDialog';
-import { DialogButtons } from '../../components/dialog/DialogButtons';
-import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
+import { CreateDialog } from '../../components/dialog/CreateDialog';
+import { useCreateForm } from '../../components/dialog/useCreateForm';
 import type { ChapterGraphStore } from './ChapterGraphStore';
-import { idError } from '../../components/dialog/idMessages';
 
 type TProps = {
     store: ChapterGraphStore;
@@ -20,37 +18,22 @@ export const AddCharacterDialog = observer(
         const options = store.availableCharacters;
         const [characterId, setCharacterId] = useState(options[0]?.id ?? '');
         const [startId, setStartId] = useState('intro');
-        const startError = startId === '' ? null : idError(startId);
-        const canSubmit = !!characterId && startError === null;
-
-        const { busy, error, submit } = useDialogSubmit(
-            async () => {
-                await store.actions.addCharacter(
-                    characterId,
-                    startId || undefined
-                );
-                onAdded(characterId);
-            },
-            { canSubmit }
-        );
+        const create = useCreateForm({
+            id: { value: startId, optional: true },
+            invalid: !characterId,
+            submit: () =>
+                store.actions.addCharacter(characterId, startId || undefined),
+            onCreated: () => onAdded(characterId),
+        });
 
         return (
-            <AppDialog
+            <CreateDialog
+                form={create}
                 title={_('Add character to %s', store.chapterTitle)}
                 size="xs"
+                label={_('Add')}
+                busyLabel={_('Adding…')}
                 onClose={onClose}
-                onSubmit={submit}
-                error={error}
-                actions={
-                    <DialogButtons
-                        onClose={onClose}
-                        label={_('Add')}
-                        busyLabel={_('Adding…')}
-                        busy={busy}
-                        disabled={!canSubmit}
-                        submit
-                    />
-                }
             >
                 {options.length === 0 ? (
                     <Alert severity="info">
@@ -71,14 +54,14 @@ export const AddCharacterDialog = observer(
                 <FormTextInput
                     label={_('Start passage id')}
                     value={startId}
-                    error={startError}
+                    error={create.idError}
                     helperText={_(
                         'Local id of the start passage (default intro)'
                     )}
                     onChange={(next) => setStartId((next ?? '').trim())}
                     dataField="startId"
                 />
-            </AppDialog>
+            </CreateDialog>
         );
     }
 );

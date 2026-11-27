@@ -15,7 +15,7 @@ type TProps = {
 export const EntityList = observer(({ store, structure, title }: TProps) => {
     const { kind } = store;
 
-    const add = () => openCreateEntity(kind, store.entities, structure);
+    const add = () => void openCreateEntity(kind, store.entities, structure);
 
     const { listError } = store.entities;
 

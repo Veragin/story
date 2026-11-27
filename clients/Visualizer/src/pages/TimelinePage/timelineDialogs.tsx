@@ -9,10 +9,18 @@ export const openTrigger = (store: TimelineStore, triggerId: string) =>
         <TriggerDialog store={store} triggerId={triggerId} onClose={close} />
     ));
 
-export const openAddTimelineItem = (store: TimelineStore, time: number) =>
-    modals.open((close) => (
-        <AddTimelineItemDialog store={store} time={time} onClose={close} />
-    ));
+export const askAddTimelineItem = (store: TimelineStore, time: number) =>
+    modals.ask<string | null>(
+        (answer) => (
+            <AddTimelineItemDialog
+                store={store}
+                time={time}
+                onCreated={answer}
+                onClose={() => answer(null)}
+            />
+        ),
+        null
+    );
 
 export const openTimelineHelp = () =>
     modals.open((close) => <TimelineHelpDialog onClose={close} />);

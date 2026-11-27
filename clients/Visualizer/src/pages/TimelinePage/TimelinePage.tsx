@@ -11,7 +11,7 @@ import { TimelineStore } from './TimelineStore';
 import type { TimelineView } from './canvas/TimelineView';
 import { TimelineControlBar } from './TimelineControlBar';
 import { TimelineStage } from './TimelineStage';
-import { openAddTimelineItem } from './timelineDialogs';
+import { askAddTimelineItem } from './timelineDialogs';
 
 export const TimelinePage = () => {
     const modules = useModules();
@@ -33,7 +33,7 @@ export const TimelinePage = () => {
     });
 
     const openAdd = () => {
-        openAddTimelineItem(store, viewRef.current?.viewCenterTime() ?? 0);
+        void askAddTimelineItem(store, viewRef.current?.viewCenterTime() ?? 0);
     };
 
     return (

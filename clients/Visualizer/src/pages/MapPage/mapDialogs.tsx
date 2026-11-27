@@ -35,7 +35,9 @@ export const askDeleteLocation = (request: TDeleteLocationRequest) =>
     );
 
 export const openAddLocation = (store: MapPageStore) =>
-    modals.open((close) => <AddLocationDialog store={store} onClose={close} />);
+    modals.open((close) => (
+        <AddLocationDialog store={store} onCreated={close} onClose={close} />
+    ));
 
 export const openMapHelp = () =>
     modals.open((close) => <MapHelpDialog onClose={close} />);

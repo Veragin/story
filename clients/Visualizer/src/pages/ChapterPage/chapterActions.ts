@@ -1,7 +1,13 @@
 import { EMPTY_VERSION, type TChapterDto, type TCreatePassageBody, type TPassageDto } from '@story/protocol';
 import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
-import { failureOf, type TWriteFailure, type TWriteResult } from '../../core/http/writeResult';
+import {
+    failureOf,
+    failureText,
+    writeResult,
+    type TWriteFailure,
+    type TWriteResult,
+} from '../../core/http/writeResult';
 import { passageIdPrefix } from '../../domain/passageText';
 import type { TPassageCreator } from './PassageEditor/types';
 import type { IChapterActionsHost, TChapterUi, TRemoveCharacterSummary } from './chapterTypes';
@@ -38,14 +44,15 @@ export const createChapterActions = ({ host, chapters, ui }: TChapterActionsOpti
         return failure;
     };
 
-    const addCharacter = async (characterId: string, startPassageLocalId?: string): Promise<TChapterDto> => {
-        const chapter = await chapters.addCharacter(host.chapterId, characterId, startPassageLocalId);
-        host.setChapter(chapter);
-        await host.refetchPassages();
-        const start = `${host.chapterId}-${characterId}-${startPassageLocalId || 'intro'}`;
-        if (host.passages.some((p) => p.passageId === start)) host.select(start);
-        return chapter;
-    };
+    const addCharacter = (characterId: string, startPassageLocalId?: string): Promise<TWriteResult<TChapterDto>> =>
+        writeResult(async () => {
+            const chapter = await chapters.addCharacter(host.chapterId, characterId, startPassageLocalId);
+            host.setChapter(chapter);
+            await host.refetchPassages();
+            const start = `${host.chapterId}-${characterId}-${startPassageLocalId || 'intro'}`;
+            if (host.passages.some((p) => p.passageId === start)) host.select(start);
+            return chapter;
+        });
 
     const removeCharacterSummary = (characterId: string): TRemoveCharacterSummary => {
         const entry = host.chapter?.characters.find((c) => c.characterId === characterId);
@@ -91,16 +98,17 @@ export const createChapterActions = ({ host, chapters, ui }: TChapterActionsOpti
         if (ok) await removeCharacter(characterId);
     };
 
-    const addPassage = async (body: TCreatePassageBody): Promise<TPassageDto> => {
-        const passage = await chapters.createPassage(host.chapterId, body);
-        await Promise.all([host.refetchPassages(), host.refetchChapter()]);
-        return passage;
-    };
+    const addPassage = (body: TCreatePassageBody): Promise<TWriteResult<TPassageDto>> =>
+        writeResult(async () => {
+            const passage = await chapters.createPassage(host.chapterId, body);
+            await Promise.all([host.refetchPassages(), host.refetchChapter()]);
+            return passage;
+        });
 
-    const createPassage = async (body: TCreatePassageBody): Promise<TPassageDto> => {
-        const passage = await addPassage(body);
-        host.select(passage.passageId);
-        return passage;
+    const createPassage = async (body: TCreatePassageBody): Promise<TWriteResult<TPassageDto>> => {
+        const result = await addPassage(body);
+        if (result.status === 'ok') host.select(result.value.passageId);
+        return result;
     };
 
     const passageCreator = (characterId: string): TPassageCreator => {
@@ -108,13 +116,10 @@ export const createChapterActions = ({ host, chapters, ui }: TChapterActionsOpti
         return {
             idPrefix,
             create: async (localId) => {
-                try {
-                    await addPassage({ characterId, localId, type: 'screen' });
-                    return true;
-                } catch (e) {
-                    await ui.alert(errorMessage(e), _('Could not create %s', idPrefix + localId));
-                    return false;
-                }
+                const result = await addPassage({ characterId, localId, type: 'screen' });
+                if (result.status === 'ok') return true;
+                await ui.alert(failureText(result), _('Could not create %s', idPrefix + localId));
+                return false;
             },
         };
     };

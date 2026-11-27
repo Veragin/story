@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { structNameError, type TLiteralDto } from '@story/protocol';
-import { AppDialog } from '../../components/dialog/AppDialog';
-import { DialogButtons } from '../../components/dialog/DialogButtons';
-import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
+import { CreateDialog } from '../../components/dialog/CreateDialog';
+import { useCreateForm } from '../../components/dialog/useCreateForm';
 import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInput';
 import { FormRadioInput } from '../../components/form/FormRadioInput';
 import { FormStringListInput } from '../../components/form/FormStringListInput';
@@ -77,48 +76,32 @@ export const CreateLiteralDialog = observer(
         const invalid =
             !!nameError || !!valuesError || !!fileError || !!ownerError;
 
-        const { busy, error, touched, submit, setError } = useDialogSubmit(
-            async () => {
-                const result = await structure.createLiteral({
+        const create = useCreateForm({
+            invalid,
+            submit: () =>
+                structure.createLiteral({
                     name: name.trim(),
                     values,
                     ...(scope === 'local' ? { file: file.trim() } : {}),
                     ...(scope === 'private'
                         ? { owner: ownerClass.trim() }
                         : {}),
-                });
-                if (result.status === 'ok') onCreated(result.value);
-                else
-                    setError(
-                        failureMessage(
-                            result,
-                            _('Not created: %s', name.trim())
-                        )
-                    );
-            },
-            { canSubmit: !invalid }
-        );
-        const showNameError = (touched || name !== '') && nameError;
+                }),
+            onCreated,
+            describeFailure: (failure) =>
+                failureMessage(failure, _('Not created: %s', name.trim())),
+        });
+        const showNameError = (create.touched || name !== '') && nameError;
 
         return (
-            <AppDialog
+            <CreateDialog
+                form={create}
                 title={
                     owner
                         ? _('New private literal of %s', owner)
                         : _('New literal')
                 }
                 onClose={onClose}
-                onSubmit={submit}
-                error={error}
-                actions={
-                    <DialogButtons
-                        submit
-                        onClose={onClose}
-                        label={_('Create')}
-                        busy={busy}
-                        disabled={touched && invalid}
-                    />
-                }
             >
                 <FormTextInput
                     autoFocus
@@ -136,7 +119,7 @@ export const CreateLiteralDialog = observer(
                     label={_('Values')}
                     value={values}
                     onChange={(next) => setValues(next ?? [])}
-                    error={touched ? valuesError : null}
+                    error={create.touched ? valuesError : null}
                     dataField="values"
                 />
                 <FormRadioInput
@@ -171,7 +154,7 @@ export const CreateLiteralDialog = observer(
                         value={file}
                         onChange={(next) => setFile(next ?? '')}
                         options={optionsOf(storyFiles(structure))}
-                        error={touched ? fileError : null}
+                        error={create.touched ? fileError : null}
                         dataField="file"
                     />
                 )}
@@ -181,11 +164,11 @@ export const CreateLiteralDialog = observer(
                         value={ownerClass}
                         onChange={(next) => setOwnerClass(next ?? '')}
                         options={optionsOf(ownerClasses(structure))}
-                        error={touched ? ownerError : null}
+                        error={create.touched ? ownerError : null}
                         dataField="owner"
                     />
                 )}
-            </AppDialog>
+            </CreateDialog>
         );
     }
 );

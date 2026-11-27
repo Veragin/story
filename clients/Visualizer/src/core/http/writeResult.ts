@@ -1,6 +1,6 @@
 import type { TDiagnosticDto, TReferenceDto } from '@story/protocol';
 import { ApiError } from './ApiError';
-import { errorMessage } from './errorMessage';
+import { errorMessage, formatDiagnostic } from './errorMessage';
 
 export type TWriteFailure =
     | { status: 'invalid'; diagnostics: TDiagnosticDto[] }
@@ -25,6 +25,18 @@ export const writeResult = async <T>(call: () => Promise<T>): Promise<TWriteResu
         return { status: 'ok', value: await call() };
     } catch (e) {
         return failureOf(e);
+    }
+};
+
+export const failureText = (failure: TWriteFailure): string => {
+    switch (failure.status) {
+        case 'invalid':
+            return failure.diagnostics.map(formatDiagnostic).join('\n');
+        case 'error':
+        case 'exists':
+            return failure.message;
+        default:
+            return _('Not saved (%s).', failure.status);
     }
 };
 

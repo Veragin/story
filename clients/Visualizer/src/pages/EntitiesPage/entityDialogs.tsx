@@ -1,5 +1,7 @@
 import type {
+    TCatalogEntryDto,
     TDeleteReferencesDto,
+    TEntityDto,
     TEntityKind,
     TStructTypeDto,
 } from '@story/protocol';
@@ -28,40 +30,44 @@ export const confirmDelete = (options: TConfirmDelete): Promise<boolean> =>
         false
     );
 
-export const openCreateEntity = (
+export const openCreateEntity = async (
     kind: TEntityKind,
     entities: EntitiesModule,
     structure: StructureModule
-) =>
-    modals.open((close) => (
-        <CreateEntityDialog
-            kind={kind}
-            entities={entities}
-            structure={structure}
-            onClose={close}
-            onCreated={(entity) => {
-                close();
-                router.navigate({ page: 'entities', kind, id: entity.id });
-            }}
-        />
-    ));
+) => {
+    const entity = await modals.ask<TEntityDto | null>(
+        (answer) => (
+            <CreateEntityDialog
+                kind={kind}
+                entities={entities}
+                structure={structure}
+                onClose={() => answer(null)}
+                onCreated={answer}
+            />
+        ),
+        null
+    );
+    if (entity) router.navigate({ page: 'entities', kind, id: entity.id });
+};
 
-export const openCreateCatalogEntry = (
+export const openCreateCatalogEntry = async (
     type: TStructTypeDto,
     catalog: string,
     entities: EntitiesModule,
     structure: StructureModule
-) =>
-    modals.open((close) => (
-        <CreateCatalogEntryDialog
-            type={type}
-            catalog={catalog}
-            entities={entities}
-            structure={structure}
-            onClose={close}
-            onCreated={(entry) => {
-                close();
-                router.navigate({ page: 'catalog', catalog, id: entry.id });
-            }}
-        />
-    ));
+) => {
+    const entry = await modals.ask<TCatalogEntryDto | null>(
+        (answer) => (
+            <CreateCatalogEntryDialog
+                type={type}
+                catalog={catalog}
+                entities={entities}
+                structure={structure}
+                onClose={() => answer(null)}
+                onCreated={answer}
+            />
+        ),
+        null
+    );
+    if (entry) router.navigate({ page: 'catalog', catalog, id: entry.id });
+};

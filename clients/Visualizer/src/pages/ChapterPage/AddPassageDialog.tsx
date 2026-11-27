@@ -7,11 +7,9 @@ import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
-import { AppDialog } from '../../components/dialog/AppDialog';
-import { DialogButtons } from '../../components/dialog/DialogButtons';
-import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
+import { CreateDialog } from '../../components/dialog/CreateDialog';
+import { useCreateForm } from '../../components/dialog/useCreateForm';
 import type { ChapterGraphStore } from './ChapterGraphStore';
-import { idError } from '../../components/dialog/idMessages';
 import { passageIdPrefix } from '../../domain/passageText';
 
 const PASSAGE_TYPE_LABELS: Record<TPassageType, () => string> = {
@@ -38,50 +36,31 @@ export const AddPassageDialog = observer(
         const isTaken = (id: string) =>
             store.passages.some((p) => p.passageId === idPrefix + id);
         const titleId = useTitleId('passage', isTaken);
-        const localId = titleId.id;
-        const localError = localId === '' ? null : idError(localId);
-        const exists = isTaken(localId);
-        const canSubmit =
-            characters.length > 0 &&
-            !!localId &&
-            localError === null &&
-            !exists;
 
         const addCharacter = async () => {
             const added = await onAddCharacter();
             if (added) setCharacterId(added);
         };
 
-        const { busy, error, submit } = useDialogSubmit(
-            async () => {
-                const passage = await store.actions.createPassage({
+        const create = useCreateForm({
+            id: { value: titleId.id, isTaken },
+            invalid: characters.length === 0,
+            submit: () =>
+                store.actions.createPassage({
                     characterId,
-                    localId,
+                    localId: titleId.id,
                     type,
                     title: titleId.title.trim(),
-                });
-                onCreated(passage.passageId);
-            },
-            { canSubmit }
-        );
+                }),
+            onCreated: (passage) => onCreated(passage.passageId),
+        });
 
         return (
-            <AppDialog
+            <CreateDialog
+                form={create}
                 title={_('Add passage')}
                 size="xs"
                 onClose={onClose}
-                onSubmit={submit}
-                error={error}
-                actions={
-                    <DialogButtons
-                        onClose={onClose}
-                        label={_('Create')}
-                        busyLabel={_('Creating…')}
-                        busy={busy}
-                        disabled={!canSubmit}
-                        submit
-                    />
-                }
             >
                 {characters.length === 0 ? (
                     <Alert
@@ -125,12 +104,7 @@ export const AddPassageDialog = observer(
                             label={_('Title')}
                             autoFocus
                             idPrefix={idPrefix}
-                            idError={
-                                localError ??
-                                (exists
-                                    ? _('This passage already exists')
-                                    : null)
-                            }
+                            idError={create.idError}
                         />
                         <FormAutocompleteInput
                             label={_('Type')}
@@ -146,7 +120,7 @@ export const AddPassageDialog = observer(
                         />
                     </>
                 )}
-            </AppDialog>
+            </CreateDialog>
         );
     }
 );

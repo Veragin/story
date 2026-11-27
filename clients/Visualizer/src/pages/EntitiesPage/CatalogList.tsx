@@ -19,7 +19,12 @@ export const CatalogList = observer(
     ({ store, structure, catalog, type }: TProps) => {
         const add = () => {
             if (!type) return;
-            openCreateCatalogEntry(type, catalog, store.entities, structure);
+            void openCreateCatalogEntry(
+                type,
+                catalog,
+                store.entities,
+                structure
+            );
         };
 
         return (

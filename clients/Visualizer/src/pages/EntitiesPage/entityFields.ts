@@ -6,21 +6,15 @@ import {
     type TItemSource,
     type TUpdateEntityBody,
 } from '@story/protocol';
-import { deepEqual, validateId, type TIdProblem } from '@story/shared';
-import { idProblemMessage } from '../../components/dialog/idMessages';
+import { deepEqual } from '@story/shared';
 
 const SERVER_FIELDS = ['version', 'file', 'line', 'exportName', 'kind', 'id'] as const;
 
 const isServerField = (key: string) => SERVER_FIELDS.some((field) => field === key);
 
-export type TEntityIdProblem = TIdProblem | 'exists';
-
-// case-insensitive uniqueness because npc files are `<Id>.ts`
-export const validateEntityId = (id: string, existing: readonly string[] = []): TEntityIdProblem | null =>
-    validateId(id) ?? (existing.some((e) => e.toLowerCase() === id.toLowerCase()) ? 'exists' : null);
-
-export const idErrorMessage = (problem: TEntityIdProblem): string =>
-    problem === 'exists' ? _('This id is taken.') : idProblemMessage(problem);
+// case-insensitive because npc files are `<Id>.ts`
+export const isEntityIdTaken = (id: string, existing: readonly string[]): boolean =>
+    existing.some((e) => e.toLowerCase() === id.toLowerCase());
 
 export const itemSourceForType = (type: string): TItemSource =>
     type === 'food' ? 'foodInfo' : type === 'tool' ? 'toolInfo' : 'itemInfo';

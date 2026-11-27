@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { structNameError, type TStructTypeDto } from '@story/protocol';
-import { AppDialog } from '../../components/dialog/AppDialog';
-import { DialogButtons } from '../../components/dialog/DialogButtons';
-import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
+import { CreateDialog } from '../../components/dialog/CreateDialog';
+import { useCreateForm } from '../../components/dialog/useCreateForm';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
@@ -25,41 +24,28 @@ export const CreateTypeDialog = observer(
         const nameError = structNameError(trimmed, taken, 'type');
         const ownerFile = owner ? structure.type(owner)?.file : undefined;
 
-        const { busy, error, touched, submit, setError } = useDialogSubmit(
-            async () => {
-                const result = await structure.createType({
+        const create = useCreateForm({
+            invalid: !!nameError,
+            submit: () =>
+                structure.createType({
                     kind: 'type',
                     name: trimmed,
                     fields: [],
                     ...(owner ? { owner } : {}),
-                });
-                if (result.status === 'ok') onCreated(result.value);
-                else
-                    setError(
-                        failureMessage(result, _('Not created: %s', trimmed))
-                    );
-            },
-            { canSubmit: !nameError }
-        );
-        const showNameError = (touched || name !== '') && nameError;
+                }),
+            onCreated,
+            describeFailure: (failure) =>
+                failureMessage(failure, _('Not created: %s', trimmed)),
+        });
+        const showNameError = (create.touched || name !== '') && nameError;
 
         return (
-            <AppDialog
+            <CreateDialog
+                form={create}
                 title={
                     owner ? _('New private type of %s', owner) : _('New type')
                 }
                 onClose={onClose}
-                onSubmit={submit}
-                error={error}
-                actions={
-                    <DialogButtons
-                        submit
-                        onClose={onClose}
-                        label={_('Create')}
-                        busy={busy}
-                        disabled={touched && !!nameError}
-                    />
-                }
             >
                 <FormTextInput
                     autoFocus
@@ -80,7 +66,7 @@ export const CreateTypeDialog = observer(
                     spellCheck={false}
                     dataField="name"
                 />
-            </AppDialog>
+            </CreateDialog>
         );
     }
 );

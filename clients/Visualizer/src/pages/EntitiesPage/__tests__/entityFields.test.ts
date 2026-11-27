@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { buildCreateBody, diffEditable, itemSourceForType, validateEntityId } from '../entityFields';
+import { buildCreateBody, diffEditable, isEntityIdTaken, itemSourceForType } from '../entityFields';
 import type { TEntityDto } from '@story/protocol';
 
 describe('entityFields', () => {
-    it('validates ids', () => {
-        expect(validateEntityId('thomas')).toBeNull();
-        expect(validateEntityId('old_man2')).toBeNull();
-        expect(validateEntityId('')).toBe('required');
-        expect(validateEntityId('old-man')).toBe('dash');
-        expect(validateEntityId('2cool')).toBe('format');
-        expect(validateEntityId('a b')).toBe('format');
-        expect(validateEntityId('Thomas')).toBe('format');
-        expect(validateEntityId('_x')).toBe('format');
-        expect(validateEntityId('x_1Y')).toBeNull();
-        expect(validateEntityId('thomaS', ['thomas'])).toBe('exists');
+    it('compares ids case-insensitively, as npc file names do', () => {
+        expect(isEntityIdTaken('thomaS', ['thomas'])).toBe(true);
+        expect(isEntityIdTaken('thomas2', ['thomas'])).toBe(false);
     });
 
     it('places items by type', () => {

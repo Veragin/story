@@ -6,9 +6,8 @@ import {
     type TFieldDesc,
     type TStructTypeDto,
 } from '@story/protocol';
-import { AppDialog } from '../../components/dialog/AppDialog';
-import { DialogButtons } from '../../components/dialog/DialogButtons';
-import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
+import { CreateDialog } from '../../components/dialog/CreateDialog';
+import { useCreateForm } from '../../components/dialog/useCreateForm';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { catalogNameError } from '../../components/dialog/idMessages';
 import { structNameMessage } from '../../domain/structure/structureRows';
@@ -45,39 +44,26 @@ export const CreateClassDialog = observer(
                 ? _('That name is already used by another class')
                 : null);
 
-        const { busy, error, touched, submit, setError } = useDialogSubmit(
-            async () => {
-                const result = await structure.createType({
+        const create = useCreateForm({
+            invalid: !!nameError || !!catalogError,
+            submit: () =>
+                structure.createType({
                     kind: 'class',
                     name: trimmed,
                     fields: CLASS_FIELDS,
                     catalog: { name: catalogName },
-                });
-                if (result.status === 'ok') onCreated(result.value);
-                else
-                    setError(
-                        failureMessage(result, _('Not created: %s', trimmed))
-                    );
-            },
-            { canSubmit: !nameError && !catalogError }
-        );
-        const showNameError = (touched || name !== '') && nameError;
+                }),
+            onCreated,
+            describeFailure: (failure) =>
+                failureMessage(failure, _('Not created: %s', trimmed)),
+        });
+        const showNameError = (create.touched || name !== '') && nameError;
 
         return (
-            <AppDialog
+            <CreateDialog
+                form={create}
                 title={_('New class')}
                 onClose={onClose}
-                onSubmit={submit}
-                error={error}
-                actions={
-                    <DialogButtons
-                        submit
-                        onClose={onClose}
-                        label={_('Create')}
-                        busy={busy}
-                        disabled={touched && (!!nameError || !!catalogError)}
-                    />
-                }
             >
                 <FormTextInput
                     autoFocus
@@ -109,7 +95,7 @@ export const CreateClassDialog = observer(
                     spellCheck={false}
                     dataField="catalogName"
                 />
-            </AppDialog>
+            </CreateDialog>
         );
     }
 );

@@ -22,7 +22,12 @@ describe('AddTimelineItemDialog', () => {
         });
         await store.load();
         await mountAsync(
-            <AddTimelineItemDialog store={store} time={0} onClose={vi.fn()} />
+            <AddTimelineItemDialog
+                store={store}
+                time={0}
+                onCreated={vi.fn()}
+                onClose={vi.fn()}
+            />
         );
         click('[data-action="edit-id"]');
     });
@@ -40,6 +45,7 @@ describe('AddTimelineItemDialog', () => {
         (id) => {
             enterId(id);
             expect(dialogText()).toContain('Start with a lower-case letter');
+            click('[role=dialog] button[type=submit]');
             expect(addButton().disabled).toBe(true);
         }
     );
@@ -47,6 +53,7 @@ describe('AddTimelineItemDialog', () => {
     it('rejects a dash with its own message', () => {
         enterId('my-chapter');
         expect(dialogText()).toContain('must not contain "-"');
+        click('[role=dialog] button[type=submit]');
         expect(addButton().disabled).toBe(true);
     });
 

@@ -1,15 +1,12 @@
 import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { errorMessage } from '../../core/http/errorMessage';
-import { ApiError } from '../../core/http/ApiError';
-import { AppDialog } from '../../components/dialog/AppDialog';
-import { DialogButtons } from '../../components/dialog/DialogButtons';
-import { useDialogSubmit } from '../../components/dialog/useDialogSubmit';
+import { writeResult } from '../../core/http/writeResult';
+import { CreateDialog } from '../../components/dialog/CreateDialog';
+import { useCreateForm } from '../../components/dialog/useCreateForm';
 import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInput';
 import { FormRadioInput } from '../../components/form/FormRadioInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
-import { idError } from '../../components/dialog/idMessages';
 import type { TimelineStore } from './TimelineStore';
 
 type TKind = 'chapter' | 'trigger';
@@ -17,19 +14,15 @@ type TKind = 'chapter' | 'trigger';
 const isKind = (value: string): value is TKind =>
     value === 'chapter' || value === 'trigger';
 
-const addError = (e: unknown) =>
-    e instanceof ApiError && e.code === 'exists'
-        ? _('This id is taken')
-        : errorMessage(e);
-
 type TProps = {
     store: TimelineStore;
     time: number;
+    onCreated: (id: string) => void;
     onClose: () => void;
 };
 
 export const AddTimelineItemDialog = observer(
-    ({ store, time, onClose }: TProps) => {
+    ({ store, time, onCreated, onClose }: TProps) => {
         const chapters = store.chapterIds;
         const locations = store.project?.locations ?? [];
         const selectedChapter =
@@ -49,53 +42,40 @@ export const AddTimelineItemDialog = observer(
         const titleId = useTitleId(kind, isTaken);
         const { id } = titleId;
         const title = titleId.title.trim();
-        const idMessage =
-            id === ''
-                ? null
-                : (idError(id) ?? (isTaken(id) ? _('This id is taken') : null));
-        const valid =
-            id !== '' &&
-            !idMessage &&
-            (kind === 'chapter' ? location !== '' : chapterId !== '');
 
-        const { busy, error, submit } = useDialogSubmit(
-            async () => {
-                if (kind === 'chapter')
-                    await store.createChapter({
-                        chapterId: id,
-                        title,
-                        location,
-                        start: time,
-                    });
-                else
-                    await store.createTrigger({
+        const create = useCreateForm({
+            id: { value: id, isTaken },
+            invalid: kind === 'chapter' ? location === '' : chapterId === '',
+            submit: () =>
+                writeResult(async () => {
+                    if (kind === 'chapter') {
+                        const chapter = await store.createChapter({
+                            chapterId: id,
+                            title,
+                            location,
+                            start: time,
+                        });
+                        return chapter.chapterId;
+                    }
+                    const trigger = await store.createTrigger({
                         chapterId,
                         triggerId: id,
                         name: title,
                         time,
                     });
-                onClose();
-            },
-            { canSubmit: valid, toError: addError }
-        );
+                    return trigger.triggerId;
+                }),
+            onCreated,
+        });
 
         return (
-            <AppDialog
+            <CreateDialog
+                form={create}
                 title={_('Add to the timeline')}
                 size="xs"
+                label={_('Add')}
+                busyLabel={_('Adding…')}
                 onClose={onClose}
-                onSubmit={submit}
-                error={error}
-                actions={
-                    <DialogButtons
-                        onClose={onClose}
-                        label={_('Add')}
-                        busyLabel={_('Adding…')}
-                        busy={busy}
-                        disabled={!valid}
-                        submit
-                    />
-                }
             >
                 <FormRadioInput
                     label={_('Kind')}
@@ -114,7 +94,7 @@ export const AddTimelineItemDialog = observer(
                     state={titleId}
                     autoFocus
                     label={kind === 'chapter' ? _('Title') : _('Name')}
-                    idError={idMessage}
+                    idError={create.idError}
                 />
                 {kind === 'chapter' ? (
                     <FormAutocompleteInput
@@ -139,7 +119,7 @@ export const AddTimelineItemDialog = observer(
                         dataField="chapterId"
                     />
                 )}
-            </AppDialog>
+            </CreateDialog>
         );
     }
 );
