@@ -2,10 +2,12 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TAiMessageDto } from '@story/protocol';
-import { createMockApi } from '../../../api/mockApi';
+import { ModulesContext } from '../../../app/useModules';
+import type { TModules } from '../../../app/modules';
+import { createMockModules } from '../../../test-utils/mockModules';
 import { $, $$, get, mount, unmount } from '../../../test-utils/dom';
 import { AiSidebar } from '../AiSidebar';
-import { AiStore } from '../../../ai/AiStore';
+import type { AiModule } from '../../../modules/AiModule/AiModule';
 
 const AT = '2026-01-01T00:00:00Z';
 
@@ -16,7 +18,8 @@ const MESSAGES: TAiMessageDto[] = [
 ];
 
 describe('AiSidebar', () => {
-    let store: AiStore;
+    let modules: TModules;
+    let store: AiModule;
 
     const snapshot = (credits: number, messages: TAiMessageDto[] = []) =>
         act(() =>
@@ -31,13 +34,18 @@ describe('AiSidebar', () => {
         );
 
     beforeEach(() => {
-        store = new AiStore({ api: createMockApi() });
+        ({ modules } = createMockModules());
+        store = modules.ai;
     });
 
     afterEach(unmount);
 
     it('renders one entry per message kind, with the header and the activity bar', () => {
-        mount(<AiSidebar store={store} />);
+        mount(
+            <ModulesContext.Provider value={modules}>
+                <AiSidebar />
+            </ModulesContext.Provider>
+        );
         snapshot(5, MESSAGES);
         expect(
             $$('[role=log] [data-kind]').map((el) => el.dataset.kind)
@@ -53,7 +61,11 @@ describe('AiSidebar', () => {
     });
 
     it('shows the no-credits alert and locks the input', () => {
-        mount(<AiSidebar store={store} />);
+        mount(
+            <ModulesContext.Provider value={modules}>
+                <AiSidebar />
+            </ModulesContext.Provider>
+        );
         snapshot(0);
         expect(get('[role=alert]').textContent).toContain('no AI credits left');
         expect(get<HTMLTextAreaElement>('textarea').disabled).toBe(true);
@@ -61,7 +73,11 @@ describe('AiSidebar', () => {
 
     it('closes from the header', () => {
         store.setOpen(true);
-        mount(<AiSidebar store={store} />);
+        mount(
+            <ModulesContext.Provider value={modules}>
+                <AiSidebar />
+            </ModulesContext.Provider>
+        );
         act(() => get('button[aria-label="Close"]').click());
         expect(store.open).toBe(false);
     });

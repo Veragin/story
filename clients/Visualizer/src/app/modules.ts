@@ -1,6 +1,6 @@
 import { createHttpApi } from '../api/httpApi';
 import type { TMockApi } from '../api/mockApi';
-import { auth, HTTP_OPTIONS, request, storyEvents } from '../api/session';
+import { auth, HTTP_OPTIONS, request, storyEvents, streamAuth } from '../api/session';
 import type { TVisualizerApi } from '../api/types';
 import type { StoryEvents } from '../core/events/StoryEvents';
 import type { TRequest } from '../core/http/request';
@@ -10,17 +10,22 @@ import { createStructureApi, type TStructureApi } from '../modules/StructureModu
 import { StructureModule } from '../modules/StructureModule/StructureModule';
 import { createEntitiesApi, type TEntitiesApi } from '../modules/EntitiesModule/entitiesApi';
 import { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
+import { createAiApi, type TAiApi, type TAiStreamOptions } from '../modules/AiModule/aiApi';
+import { AiModule } from '../modules/AiModule/AiModule';
+import { PassageIndex } from '../modules/AiModule/PassageIndex';
 
 export type TModuleApis = {
     git: TGitApi;
     structure: TStructureApi;
     entities: TEntitiesApi;
+    ai: TAiApi;
 };
 
 export type TModules = {
     git: GitModule;
     structure: StructureModule;
     entities: EntitiesModule;
+    ai: AiModule;
 };
 
 export type TModuleDeps = {
@@ -30,10 +35,11 @@ export type TModuleDeps = {
     legacy: TVisualizerApi;
 };
 
-export const createModuleApis = (request: TRequest): TModuleApis => ({
+export const createModuleApis = (request: TRequest, aiStream: TAiStreamOptions = {}): TModuleApis => ({
     git: createGitApi(request),
     structure: createStructureApi(request),
     entities: createEntitiesApi(request),
+    ai: createAiApi(request, aiStream),
 });
 
 export const buildModules = (apis: TModuleApis, { events, auth, legacy }: TModuleDeps): TModules => {
@@ -42,6 +48,12 @@ export const buildModules = (apis: TModuleApis, { events, auth, legacy }: TModul
         git: new GitModule({ api: apis.git, storyAccess: legacy.getStoryAccess, events, auth }),
         structure: new StructureModule({ api: apis.structure, events, entities }),
         entities,
+        ai: new AiModule({
+            api: apis.ai,
+            auth,
+            entities,
+            passages: new PassageIndex({ story: legacy, events, entities }),
+        }),
     };
 };
 
@@ -55,7 +67,7 @@ const backendOn = (api: TVisualizerApi, apis: TModuleApis): TBackend => ({
 });
 
 export const legacyBackend = (): TBackend =>
-    (backend ??= backendOn(createHttpApi(HTTP_OPTIONS), createModuleApis(request)));
+    (backend ??= backendOn(createHttpApi(HTTP_OPTIONS), createModuleApis(request, { streamAuth })));
 
 export const createModules = async (): Promise<TModules> => {
     if (import.meta.env.VITE_VISUALIZER_API === 'mock') {

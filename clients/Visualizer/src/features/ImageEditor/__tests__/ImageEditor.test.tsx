@@ -9,13 +9,15 @@ import {
     typeInto,
     unmount,
 } from '../../../test-utils/dom';
-import { act, useState, type ComponentProps } from 'react';
+import { act, useState, type ComponentProps, type ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TImageDto, TMaybeCode, TProjectDto } from '@story/protocol';
 import { type TStoryImageFile, type TVisualizerApi } from '../../../api';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
-import type { TMentionStores } from '../../../ai/aiMentions';
-import { AiStore } from '../../../ai/AiStore';
+import type { TMockApi, TMockApiOptions } from '../../../api/mockApi';
+import type { TModules } from '../../../app/modules';
+import { ModulesContext } from '../../../app/useModules';
+import type { TMentionStores } from '../../../modules/AiModule/aiMentions';
+import { createMockModules } from '../../../test-utils/mockModules';
 import { modals } from '../../../shell/modals';
 import { ImageEditor } from '../ImageEditor';
 
@@ -60,6 +62,16 @@ const testMentions = (): TMentionStores => ({
         start: vi.fn(() => () => {}),
     },
 });
+
+const mountWith = (
+    node: ReactNode,
+    modules: TModules = createMockModules().modules
+) =>
+    mountAsync(
+        <ModulesContext.Provider value={modules}>
+            {node}
+        </ModulesContext.Provider>
+    );
 
 const DESCRIPTION = '[data-field="image-description"]';
 
@@ -121,7 +133,7 @@ describe('ImageEditor', () => {
         description: TMaybeCode<string> | undefined,
         onDescriptionChange = vi.fn()
     ) => {
-        await mountAsync(
+        await mountWith(
             <ImageEditor
                 api={fakeApi(dto)}
                 owner="characters"
@@ -183,7 +195,7 @@ describe('ImageEditor', () => {
     });
 
     it('has no description without onChange', async () => {
-        await mountAsync(
+        await mountWith(
             <ImageEditor
                 api={fakeApi(image('data:image/png;base64,AAAA'))}
                 owner="characters"
@@ -194,7 +206,7 @@ describe('ImageEditor', () => {
         expect(textarea()).toBeNull();
         expect($('[data-action="remove-image"]')).not.toBeNull();
         unmount();
-        await mountAsync(
+        await mountWith(
             <ImageEditor
                 api={fakeApi(image(null))}
                 owner="characters"
@@ -234,7 +246,7 @@ describe('ImageEditor image links', () => {
     };
 
     const render = async (initial: string, onChange = vi.fn()) => {
-        await mountAsync(
+        await mountWith(
             <Editable
                 initial={initial}
                 onChange={onChange}
@@ -337,7 +349,7 @@ describe('ImageEditor mentions', () => {
 
     const render = async (initial: string, mentions = testMentions()) => {
         const onChange = vi.fn();
-        await mountAsync(
+        await mountWith(
             <Editable
                 initial={initial}
                 onChange={onChange}
@@ -391,7 +403,7 @@ describe('ImageEditor mentions', () => {
     });
 
     it('shows mentions by name in the image alt', async () => {
-        await mountAsync(
+        await mountWith(
             <ImageEditor
                 api={fakeApi(image('data:image/png;base64,AAAA'))}
                 owner="characters"
@@ -410,6 +422,7 @@ describe('ImageEditor mentions', () => {
 
 describe('ImageEditor generation', () => {
     let api: TMockApi;
+    let modules: TModules;
 
     afterEach(() => {
         act(() => modals.closeAll());
@@ -417,9 +430,15 @@ describe('ImageEditor generation', () => {
         unmount();
     });
 
-    const setup = async (options: Parameters<typeof createMockApi>[0] = {}) => {
-        api = createMockApi({ aiCredits: 10, aiStepMs: 0, ...options });
-        const ai = new AiStore({ api });
+    const mountHere = (node: ReactNode) => mountWith(node, modules);
+
+    const setup = async (options: Omit<TMockApiOptions, 'events'> = {}) => {
+        ({ api, modules } = createMockModules({
+            aiCredits: 10,
+            aiStepMs: 0,
+            ...options,
+        }));
+        const ai = modules.ai;
         await ai.load();
         const info = { info: await api.getStoryInfo() };
         return { ai, info };
@@ -431,14 +450,13 @@ describe('ImageEditor generation', () => {
     ) => {
         const { ai, info } = await setup();
         const onImageChange = vi.fn();
-        await mountAsync(
+        await mountHere(
             <Editable
                 initial={initial}
                 onChange={vi.fn()}
                 api={api}
                 owner="characters"
                 id="thomas"
-                ai={ai}
                 info={info}
                 mentions={testMentions()}
                 onImageChange={onImageChange}
@@ -558,8 +576,8 @@ describe('ImageEditor generation', () => {
     });
 
     it('explains why nothing is generated and calls no API', async () => {
-        const { ai, info } = await setup();
-        await mountAsync(
+        const { info } = await setup();
+        await mountHere(
             <Editable
                 initial="@intro.png"
                 onChange={vi.fn()}
@@ -567,7 +585,6 @@ describe('ImageEditor generation', () => {
                 owner="passages"
                 id="village-thomas-forest"
                 linkFrom="data/chapters/village/thomas.passages/forest.ts"
-                ai={ai}
                 info={info}
                 mentions={testMentions()}
             />
@@ -600,15 +617,14 @@ describe('ImageEditor generation', () => {
         expect($(GENERATE)).toBeNull();
         unmount();
 
-        const { ai, info } = await setup({ aiImageGeneration: false });
-        await mountAsync(
+        const { info } = await setup({ aiImageGeneration: false });
+        await mountHere(
             <Editable
                 initial="Thomas"
                 onChange={vi.fn()}
                 api={api}
                 owner="characters"
                 id="thomas"
-                ai={ai}
                 info={info}
                 mentions={testMentions()}
             />
@@ -617,13 +633,12 @@ describe('ImageEditor generation', () => {
         unmount();
 
         const withAi = await setup();
-        await mountAsync(
+        await mountHere(
             <ImageEditor
                 api={api}
                 owner="characters"
                 id="thomas"
                 ariaLabel="Image"
-                ai={withAi.ai}
                 info={withAi.info}
             />
         );
@@ -631,15 +646,14 @@ describe('ImageEditor generation', () => {
     });
 
     it('is disabled without credits', async () => {
-        const { ai, info } = await setup({ aiCredits: 0 });
-        await mountAsync(
+        const { info } = await setup({ aiCredits: 0 });
+        await mountHere(
             <Editable
                 initial="Thomas"
                 onChange={vi.fn()}
                 api={api}
                 owner="characters"
                 id="thomas"
-                ai={ai}
                 info={info}
                 mentions={testMentions()}
             />

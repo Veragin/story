@@ -5,7 +5,7 @@ import { AuthStore } from '../auth';
 import { matchesFilter } from '../../core/events/eventFilter';
 import { createHttpApi } from '../httpApi';
 import { createRequest, routeEffect } from '../../core/http/request';
-import { AI_IMAGE_CREDITS } from '../mockAiApi';
+import { AI_IMAGE_CREDITS } from '../../modules/AiModule/aiMock';
 import { createMockApi } from '../mockApi';
 import { StoryEvents } from '../../core/events/StoryEvents';
 
@@ -653,13 +653,13 @@ describe('mockApi image generation', () => {
 
     it('stores a WebP placeholder with a new version and charges AI_IMAGE_CREDITS', async () => {
         const api = createMockApi({ aiCredits: 10, aiStepMs: 0 });
-        expect((await api.getAi()).imageGeneration).toBe(true);
+        expect((await api.apis.ai.getAi({})).imageGeneration).toBe(true);
         const first = await generate(api, 'Thomas waving');
         expect(first).toMatchObject({ file: 'data/characters/thomas.webp', credits: 10 - AI_IMAGE_CREDITS });
         expect(first.url).toMatch(/^data:image\/webp;base64,UklGR/);
         const { credits, ...stored } = first;
         expect(await api.getImage('characters', 'thomas')).toEqual(stored);
-        expect(credits).toBe((await api.getAi()).credits);
+        expect(credits).toBe((await api.apis.ai.getAi({})).credits);
 
         const second = await generate(api, 'Thomas sitting', first.version);
         expect(second.version).not.toBe(first.version);
@@ -669,18 +669,18 @@ describe('mockApi image generation', () => {
         const api = createMockApi({ aiCredits: 10, aiStepMs: 0 });
         await generate(api, 'Thomas waving');
         await expect(generate(api, 'Thomas again', '')).rejects.toMatchObject({ isStale: true });
-        expect((await api.getAi()).credits).toBe(10 - 2 * AI_IMAGE_CREDITS);
+        expect((await api.apis.ai.getAi({})).credits).toBe(10 - 2 * AI_IMAGE_CREDITS);
     });
 
     it('fails on the word fail, without a charge', async () => {
         const api = createMockApi({ aiCredits: 10, aiStepMs: 0 });
         await expect(generate(api, 'Please fail now')).rejects.toMatchObject({ code: 'ai_image_failed' });
-        expect((await api.getAi()).credits).toBe(10);
+        expect((await api.apis.ai.getAi({})).credits).toBe(10);
     });
 
     it('checks availability, credits, the owner and the prompt first', async () => {
         const unavailable = createMockApi({ aiImageGeneration: false });
-        expect((await unavailable.getAi()).imageGeneration).toBe(false);
+        expect((await unavailable.apis.ai.getAi({})).imageGeneration).toBe(false);
         await expect(generate(unavailable, 'Thomas')).rejects.toMatchObject({ code: 'ai_unavailable' });
         await expect(generate(createMockApi({ aiCredits: 0 }), 'Thomas')).rejects.toMatchObject({
             code: 'ai_no_credits',

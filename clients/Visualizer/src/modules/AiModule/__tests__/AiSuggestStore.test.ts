@@ -2,9 +2,9 @@ import '@story/shared';
 import { observable } from 'mobx';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { TProjectDto } from '@story/protocol';
-import { createMockApi } from '../../api/mockApi';
+import { createMockModules } from '../../../test-utils/mockModules';
 import type { TPassageEntry } from '../aiMentions';
-import { AiStore } from '../AiStore';
+import { AiModule } from '../AiModule';
 import { PASSAGE_SUGGESTION_LIMIT, SUGGESTION_LIMIT } from '../AiSuggestStore';
 import type { TPassageIndex } from '../PassageIndex';
 
@@ -27,7 +27,7 @@ const passage = (id: string): TPassageEntry => ({ id, title: id, chapterId: 'vil
 describe('AiSuggestStore', () => {
     let entities: { project: TProjectDto | null; start: () => () => void };
     let passages: TPassageIndex & { passages: TPassageEntry[]; inChapter: boolean; loading: boolean };
-    let store: AiStore;
+    let store: AiModule;
 
     const type = (draft: string) => store.setDraft(draft);
     const values = () => store.suggest.items.map((i) => i.value);
@@ -42,7 +42,7 @@ describe('AiSuggestStore', () => {
             start: () => () => {},
             attachChapter: () => () => {},
         });
-        store = new AiStore({ api: createMockApi(), entities, passages });
+        store = new AiModule({ api: createMockModules().api.apis.ai, entities, passages });
         store.applyEvent({ type: 'status', status: 'ready' });
         store.applyEvent({
             type: 'usage',

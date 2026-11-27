@@ -20,13 +20,17 @@ import { api as defaultApi, type TVisualizerApi } from '../../api';
 import { isStaleError } from '../../core/http/staleConflict';
 import { isImageDto } from '../../domain/dtoGuards';
 import { errorMessage } from '../../core/http/errorMessage';
+import { useModules } from '../../app/useModules';
+import { aiErrorMessage } from '../../modules/AiModule/aiErrors';
 import { modals } from '../../shell/modals';
 import {
     storyInfo as defaultStoryInfo,
     type StoryInfoStore,
 } from '../../shell/storyInfoStore';
-import { aiStore, mentionStores } from '../../context';
-import { mentionNameOf, type TMentionStores } from '../../ai/aiMentions';
+import {
+    mentionNameOf,
+    type TMentionStores,
+} from '../../modules/AiModule/aiMentions';
 import type { TInputProps } from '../../components/inputs/inputTypes';
 import { CodeFallback } from '../valueEditors/maybeCode/CodeFallback';
 import { codeToText } from '../../domain/values/codeLiterals';
@@ -35,10 +39,7 @@ import { DeleteButton } from '../../components/buttons/DeleteButton';
 import { VIEW_TOGGLE_WIDTH } from '../../components/buttons/ViewToggle';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { ImageDescriptionInput } from './ImageDescriptionInput';
-import {
-    GenerateImageButton,
-    type TImageGenerationAi,
-} from './GenerateImageButton';
+import { GenerateImageButton } from './GenerateImageButton';
 import { generateBlockReason } from './imageGeneration';
 import {
     ACCEPTED_IMAGE_TYPES,
@@ -62,7 +63,6 @@ type TProps = Omit<
     // the owner's source file; with it the description may link another image with `@<path relative to it>`
     linkFrom?: string;
     api?: TVisualizerApi;
-    ai?: TImageGenerationAi;
     info?: Pick<StoryInfoStore, 'info'>;
     mentions?: TMentionStores;
 };
@@ -92,10 +92,14 @@ export const ImageEditor = observer(
         dataField,
         linkFrom,
         api = defaultApi,
-        ai = aiStore,
         info = defaultStoryInfo,
-        mentions = mentionStores,
+        mentions: mentionsOverride,
     }: TProps) => {
+        const { ai, entities } = useModules();
+        const mentions = mentionsOverride ?? {
+            entities,
+            passages: ai.passages,
+        };
         const [image, setImage] = useState<TImageDto | null>(null);
         const [busy, setBusy] = useState<TImageAction | null>(null);
         const [error, setError] = useState<string | null>(null);
@@ -154,7 +158,7 @@ export const ImageEditor = observer(
                     setImage(e.current);
                     setError(staleMessage);
                 } else {
-                    setError(errorMessage(e));
+                    setError(aiErrorMessage(e));
                 }
             } finally {
                 if (alive()) setBusy(null);

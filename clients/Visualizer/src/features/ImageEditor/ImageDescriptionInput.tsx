@@ -13,12 +13,12 @@ import {
     mentionSuggestions,
     type TMentionResult,
     type TMentionStores,
-} from '../../ai/aiMentions';
+} from '../../modules/AiModule/aiMentions';
 import {
     PASSAGE_SUGGESTION_LIMIT,
     SUGGESTION_LIMIT,
-} from '../../ai/AiSuggestStore';
-import { findActiveToken, replaceToken } from '../../ai/aiToken';
+} from '../../modules/AiModule/AiSuggestStore';
+import { findActiveToken, replaceToken } from '../../modules/AiModule/aiToken';
 import { INPUT_DEFAULTS } from '../../components/inputs/inputDefaults';
 import { useBulletList } from '../../components/inputs/useBulletList';
 import { inputSlotProps } from '../../components/inputs/inputSlotProps';

@@ -1,6 +1,7 @@
 import { AuthStore } from './auth';
 import type { THttpApiOptions } from './httpApi';
 import { StoryEvents } from '../core/events/StoryEvents';
+import type { TStreamAuth } from '../core/events/ReconnectingEventSource';
 import { createRequest } from '../core/http/request';
 import { goToLanding, STORY_ID } from '../core/story';
 
@@ -16,10 +17,13 @@ export const auth = new AuthStore(STORY_ID, {
     requestReset: (email) => plainRequest('requestPasswordReset', { storyId: STORY_ID }, { email }),
 });
 
-const onLogin = (listener: () => void) => auth.onLogin(listener);
+export const streamAuth = (probe: () => Promise<unknown>): TStreamAuth => ({
+    probe,
+    onLogin: (listener) => auth.onLogin(listener),
+});
 
 export const storyEvents = new StoryEvents(
-    useMock ? { createEventSource: null } : { auth: { probe: () => request('getStoryInfo', {}), onLogin } }
+    useMock ? { createEventSource: null } : { auth: streamAuth(() => request('getStoryInfo', {})) }
 );
 
 export const HTTP_OPTIONS: THttpApiOptions = {
@@ -27,7 +31,6 @@ export const HTTP_OPTIONS: THttpApiOptions = {
     onMutation: () => storyEvents.hold(),
     onStoryWrite: () => storyEvents.notifyWrite(),
     onUnauthorized: (error) => auth.requireLogin(error),
-    onLogin,
 };
 
 export const request = createRequest(HTTP_OPTIONS);

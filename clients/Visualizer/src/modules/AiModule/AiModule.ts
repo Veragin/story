@@ -7,24 +7,23 @@ import {
     type TAiSessionDto,
     type TAiStatus,
 } from '@story/protocol';
-import type { TVisualizerApi } from '../api';
-import { errorMessage } from '../core/http/errorMessage';
-import { ApiError } from '../core/http/ApiError';
-import type { TAiEventsConnection } from '../api/aiEvents';
-import type { AuthStore } from '../api/auth';
-import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
-import { Subscriptions } from '../core/events/Subscriptions';
-import { getUiState, setUiState } from '../core/uiState';
+import { ApiError } from '../../core/http/ApiError';
+import { Subscriptions } from '../../core/events/Subscriptions';
+import { getUiState, setUiState } from '../../core/uiState';
+import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
+import type { TAiApi } from './aiApi';
+import { aiErrorMessage } from './aiErrors';
+import type { TAiEventsConnection } from './aiEvents';
 import { formatMention, type TMentionClass } from './aiMentions';
 import { AiSuggestStore } from './AiSuggestStore';
 import { findActiveToken, replaceToken } from './aiToken';
-import { PassageIndex, type TPassageIndex } from './PassageIndex';
+import type { TPassageIndex } from './PassageIndex';
 
-type TAiStoreOptions = {
-    api: TVisualizerApi;
-    auth?: Pick<AuthStore, 'onLogin'>;
+type TAiModuleOptions = {
+    api: TAiApi;
+    passages: TPassageIndex;
+    auth?: { onLogin: (listener: () => void) => () => void };
     entities?: Pick<EntitiesModule, 'project' | 'start'>;
-    passages?: TPassageIndex;
 };
 
 export const AI_OPEN_KEY = 'aiSidebarOpen';
@@ -35,7 +34,7 @@ const LOCKED_STATUSES: readonly TAiStatus[] = ['unavailable', 'disabled', 'no_cr
 
 const isLocal = (message: TAiMessageDto) => message.id.startsWith(LOCAL_ID_PREFIX);
 
-export class AiStore {
+export class AiModule {
     open: boolean;
     available = false;
     imageGeneration = false;
@@ -55,15 +54,15 @@ export class AiStore {
     readonly suggest: AiSuggestStore;
     readonly passages: TPassageIndex;
 
-    private readonly api: TVisualizerApi;
+    private readonly api: TAiApi;
     private readonly subscriptions: Subscriptions;
     private connection: TAiEventsConnection | null = null;
     private localCounter = 0;
     private loadToken = 0;
 
-    constructor({ api, auth, entities, passages }: TAiStoreOptions) {
+    constructor({ api, auth, entities, passages }: TAiModuleOptions) {
         this.api = api;
-        this.passages = passages ?? new PassageIndex({ api, entities });
+        this.passages = passages;
         this.open = getUiState<unknown>(AI_OPEN_KEY, false) === true;
         this.subscriptions = new Subscriptions({
             acquire: () => [
@@ -74,7 +73,7 @@ export class AiStore {
             ],
             onStart: () => void this.load(),
         });
-        makeAutoObservable<AiStore, 'api' | 'connection'>(
+        makeAutoObservable<AiModule, 'api' | 'connection'>(
             this,
             {
                 api: false,
@@ -150,7 +149,7 @@ export class AiStore {
     load = async (): Promise<void> => {
         const token = ++this.loadToken;
         try {
-            const dto = await this.api.getAi();
+            const dto = await this.api.getAi({});
             if (token === this.loadToken) this.applyDto(dto);
         } catch (e) {
             if (token !== this.loadToken) return;
@@ -181,13 +180,13 @@ export class AiStore {
             this.sending = true;
         });
         try {
-            await this.api.sendAiMessage({ text: trimmed });
+            await this.api.sendAiMessage({}, { text: trimmed });
             return true;
         } catch (e) {
             runInAction(() => {
                 this.messages = this.messages.filter((m) => m.id !== optimistic.id);
                 if (this.draft === '') this.draft = trimmed;
-                this.lastError = errorMessage(e);
+                this.lastError = aiErrorMessage(e);
                 if (e instanceof ApiError && e.code === 'ai_no_credits') this.status = 'no_credits';
             });
             return false;
@@ -198,34 +197,34 @@ export class AiStore {
 
     interrupt = async (): Promise<void> => {
         try {
-            await this.api.interruptAi();
+            await this.api.interruptAi({});
         } catch (e) {
-            runInAction(() => (this.lastError = errorMessage(e)));
+            runInAction(() => (this.lastError = aiErrorMessage(e)));
         }
     };
 
     clear = async (): Promise<void> => {
         try {
-            await this.api.clearAi();
+            await this.api.clearAi({});
         } catch (e) {
-            runInAction(() => (this.lastError = errorMessage(e)));
+            runInAction(() => (this.lastError = aiErrorMessage(e)));
         }
     };
 
     loadSessions = async (): Promise<void> => {
         try {
-            const sessions = await this.api.listAiSessions();
+            const sessions = await this.api.listAiSessions({});
             runInAction(() => (this.sessions = sessions));
         } catch (e) {
-            runInAction(() => (this.lastError = errorMessage(e)));
+            runInAction(() => (this.lastError = aiErrorMessage(e)));
         }
     };
 
     resume = async (sessionId: string): Promise<void> => {
         try {
-            await this.api.resumeAi({ sessionId });
+            await this.api.resumeAi({}, { sessionId });
         } catch (e) {
-            runInAction(() => (this.lastError = errorMessage(e)));
+            runInAction(() => (this.lastError = aiErrorMessage(e)));
         }
     };
 

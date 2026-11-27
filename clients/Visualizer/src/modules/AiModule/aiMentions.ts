@@ -5,7 +5,7 @@ import {
     type TMentionClass,
     type TMentionNameOf,
 } from '@story/shared';
-import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
+import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
 import type { TSuggestion } from './aiToken';
 
 export { formatMention, type TMentionClass };

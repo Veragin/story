@@ -3,7 +3,9 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { TCharacterDto } from '@story/protocol';
 import { createMockSeed } from '../../../api/mockData';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import type { TMockApi } from '../../../api/mockApi';
+import { ModulesContext } from '../../../app/useModules';
+import { createMockModules } from '../../../test-utils/mockModules';
 import { StructureContext } from '../../../domain/structure/structureContext';
 import {
     $,
@@ -20,7 +22,6 @@ import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { StructureModule } from '../../../modules/StructureModule/StructureModule';
 import { EntityForm } from '../EntityForm';
 import { EntityFormStore } from '../EntityFormStore';
-import { StoryEvents } from '../../../core/events/StoryEvents';
 
 const seedWithUserFields = () => {
     const seed = createMockSeed();
@@ -47,8 +48,9 @@ describe('EntityForm', () => {
 
     beforeEach(async () => {
         sessionStorage.clear();
-        const events = new StoryEvents({ createEventSource: undefined });
-        api = createMockApi({ events, seed: seedWithUserFields() });
+        const mock = createMockModules({ seed: seedWithUserFields() });
+        const events = mock.events;
+        api = mock.api;
         entities = new EntitiesModule({
             api: api.apis.entities,
             story: api,
@@ -69,9 +71,11 @@ describe('EntityForm', () => {
         await act(() => store.show('characters', 'thomas'));
         await act(() => structure.load());
         await mountAsync(
-            <StructureContext.Provider value={structure}>
-                <EntityForm store={store} structure={structure} />
-            </StructureContext.Provider>
+            <ModulesContext.Provider value={mock.modules}>
+                <StructureContext.Provider value={structure}>
+                    <EntityForm store={store} structure={structure} />
+                </StructureContext.Provider>
+            </ModulesContext.Provider>
         );
     });
 

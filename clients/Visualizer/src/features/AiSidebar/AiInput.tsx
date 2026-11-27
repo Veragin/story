@@ -12,11 +12,11 @@ import { AI_MESSAGE_MAX_LENGTH } from '@story/protocol';
 import { Row, spacingCss } from '@story/ui';
 import { observer } from 'mobx-react-lite';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
-import type { AiStore } from '../../ai/AiStore';
+import type { AiModule } from '../../modules/AiModule/AiModule';
 import { AiSuggestions } from './AiSuggestions';
 
 type TProps = {
-    store: AiStore;
+    store: AiModule;
 };
 
 export const AiInput = observer(({ store }: TProps) => {

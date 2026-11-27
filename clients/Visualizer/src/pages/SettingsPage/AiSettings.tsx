@@ -1,6 +1,6 @@
 import { Switch, Typography } from '@mui/material';
 import { observer } from 'mobx-react-lite';
-import type { AiStore } from '../../ai/AiStore';
+import type { AiModule } from '../../modules/AiModule/AiModule';
 import { HintText } from '../../components/feedback/HintText';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { FormField } from '../../components/form/FormField';
@@ -8,7 +8,7 @@ import { FormFields } from '../../components/form/FormFields';
 
 type TProps = {
     aiFeature: boolean | undefined;
-    ai: Pick<AiStore, 'available' | 'credits'>;
+    ai: Pick<AiModule, 'available' | 'credits'>;
 };
 
 export const AiSettings = observer(({ aiFeature, ai }: TProps) => {

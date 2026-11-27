@@ -11,8 +11,7 @@ import {
     type Shape,
     type TCameraState,
 } from '../../../canvas';
-import type { AiStore } from '../../../ai/AiStore';
-import { aiStore } from '../../../context';
+import type { AiModule } from '../../../modules/AiModule/AiModule';
 import { router } from '../../../shell';
 import { getUiState, setUiState } from '../../../core/uiState';
 import { uiKeys, type ChapterGraphStore } from '../ChapterGraphStore';
@@ -59,10 +58,10 @@ type TTooltip = { text: string; x: number; y: number } | null;
 
 type TProps = {
     store: ChapterGraphStore;
-    ai?: Pick<AiStore, 'suggest' | 'insertMention'>;
+    ai: Pick<AiModule, 'suggest' | 'insertMention'>;
 };
 
-export const ChapterGraphCanvas = ({ store, ai = aiStore }: TProps) => {
+export const ChapterGraphCanvas = ({ store, ai }: TProps) => {
     const canvasRef = useRef<HTMLCanvasElement>(null);
     const [tooltip, setTooltip] = useState<TTooltip>(null);
 

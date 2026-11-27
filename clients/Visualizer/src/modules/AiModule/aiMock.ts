@@ -6,15 +6,17 @@ import {
     type TAiStatus,
     type TImageDto,
     type TImageOwner,
+    type TRouteBody,
+    type TRouteParams,
+    type TRouteResponse,
     type TVersion,
 } from '@story/protocol';
 import { imageLinkPath } from '@story/shared';
-import { commandHelp } from '../ai/aiCommands';
+import type { TMockContext } from '../../core/mock/mockContext';
+import { clone, fail, notFound } from '../../core/mock/mockHelpers';
+import { commandHelp } from './aiCommands';
+import type { TAiApi } from './aiApi';
 import type { TAiEventListener } from './aiEvents';
-import type { TMockContext, TMockPart } from '../core/mock/mockContext';
-import { clone, fail, notFound } from '../core/mock/mockHelpers';
-import type { TMockSeed } from './mockData';
-import type { TVisualizerApi } from './types';
 
 type TMockAiOptions = {
     available: boolean;
@@ -25,17 +27,15 @@ type TMockAiOptions = {
     storeImage: (owner: TImageOwner, id: string, version: TVersion, data: string) => TImageDto;
 };
 
-type TAiRoutes =
-    | 'getAi'
-    | 'aiEvents'
-    | 'sendAiMessage'
-    | 'interruptAi'
-    | 'listAiSessions'
-    | 'resumeAi'
-    | 'clearAi'
-    | 'generateImage';
-
-export type TMockAiApi = TMockPart<Pick<TVisualizerApi, TAiRoutes>, TMockSeed>;
+export type TAiMock = {
+    routes: TAiApi;
+    load: () => void;
+    // an image route, charged in AI credits
+    generateImage: (
+        params: TRouteParams<'generateImage'>,
+        body: TRouteBody<'generateImage'>
+    ) => Promise<TRouteResponse<'generateImage'>>;
+};
 
 type TMockSession = TAiSessionDto & { messages: TAiMessageDto[] };
 
@@ -56,7 +56,7 @@ const sessionIdOf = (n: number) => {
     return `${hex}-0000-4000-8000-${hex.padStart(12, '0')}`;
 };
 
-export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMockAiApi => {
+export const createAiMock = (ctx: TMockContext, options: TMockAiOptions): TAiMock => {
     let credits = options.credits;
     let status: TAiStatus = 'stopped';
     let sessionId: string | null = null;
@@ -236,7 +236,7 @@ export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMo
         return key;
     };
 
-    const routes: Pick<TVisualizerApi, TAiRoutes> = {
+    const routes: TAiApi = {
         getAi: () =>
             ctx.reply(() => ({
                 available: options.available,
@@ -264,7 +264,7 @@ export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMo
             };
         },
 
-        sendAiMessage: ({ text }) =>
+        sendAiMessage: (_params, { text }) =>
             ctx.write('sendAiMessage', () => {
                 requireAgent();
                 const trimmed = text.trim();
@@ -301,7 +301,7 @@ export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMo
                 }));
             }),
 
-        resumeAi: ({ sessionId: id }) =>
+        resumeAi: (_params, { sessionId: id }) =>
             ctx.write('resumeAi', () => {
                 requireAgent();
                 if (status === 'busy') fail(409, { error: 'ai_busy' });
@@ -317,24 +317,24 @@ export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMo
                 restart(null);
                 return { ok: true as const };
             }),
+    };
 
-        generateImage: async (owner, id, { prompt, version }) => {
-            const key = await ctx.reply(() => startImage(owner, id, prompt));
-            try {
-                await new Promise((resolve) => setTimeout(resolve, options.stepMs));
-                return await ctx.write('generateImage', () => {
-                    if (IMAGE_FAILURE.test(prompt)) {
-                        fail(502, { error: 'ai_image_failed', message: 'The mock fails a prompt with "fail"' });
-                    }
-                    credits -= AI_IMAGE_CREDITS;
-                    emit({ type: 'credits', credits });
-                    // charged before the version check: like the server, a stale result was still generated
-                    return { ...options.storeImage(owner, id, version, PLACEHOLDER_WEBP), credits };
-                });
-            } finally {
-                generating.delete(key);
-            }
-        },
+    const generateImage: TAiMock['generateImage'] = async ({ owner, id }, { prompt, version }) => {
+        const key = await ctx.reply(() => startImage(owner, id, prompt));
+        try {
+            await new Promise((resolve) => setTimeout(resolve, options.stepMs));
+            return await ctx.write('generateImage', () => {
+                if (IMAGE_FAILURE.test(prompt)) {
+                    fail(502, { error: 'ai_image_failed', message: 'The mock fails a prompt with "fail"' });
+                }
+                credits -= AI_IMAGE_CREDITS;
+                emit({ type: 'credits', credits });
+                // charged before the version check: like the server, a stale result was still generated
+                return { ...options.storeImage(owner, id, version, PLACEHOLDER_WEBP), credits };
+            });
+        } finally {
+            generating.delete(key);
+        }
     };
 
     const load = () => {
@@ -350,5 +350,5 @@ export const createMockAiApi = (ctx: TMockContext, options: TMockAiOptions): TMo
         generating.clear();
     };
 
-    return { routes, load };
+    return { routes, load, generateImage };
 };

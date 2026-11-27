@@ -3,16 +3,16 @@ import { observable } from 'mobx';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { TAiStatus, TProjectDto } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
 import { $, $$, get, mount, typeInto, unmount } from '../../../test-utils/dom';
-import { settle } from '../../../test-utils/mockModules';
+import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { AiInput } from '../AiInput';
-import { AiStore } from '../../../ai/AiStore';
-import type { TPassageIndex } from '../../../ai/PassageIndex';
+import type { TAiApi } from '../../../modules/AiModule/aiApi';
+import { AiModule } from '../../../modules/AiModule/AiModule';
+import type { TPassageIndex } from '../../../modules/AiModule/PassageIndex';
 
 describe('AiInput', () => {
-    let api: TMockApi;
-    let store: AiStore;
+    let api: TAiApi;
+    let store: AiModule;
 
     const setState = (status: TAiStatus, credits = 10) =>
         act(() =>
@@ -73,14 +73,19 @@ describe('AiInput', () => {
             attachChapter: () => () => {},
             ...overrides,
         };
-        store = new AiStore({ api, passages });
+        store = new AiModule({ api, passages });
         setState('ready');
     };
 
     beforeEach(() => {
-        api = createMockApi({ aiStepMs: 0 });
+        const mock = createMockModules({ aiStepMs: 0 });
+        api = mock.api.apis.ai;
         const entities = observable({ project, start: () => () => {} });
-        store = new AiStore({ api, entities });
+        store = new AiModule({
+            api,
+            entities,
+            passages: mock.modules.ai.passages,
+        });
         setState('ready');
     });
 
@@ -97,7 +102,7 @@ describe('AiInput', () => {
 
         const plain = pressEnter();
         expect(plain.defaultPrevented).toBe(true);
-        expect(send).toHaveBeenCalledWith({ text: 'Hello' });
+        expect(send).toHaveBeenCalledWith({}, { text: 'Hello' });
         await act(settle);
         expect(textarea().value).toBe('');
     });
@@ -179,7 +184,7 @@ describe('AiInput', () => {
 
         typeInto(textarea(), '/res');
         pressEnter();
-        expect(send).toHaveBeenCalledWith({ text: '/res' });
+        expect(send).toHaveBeenCalledWith({}, { text: '/res' });
     });
 
     it('accepts an arrow selection with Enter without sending', () => {
@@ -197,7 +202,7 @@ describe('AiInput', () => {
         mount(<AiInput store={store} />);
         typeInto(textarea(), '/clear');
         pressEnter();
-        expect(send).toHaveBeenCalledWith({ text: '/clear' });
+        expect(send).toHaveBeenCalledWith({}, { text: '/clear' });
     });
 
     it('completes reference classes and entries', () => {
@@ -276,7 +281,7 @@ describe('AiInput', () => {
         mount(<AiInput store={store} />);
         typeInto(textarea(), '@');
         pressEnter();
-        expect(send).toHaveBeenCalledWith({ text: '@' });
+        expect(send).toHaveBeenCalledWith({}, { text: '@' });
     });
 
     it('keeps an empty listbox open for a known class without entries, where Tab does nothing', () => {
@@ -296,7 +301,7 @@ describe('AiInput', () => {
         typeInto(textarea(), '/c');
         expect(selectedOptions()).toEqual(['false', 'false']);
         pressEnter();
-        expect(send).toHaveBeenCalledWith({ text: '/c' });
+        expect(send).toHaveBeenCalledWith({}, { text: '/c' });
     });
 
     it('closes the dropdown on Escape without letting it bubble, then Enter sends', () => {
@@ -310,7 +315,7 @@ describe('AiInput', () => {
         expect(listbox()).toBeNull();
         expect(outside).not.toHaveBeenCalled();
         pressEnter();
-        expect(send).toHaveBeenCalledWith({ text: '/' });
+        expect(send).toHaveBeenCalledWith({}, { text: '/' });
         document.removeEventListener('keydown', outside);
     });
 

@@ -1,7 +1,7 @@
 import { Paper, styled } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { SuggestionList } from '../../components/inputs/SuggestionList';
-import type { AiSuggestStore } from '../../ai/AiSuggestStore';
+import type { AiSuggestStore } from '../../modules/AiModule/AiSuggestStore';
 
 type TProps = {
     suggest: AiSuggestStore;

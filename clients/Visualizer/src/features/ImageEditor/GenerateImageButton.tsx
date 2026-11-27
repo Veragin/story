@@ -1,11 +1,11 @@
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import { observer } from 'mobx-react-lite';
-import type { AiStore } from '../../ai/AiStore';
+import type { AiModule } from '../../modules/AiModule/AiModule';
 import type { StoryInfoStore } from '../../shell/storyInfoStore';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 
-export type TImageGenerationAi = Pick<
-    AiStore,
+type TImageGenerationAi = Pick<
+    AiModule,
     'imageGeneration' | 'enabled' | 'credits' | 'setCredits'
 >;
 

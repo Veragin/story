@@ -10,7 +10,10 @@ import type {
     TScreenPassageDto,
     TStartPassageDto,
 } from '@story/protocol';
-import { createMockApi, type TMockApi } from '../../../api/mockApi';
+import type { TMockApi } from '../../../api/mockApi';
+import type { TModules } from '../../../app/modules';
+import { ModulesContext } from '../../../app/useModules';
+import { createMockModules } from '../../../test-utils/mockModules';
 import {
     $,
     click,
@@ -39,12 +42,13 @@ const LINK = 'body.0.links.0';
 
 describe('PassageEditor', () => {
     let api: TMockApi;
+    let modules: TModules;
     let passages: TPassageDto[];
     let store: PassageEditorStore;
 
     beforeEach(async () => {
         sessionStorage.clear();
-        api = createMockApi();
+        ({ api, modules } = createMockModules());
         passages = (await api.listChapterPassages('village')).passages;
     });
 
@@ -59,19 +63,21 @@ describe('PassageEditor', () => {
     ) => {
         store = new PassageEditorStore(passage, api);
         await mountAsync(
-            <InStructure>
-                <PassageEditor
-                    store={store}
-                    passageOptions={PASSAGES}
-                    passageCreator={passageCreator}
-                    finishOptions={[{ id: 'kingdom-thomas-visit' }]}
-                    itemOptions={ITEMS}
-                    onClose={() => undefined}
-                    onDelete={() => undefined}
-                    onEditSource={() => undefined}
-                    api={api}
-                />
-            </InStructure>
+            <ModulesContext.Provider value={modules}>
+                <InStructure>
+                    <PassageEditor
+                        store={store}
+                        passageOptions={PASSAGES}
+                        passageCreator={passageCreator}
+                        finishOptions={[{ id: 'kingdom-thomas-visit' }]}
+                        itemOptions={ITEMS}
+                        onClose={() => undefined}
+                        onDelete={() => undefined}
+                        onEditSource={() => undefined}
+                        api={api}
+                    />
+                </InStructure>
+            </ModulesContext.Provider>
         );
         await flush();
     };

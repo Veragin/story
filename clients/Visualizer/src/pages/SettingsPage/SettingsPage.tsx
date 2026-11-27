@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Alert, Typography } from '@mui/material';
 import { observer } from 'mobx-react-lite';
 import { api as defaultApi, auth, type TVisualizerApi } from '../../api';
-import type { AiStore } from '../../ai/AiStore';
 import { FormPage } from '../../components/layout/FormPage';
 import { MasterDetailPage } from '../../components/layout/MasterDetailPage';
 import {
@@ -10,7 +9,6 @@ import {
     type TSideMenuEntry,
 } from '../../components/layout/SideMenu';
 import { useModules } from '../../app/useModules';
-import { aiStore } from '../../context';
 import {
     PageContainer,
     router,
@@ -37,7 +35,6 @@ const SECTION_TITLES: Record<TSettingsSection, () => string> = {
 type TProps = {
     section?: TSettingsSection;
     api?: TVisualizerApi;
-    ai?: AiStore;
     storyInfo?: StoryInfoStore;
 };
 
@@ -45,10 +42,9 @@ export const SettingsPage = observer(
     ({
         section = DEFAULT_SECTION,
         api = defaultApi,
-        ai = aiStore,
         storyInfo = defaultStoryInfo,
     }: TProps) => {
-        const { git } = useModules();
+        const { git, ai } = useModules();
         const [store] = useState(
             () => new SettingsStore({ api, auth, storyInfo, git })
         );

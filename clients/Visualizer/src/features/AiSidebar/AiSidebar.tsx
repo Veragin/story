@@ -5,14 +5,13 @@ import { observer } from 'mobx-react-lite';
 import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { SplitterHandle } from '../../components/layout/SplitterHandle';
 import { useDragResize } from '../../components/layout/useDragResize';
-import { aiStore } from '../../context';
+import { useModules } from '../../app/useModules';
 import { getUiState, setUiState } from '../../core/uiState';
 import { AiActivity } from './AiActivity';
 import { AiInput } from './AiInput';
 import { AiMessageList } from './AiMessageList';
 import { AiNoCredits } from './AiNoCredits';
 import { AiSidebarHeader } from './AiSidebarHeader';
-import type { AiStore } from '../../ai/AiStore';
 
 const WIDTH_KEY = 'aiSidebarWidth';
 const DEFAULT_WIDTH = 380;
@@ -32,11 +31,8 @@ const savedWidth = () => {
     return clampWidth(typeof saved === 'number' ? saved : DEFAULT_WIDTH);
 };
 
-type TProps = {
-    store?: AiStore;
-};
-
-export const AiSidebar = observer(({ store = aiStore }: TProps) => {
+export const AiSidebar = observer(() => {
+    const { ai: store } = useModules();
     const rootRef = useRef<HTMLDivElement>(null);
     const [width, setWidth] = useState(savedWidth);
 

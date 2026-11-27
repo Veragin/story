@@ -1,5 +1,5 @@
 import { makeAutoObservable, reaction } from 'mobx';
-import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
+import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
 import { commandSuggestions } from './aiCommands';
 import {
     mentionSuggestions,
@@ -9,7 +9,7 @@ import {
     type TPassageSource,
 } from './aiMentions';
 import { commonPrefix, findActiveToken, replaceToken, tokenText, type TActiveToken, type TSuggestion } from './aiToken';
-import type { AiStore } from './AiStore';
+import type { AiModule } from './AiModule';
 
 export const SUGGESTION_LIMIT = 20;
 export const PASSAGE_SUGGESTION_LIMIT = 10;
@@ -17,7 +17,7 @@ export const PASSAGE_SUGGESTION_LIMIT = 10;
 const PASSAGE_CLASS: TMentionClass = 'passage';
 
 type TAiSuggestStoreOptions = {
-    host: Pick<AiStore, 'draft' | 'locked' | 'visible' | 'setDraft' | 'requestFocus'>;
+    host: Pick<AiModule, 'draft' | 'locked' | 'visible' | 'setDraft' | 'requestFocus'>;
     entities?: Pick<EntitiesModule, 'project'>;
     passages?: TPassageSource;
 };

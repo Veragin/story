@@ -2,7 +2,6 @@ import '@story/shared';
 import { act, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RIFF_SIGNATURE, WEBP_SIGNATURE } from '@story/protocol';
-import { AiStore } from '../../../ai/AiStore';
 import { ModulesContext } from '../../../app/useModules';
 import type { TMockApi } from '../../../api/mockApi';
 import type { TModules } from '../../../app/modules';
@@ -30,14 +29,12 @@ describe('SettingsPage', () => {
     let api: TMockApi;
     let modules: TModules;
     let git: GitModule;
-    let ai: AiStore;
     let info: StoryInfoStore;
     let release: () => void;
 
     beforeEach(async () => {
         let events: StoryEvents;
         ({ api, events, modules } = createMockModules({ aiCredits: 42 }));
-        ai = new AiStore({ api });
         git = new GitModule({
             api: api.apis.git,
             storyAccess: api.getStoryAccess,
@@ -62,12 +59,7 @@ describe('SettingsPage', () => {
         showSection = setSection;
         return (
             <ModulesContext.Provider value={{ ...modules, git }}>
-                <SettingsPage
-                    section={section}
-                    api={api}
-                    ai={ai}
-                    storyInfo={info}
-                />
+                <SettingsPage section={section} api={api} storyInfo={info} />
             </ModulesContext.Provider>
         );
     };

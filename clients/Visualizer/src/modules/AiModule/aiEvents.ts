@@ -1,11 +1,11 @@
 import { AI_SSE_EVENT, type TAiEvent } from '@story/protocol';
-import { eventData, isEventOfType } from '../core/events/eventData';
+import { eventData, isEventOfType } from '../../core/events/eventData';
 import {
     defaultCreateEventSource,
     ReconnectingEventSource,
     type TCreateEventSource,
     type TStreamAuth,
-} from '../core/events/ReconnectingEventSource';
+} from '../../core/events/ReconnectingEventSource';
 
 export type TAiEventListener = (event: TAiEvent) => void;
 
@@ -50,7 +50,7 @@ export const openAiEvents = ({
                 stream.resetBackoff();
                 const data = eventData(e);
                 if (isAiEvent(data)) onEvent(data);
-                else console.error('[api/aiEvents] bad event', data);
+                else console.error('[ai/events] bad event', data);
             }),
     });
     stream.connect();

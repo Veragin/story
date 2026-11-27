@@ -2,10 +2,10 @@ import '@story/shared';
 import { act } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TStoryInfoDto } from '@story/protocol';
-import { createMockApi } from '../../api/mockApi';
+import { ModulesContext } from '../../app/useModules';
 import { $, get, mountAsync, unmount } from '../../test-utils/dom';
-import { AI_OPEN_KEY, AiStore } from '../../ai/AiStore';
-import { settle } from '../../test-utils/mockModules';
+import { AI_OPEN_KEY } from '../../modules/AiModule/AiModule';
+import { createMockModules, settle } from '../../test-utils/mockModules';
 import { removeUiState } from '../../core/uiState';
 import { AiButton } from '../AiButton';
 
@@ -16,14 +16,17 @@ describe('AiButton', () => {
     });
 
     const render = async ({ aiFeature = true, aiAvailable = true } = {}) => {
-        const api = createMockApi({ aiAvailable });
+        const { api, modules } = createMockModules({ aiAvailable });
         const story = await api.getStoryInfo();
         const info: TStoryInfoDto =
             story.access === 'edit' ? { ...story, aiFeature } : story;
-        const store = new AiStore({ api });
-        await mountAsync(<AiButton store={store} info={{ info }} />);
+        await mountAsync(
+            <ModulesContext.Provider value={modules}>
+                <AiButton info={{ info }} />
+            </ModulesContext.Provider>
+        );
         await act(settle);
-        return store;
+        return modules.ai;
     };
 
     const button = () => $<HTMLButtonElement>('button[aria-label="AI agent"]');
@@ -52,20 +55,21 @@ describe('AiButton', () => {
     });
 
     it('is hidden for a public (view-only) story info', async () => {
-        const store = new AiStore({ api: createMockApi() });
+        const { modules } = createMockModules();
         await mountAsync(
-            <AiButton
-                store={store}
-                info={{
-                    info: {
-                        access: 'public',
-                        id: 'x',
-                        name: 'X',
-                        author: '',
-                        description: '',
-                    },
-                }}
-            />
+            <ModulesContext.Provider value={modules}>
+                <AiButton
+                    info={{
+                        info: {
+                            access: 'public',
+                            id: 'x',
+                            name: 'X',
+                            author: '',
+                            description: '',
+                        },
+                    }}
+                />
+            </ModulesContext.Provider>
         );
         await act(settle);
         expect(button()).toBeNull();

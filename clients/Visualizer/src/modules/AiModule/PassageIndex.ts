@@ -1,11 +1,10 @@
 import { action, makeAutoObservable, observable, runInAction } from 'mobx';
-import type { TPassageDto } from '@story/protocol';
-import { type TVisualizerApi } from '../api';
-import { displayText } from '../domain/passageText';
-import type { EntitiesModule } from '../modules/EntitiesModule/EntitiesModule';
+import type { TChapterPassagesDto, TPassageDto, TProjectDto } from '@story/protocol';
+import { displayText } from '../../domain/passageText';
+import type { StoryEvents } from '../../core/events/StoryEvents';
+import { Subscriptions } from '../../core/events/Subscriptions';
+import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
-import type { StoryEvents } from '../core/events/StoryEvents';
-import { Subscriptions } from '../core/events/Subscriptions';
 
 export type TChapterPassages = {
     readonly passages: readonly TPassageDto[];
@@ -15,8 +14,14 @@ export type TPassageIndex = TPassageSource & {
     attachChapter: (chapter: TChapterPassages) => () => void;
 };
 
+// the project and chapters come from other domains, read through the flat API until they are modules
+export type TPassageReads = {
+    getProject: () => Promise<TProjectDto>;
+    listChapterPassages: (chapterId: string) => Promise<TChapterPassagesDto>;
+};
+
 type TPassageIndexOptions = {
-    api: TVisualizerApi;
+    story: TPassageReads;
     events?: StoryEvents;
     entities?: Pick<EntitiesModule, 'project'>;
 };
@@ -35,12 +40,12 @@ export class PassageIndex implements TPassageIndex {
     private stale = false;
     private generation = 0;
 
-    private readonly api: TVisualizerApi;
+    private readonly story: TPassageReads;
     private readonly entities?: Pick<EntitiesModule, 'project'>;
     private readonly subscriptions: Subscriptions;
 
-    constructor({ api, events, entities }: TPassageIndexOptions) {
-        this.api = api;
+    constructor({ story, events, entities }: TPassageIndexOptions) {
+        this.story = story;
         this.entities = entities;
         this.subscriptions = new Subscriptions({
             events,
@@ -51,9 +56,9 @@ export class PassageIndex implements TPassageIndex {
             ],
             resync: () => this.invalidate(),
         });
-        makeAutoObservable<PassageIndex, 'attached' | 'cache' | 'api' | 'entities'>(
+        makeAutoObservable<PassageIndex, 'attached' | 'cache' | 'story' | 'entities'>(
             this,
-            { api: false, entities: false, attached: observable.ref, cache: observable.ref },
+            { story: false, entities: false, attached: observable.ref, cache: observable.ref },
             { autoBind: true }
         );
     }
@@ -89,9 +94,9 @@ export class PassageIndex implements TPassageIndex {
         const generation = this.generation;
         runInAction(() => (this.fetching = true));
         try {
-            const project = this.entities?.project ?? (await this.api.getProject());
+            const project = this.entities?.project ?? (await this.story.getProject());
             const lists = await Promise.all(
-                project.chapters.map((c) => this.api.listChapterPassages(c.id).catch(() => null))
+                project.chapters.map((c) => this.story.listChapterPassages(c.id).catch(() => null))
             );
             const entries = lists.flatMap((list) => list?.passages.map(toEntry) ?? []);
             runInAction(() => {

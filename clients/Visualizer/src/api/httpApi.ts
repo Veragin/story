@@ -1,15 +1,10 @@
 import { buildPath } from '@story/protocol';
 import { isStoryImageFile } from '@story/shared';
-import { openAiEvents } from './aiEvents';
-import type { TCreateEventSource, TStreamAuth } from '../core/events/ReconnectingEventSource';
 import { createRequest, type TRequestOptions } from '../core/http/request';
 import { STORY_ID } from '../core/story';
 import type { TVisualizerApi } from './types';
 
-export type THttpApiOptions = TRequestOptions & {
-    createEventSource?: TCreateEventSource | null;
-    onLogin?: TStreamAuth['onLogin'];
-};
+export type THttpApiOptions = TRequestOptions;
 
 export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => {
     const request = createRequest(options);
@@ -66,19 +61,5 @@ export const createHttpApi = (options: THttpApiOptions = {}): TVisualizerApi => 
         updateTimelineLayout: (body) => request('updateTimelineLayout', {}, body),
         getChapterLayout: (chapterId) => request('getChapterLayout', { chapterId }),
         updateChapterLayout: (chapterId, body) => request('updateChapterLayout', { chapterId }, body),
-
-        getAi: () => request('getAi', {}),
-        aiEvents: (onEvent) =>
-            openAiEvents({
-                url: (options.baseUrl ?? '') + buildPath(options.storyId ?? STORY_ID, 'aiEvents', {}),
-                onEvent,
-                createEventSource: options.createEventSource,
-                auth: { probe: () => request('getAi', {}), onLogin: options.onLogin },
-            }),
-        sendAiMessage: (body) => request('sendAiMessage', {}, body),
-        interruptAi: () => request('interruptAi', {}),
-        listAiSessions: () => request('listAiSessions', {}),
-        resumeAi: (body) => request('resumeAi', {}, body),
-        clearAi: () => request('clearAi', {}),
     };
 };

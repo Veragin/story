@@ -1,9 +1,5 @@
 import type {
     TAddChapterCharacterBody,
-    TAiDto,
-    TAiResumeDto,
-    TAiSendMessageDto,
-    TAiSessionDto,
     TChapterDto,
     TChapterLayoutDto,
     TChapterPassagesDto,
@@ -41,7 +37,6 @@ import type {
     TUploadImageBody,
     TVersionedBody,
 } from '@story/protocol';
-import type { TAiEventListener, TAiEventsConnection } from './aiEvents';
 
 export type TStoryImageFile = {
     /** Relative to the story folder, `/`-separated. */
@@ -96,12 +91,4 @@ export type TVisualizerApi = {
     updateTimelineLayout(body: TUpdateTimelineLayoutBody): Promise<TTimelineLayoutDto>;
     getChapterLayout(chapterId: string): Promise<TChapterLayoutDto>;
     updateChapterLayout(chapterId: string, body: TUpdateChapterLayoutBody): Promise<TChapterLayoutDto>;
-
-    getAi(): Promise<TAiDto>;
-    aiEvents(onEvent: TAiEventListener): TAiEventsConnection;
-    sendAiMessage(body: TAiSendMessageDto): Promise<TOkDto>;
-    interruptAi(): Promise<TOkDto>;
-    listAiSessions(): Promise<TAiSessionDto[]>;
-    resumeAi(body: TAiResumeDto): Promise<TOkDto>;
-    clearAi(): Promise<TOkDto>;
 };

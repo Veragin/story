@@ -5,8 +5,7 @@ import { spacingCss } from '@story/ui';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import { api as defaultApi, storyEvents, type TVisualizerApi } from '../../api';
-import type { AiStore } from '../../ai/AiStore';
-import { aiStore } from '../../context';
+import { useModules } from '../../app/useModules';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SaveStatus } from '../../components/feedback/SaveStatus';
@@ -29,16 +28,11 @@ type TProps = {
     chapterId: string;
     api?: TVisualizerApi;
     events?: StoryEvents;
-    ai?: Pick<AiStore, 'passages' | 'suggest' | 'insertMention'>;
 };
 
 export const ChapterPage = observer(
-    ({
-        chapterId,
-        api = defaultApi,
-        events = storyEvents,
-        ai = aiStore,
-    }: TProps) => {
+    ({ chapterId, api = defaultApi, events = storyEvents }: TProps) => {
+        const { ai } = useModules();
         const [store] = useState(
             () => new ChapterGraphStore({ chapterId, api, events })
         );

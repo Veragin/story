@@ -23,7 +23,6 @@ import { clone, fail, notFound } from '../core/mock/mockHelpers';
 import { createMockContext } from '../core/mock/mockContext';
 import { createMockSeed, type TMockSeed } from './mockData';
 import type { TMockHolder } from '../modules/StructureModule/mockInstances';
-import { createMockAiApi } from './mockAiApi';
 import { createMockEngineApi } from './mockEngineApi';
 import { createStructureMock } from '../modules/StructureModule/structureMock';
 import type { TVisualizerApi } from './types';
@@ -31,6 +30,7 @@ import type { StoryEvents } from '../core/events/StoryEvents';
 import type { TModuleApis } from '../app/modules';
 import { createGitMock, type TMockRemoteCommit } from '../modules/GitModule/gitMock';
 import { createEntitiesMock } from '../modules/EntitiesModule/entitiesMock';
+import { createAiMock } from '../modules/AiModule/aiMock';
 
 // base64 of `RIFF`, how a webp starts
 const WEBP_BASE64_PREFIX = 'UklGR';
@@ -103,8 +103,9 @@ export const createMockApi = ({
         images = new Map();
         sources = new Map();
         story = clone(MOCK_STORY);
-        for (const part of [structureMock, entitiesMock, engineApi, ai]) part.load(s);
+        for (const part of [structureMock, entitiesMock, engineApi]) part.load(s);
         git.load();
+        ai.load();
         refreshDerived();
     };
 
@@ -181,7 +182,7 @@ export const createMockApi = ({
         return next;
     };
 
-    const ai = createMockAiApi(ctx, {
+    const ai = createAiMock(ctx, {
         available: aiAvailable,
         imageGeneration: aiImageGeneration,
         enabled: () => story.aiFeature,
@@ -480,8 +481,6 @@ export const createMockApi = ({
 
         ...engineApi.routes,
 
-        ...ai.routes,
-
         getSource: (owner, id) => reply(() => sourceOf(owner, id)),
         updateSource: (owner, id, { version, text }) =>
             write('updateSource', () => {
@@ -555,6 +554,7 @@ export const createMockApi = ({
                 images.delete(`${owner}/${id}`);
                 return imageOf(owner, id);
             }),
+        generateImage: (owner, id, body) => ai.generateImage({ owner, id }, body),
         listImageFiles: () =>
             reply(() => [...images.values()].flatMap(({ file, url }) => (url === null ? [] : [{ file, url }]))),
 
@@ -617,7 +617,7 @@ export const createMockApi = ({
                             : nextVersion();
             ctx.broadcast({ kind, id, version, op: 'updated' });
         },
-        apis: { git: git.routes, structure: structureMock.routes, entities: entitiesMock.routes },
+        apis: { git: git.routes, structure: structureMock.routes, entities: entitiesMock.routes, ai: ai.routes },
         simulateRemoteGitCommit: git.simulateRemoteCommit,
         reset: () => load(seed ?? createMockSeed()),
     };

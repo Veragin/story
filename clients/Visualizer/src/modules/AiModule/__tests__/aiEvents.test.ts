@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TAiEvent } from '@story/protocol';
 import { openAiEvents } from '../aiEvents';
-import { createHttpApi } from '../httpApi';
+import { createRequest } from '../../../core/http/request';
+import { createAiApi } from '../aiApi';
 
 type TStub = EventTarget & { readyState: number; onerror: (() => void) | null; close: () => void; url: string };
 
@@ -53,7 +54,7 @@ describe('openAiEvents', () => {
     });
 
     it('opens the story-scoped stream over http', () => {
-        const api = createHttpApi({ storyId: 'example', createEventSource });
+        const api = createAiApi(createRequest({ storyId: 'example' }), { storyId: 'example', createEventSource });
         const connection = api.aiEvents(() => {});
         expect(stubs[0].url).toBe('/api/stories/example/ai/events');
         connection.close();
@@ -63,14 +64,16 @@ describe('openAiEvents', () => {
         vi.useFakeTimers();
         const fetch = vi.fn(() => Promise.resolve(new Response('{}', { status: 200 })));
         const logins = new Set<() => void>();
-        const api = createHttpApi({
+        const api = createAiApi(createRequest({ storyId: 'example', fetch }), {
             storyId: 'example',
-            fetch,
             createEventSource,
-            onLogin: (listener) => {
-                logins.add(listener);
-                return () => logins.delete(listener);
-            },
+            streamAuth: (probe) => ({
+                probe,
+                onLogin: (listener) => {
+                    logins.add(listener);
+                    return () => logins.delete(listener);
+                },
+            }),
         });
         const connection = api.aiEvents(() => {});
         stubs[0].readyState = 2;

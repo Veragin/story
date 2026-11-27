@@ -1,19 +1,23 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createMockApi, type TMockApi } from '../../api/mockApi';
-import { ApiError } from '../../core/http/ApiError';
-import { settle } from '../../test-utils/mockModules';
-import { getUiState, removeUiState } from '../../core/uiState';
-import { AI_OPEN_KEY, AiStore } from '../AiStore';
+import type { TMockApi } from '../../../api/mockApi';
+import { ApiError } from '../../../core/http/ApiError';
+import { createMockModules, settle } from '../../../test-utils/mockModules';
+import { getUiState, removeUiState } from '../../../core/uiState';
+import type { TAiApi } from '../aiApi';
+import { AI_OPEN_KEY, AiModule } from '../AiModule';
 
-describe('AiStore', () => {
-    let api: TMockApi;
-    let store: AiStore;
+describe('AiModule', () => {
+    let mock: TMockApi;
+    let api: TAiApi;
+    let store: AiModule;
     let release: () => void;
 
-    const create = (overrides: Partial<TMockApi> = {}, aiCredits = 10, aiStepMs = 0) => {
-        api = { ...createMockApi({ aiCredits, aiStepMs }), ...overrides };
-        store = new AiStore({ api });
+    const create = (overrides: Partial<TAiApi> = {}, aiCredits = 10, aiStepMs = 0, aiImageGeneration = true) => {
+        const modules = createMockModules({ aiCredits, aiStepMs, aiImageGeneration });
+        mock = modules.api;
+        api = Object.assign(mock.apis.ai, overrides);
+        store = modules.modules.ai;
         release = store.start();
     };
 
@@ -46,11 +50,11 @@ describe('AiStore', () => {
         expect(aiEvents).toHaveBeenCalledTimes(1);
         expect(store.visible).toBe(true);
         expect(getUiState(AI_OPEN_KEY, null)).toBe(true);
-        expect(new AiStore({ api }).open).toBe(true);
+        expect(new AiModule({ api, passages: store.passages }).open).toBe(true);
 
         store.setOpen(false);
         expect(getUiState(AI_OPEN_KEY, null)).toBe(false);
-        expect((await api.getAi()).status).toBe('stopped');
+        expect((await api.getAi({})).status).toBe('stopped');
     });
 
     it('shows the sent message at once, without a duplicate when the server echoes it, then the reply', async () => {
@@ -68,7 +72,7 @@ describe('AiStore', () => {
         expect(store.credits).toBe(9);
         expect(store.touchedFiles).toEqual([]);
         expect(store.sessionId).toBeNull();
-        expect((await api.getAi()).sessionId).not.toBeNull();
+        expect((await api.getAi({})).sessionId).not.toBeNull();
     });
 
     it('keeps the sent message pending until the server echoes it, then shows only the echo', async () => {
@@ -128,9 +132,7 @@ describe('AiStore', () => {
     it('keeps whether images can be generated', async () => {
         expect(store.imageGeneration).toBe(true);
         release();
-        api = createMockApi({ aiImageGeneration: false });
-        store = new AiStore({ api });
-        release = store.start();
+        create({}, 10, 0, false);
         await settle();
         expect(store.imageGeneration).toBe(false);
         expect(store.enabled).toBe(true);
@@ -142,7 +144,7 @@ describe('AiStore', () => {
 
         await openReady();
         expect(store.credits).toBe(10);
-        const generated = await api.generateImage('characters', 'thomas', { prompt: 'Thomas waving', version: '' });
+        const generated = await mock.generateImage('characters', 'thomas', { prompt: 'Thomas waving', version: '' });
         expect(generated.credits).toBe(6);
         await vi.waitFor(() => expect(store.credits).toBe(6));
     });
@@ -307,7 +309,7 @@ describe('AiStore', () => {
     it('loads the project while active', () => {
         release();
         const start = vi.fn(() => () => {});
-        store = new AiStore({ api, entities: { project: null, start } });
+        store = new AiModule({ api, passages: store.passages, entities: { project: null, start } });
         release = store.start();
         expect(start).toHaveBeenCalledTimes(1);
     });

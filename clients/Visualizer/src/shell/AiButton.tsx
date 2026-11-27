@@ -2,52 +2,47 @@ import { useEffect } from 'react';
 import { IconButton, styled, Tooltip } from '@mui/material';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
 import { observer } from 'mobx-react-lite';
-import type { AiStore } from '../ai/AiStore';
-import { aiStore } from '../context';
+import { useModules } from '../app/useModules';
 import {
     storyInfo as defaultStoryInfo,
     type StoryInfoStore,
 } from './storyInfoStore';
 
 type TProps = {
-    store?: AiStore;
     info?: Pick<StoryInfoStore, 'info'>;
 };
 
-export const AiButton = observer(
-    ({ store = aiStore, info = defaultStoryInfo }: TProps) => {
-        const story = info.info;
-        const aiFeature = story?.access === 'edit' && story.aiFeature;
+export const AiButton = observer(({ info = defaultStoryInfo }: TProps) => {
+    const { ai: store } = useModules();
+    const story = info.info;
+    const aiFeature = story?.access === 'edit' && story.aiFeature;
 
-        useEffect(
-            () => (aiFeature ? store.start() : undefined),
-            [aiFeature, store]
-        );
+    useEffect(
+        () => (aiFeature ? store.start() : undefined),
+        [aiFeature, store]
+    );
 
-        if (!aiFeature || !store.available) return null;
+    if (!aiFeature || !store.available) return null;
 
-        return (
-            <Tooltip
-                title={
-                    store.open
-                        ? _('Close the AI agent')
-                        : _('Open the AI agent')
-                }
+    return (
+        <Tooltip
+            title={
+                store.open ? _('Close the AI agent') : _('Open the AI agent')
+            }
+        >
+            <SButton
+                color="inherit"
+                size="small"
+                aria-label={_('AI agent')}
+                aria-pressed={store.open}
+                onClick={store.toggle}
+                $active={store.open}
             >
-                <SButton
-                    color="inherit"
-                    size="small"
-                    aria-label={_('AI agent')}
-                    aria-pressed={store.open}
-                    onClick={store.toggle}
-                    $active={store.open}
-                >
-                    <SmartToyIcon />
-                </SButton>
-            </Tooltip>
-        );
-    }
-);
+                <SmartToyIcon />
+            </SButton>
+        </Tooltip>
+    );
+});
 
 const SButton = styled(IconButton, {
     shouldForwardProp: (prop) => prop !== '$active',
