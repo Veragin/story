@@ -7,6 +7,7 @@ import {
     click,
     doubleClick,
     drag,
+    fire,
     hover,
 } from '../../../canvas/__tests__/helpers';
 import { get, mount, unmount } from '../../../test-utils/dom';
@@ -51,6 +52,28 @@ describe('ChapterGraphCanvas', () => {
         canvas = get<HTMLCanvasElement>('canvas');
     });
 
+    const shiftClick = (passageId: string) => {
+        const [x, y] = boxCenter(passageId);
+        fire(canvas, 'pointerdown', x, y, { shiftKey: true });
+        fire(canvas, 'pointerup', x, y, { shiftKey: true });
+    };
+
+    const twoPassages = (): [string, string] => {
+        const [a, b] = store.passages.map((p) => p.passageId);
+        if (!a || !b) throw new Error('Expected two passages');
+        return [a, b];
+    };
+
+    const moved = (
+        passageId: string,
+        before: Record<string, { x: number; y: number }>,
+        dx: number,
+        dy: number
+    ) => ({
+        x: (before[passageId]?.x ?? 0) + dx,
+        y: (before[passageId]?.y ?? 0) + dy,
+    });
+
     afterEach(() => {
         unmount();
         release();
@@ -79,6 +102,84 @@ describe('ChapterGraphCanvas', () => {
         act(() => click(canvas, 5000, 5000));
         expect(store.selectedId).toBeNull();
         expect(store.editor?.passageId).toBe(PASSAGE_ID);
+    });
+
+    it('shift+click adds passages to the selection without opening them, and toggles them off', () => {
+        const [a, b] = twoPassages();
+        act(() => shiftClick(a));
+        act(() => shiftClick(b));
+        expect(store.selectedIds).toEqual([a, b]);
+        expect(store.selectedId).toBeNull();
+        expect(store.editor).toBeNull();
+
+        act(() => shiftClick(a));
+        expect(store.selectedIds).toEqual([b]);
+        expect(store.editor).toBeNull();
+    });
+
+    it('shift+dragging a passage moves the whole selection together', () => {
+        const [a, b] = twoPassages();
+        act(() => shiftClick(a));
+        const before = { ...store.positions };
+        const [x, y] = boxCenter(b);
+        act(() =>
+            drag(canvas, [x, y], [x + 60, y + 30], 4, { shiftKey: true })
+        );
+        expect(store.selectedIds).toEqual([a, b]);
+        expect(store.positions[a]).toEqual(moved(a, before, 60, 30));
+        expect(store.positions[b]).toEqual(moved(b, before, 60, 30));
+        expect(store.editor).toBeNull();
+    });
+
+    it('a plain drag on a multi-selected passage moves the group; a plain click collapses to it', () => {
+        const [a, b] = twoPassages();
+        act(() => shiftClick(a));
+        act(() => shiftClick(b));
+        const before = { ...store.positions };
+        const [x, y] = boxCenter(a);
+        act(() => drag(canvas, [x, y], [x - 40, y + 20]));
+        expect(store.positions[a]).toEqual(moved(a, before, -40, 20));
+        expect(store.positions[b]).toEqual(moved(b, before, -40, 20));
+        expect(store.selectedIds).toEqual([a, b]);
+
+        act(() => click(canvas, ...boxCenter(b)));
+        expect(store.selectedIds).toEqual([b]);
+        expect(store.editor?.passageId).toBe(b);
+    });
+
+    it('a plain click on empty canvas clears a multi-selection', () => {
+        const [a, b] = twoPassages();
+        act(() => shiftClick(a));
+        act(() => shiftClick(b));
+        act(() => click(canvas, 5000, 5000));
+        expect(store.selectedIds).toEqual([]);
+    });
+
+    it('shift+dragging the empty canvas selects every passage inside the rectangle without panning', () => {
+        const points = Object.values(store.positions);
+        const minX = Math.min(...points.map((p) => p.x)) - 20 + CAMERA_OFFSET;
+        const minY = Math.min(...points.map((p) => p.y)) - 20 + CAMERA_OFFSET;
+        const maxX =
+            Math.max(...points.map((p) => p.x)) +
+            BOX.width +
+            20 +
+            CAMERA_OFFSET;
+        const maxY =
+            Math.max(...points.map((p) => p.y)) +
+            BOX.height +
+            20 +
+            CAMERA_OFFSET;
+        act(() =>
+            drag(canvas, [minX, minY], [maxX, maxY], 4, { shiftKey: true })
+        );
+        expect([...store.selectedIds].sort()).toEqual(
+            store.passages.map((p) => p.passageId).sort()
+        );
+        expect(store.editor).toBeNull();
+
+        const [a] = twoPassages();
+        act(() => click(canvas, ...boxCenter(a)));
+        expect(store.selectedId).toBe(a);
     });
 
     it('saves the camera on unmount and restores it on the next mount', () => {

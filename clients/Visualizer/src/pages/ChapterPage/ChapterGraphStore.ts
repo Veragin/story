@@ -54,7 +54,7 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
 
     autoPositions: Record<string, TPoint> = {};
 
-    selectedId: string | null;
+    selectedIds: readonly string[];
     editor: PassageEditorStore | null = null;
 
     private pendingEditorId: string | null;
@@ -72,7 +72,8 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
             acquire: () => [...this.watch(), () => void this.layoutSaver.flush()],
             onStart: () => void this.load(),
         });
-        this.selectedId = getUiState<string | null>(CHAPTER_UI_KEYS.selected(chapterId), null);
+        const restored = getUiState<string | null>(CHAPTER_UI_KEYS.selected(chapterId), null);
+        this.selectedIds = restored ? [restored] : [];
         this.pendingEditorId = getUiState<string | null>(CHAPTER_UI_KEYS.editor(chapterId), null);
 
         makeAutoObservable<
@@ -94,6 +95,7 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
                 project: observable.ref,
                 finishOptions: observable.ref,
                 autoPositions: observable.ref,
+                selectedIds: observable.ref,
                 editor: observable.ref,
             },
             { autoBind: true }
@@ -162,6 +164,10 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
 
     get saveError(): string | null {
         return this.layoutSaver.error;
+    }
+
+    get selectedId(): string | null {
+        return this.selectedIds.length === 1 ? (this.selectedIds[0] ?? null) : null;
     }
 
     get selectedPassage(): TPassageDto | null {
@@ -262,7 +268,8 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
         this.passages = passages;
         this.rawEdges = edges;
         this.fillAutoPositions();
-        if (this.selectedId && !passages.some((p) => p.passageId === this.selectedId)) this.select(null);
+        const alive = this.selectedIds.filter((id) => passages.some((p) => p.passageId === id));
+        if (alive.length !== this.selectedIds.length) this.setSelection(alive);
         if (this.editor) this.editor.onExternal(passages.find((p) => p.passageId === this.editor?.passageId) ?? null);
     }
 
@@ -284,8 +291,29 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
     }
 
     select(passageId: string | null) {
-        this.selectedId = passageId;
-        setUiState(CHAPTER_UI_KEYS.selected(this.chapterId), passageId ?? undefined);
+        this.setSelection(passageId ? [passageId] : []);
+    }
+
+    isSelected(passageId: string): boolean {
+        return this.selectedIds.includes(passageId);
+    }
+
+    toggleSelected(passageId: string) {
+        this.setSelection(
+            this.isSelected(passageId)
+                ? this.selectedIds.filter((id) => id !== passageId)
+                : [...this.selectedIds, passageId]
+        );
+    }
+
+    addToSelection(passageIds: readonly string[]) {
+        const added = passageIds.filter((id) => !this.isSelected(id));
+        if (added.length > 0) this.setSelection([...this.selectedIds, ...added]);
+    }
+
+    private setSelection(passageIds: readonly string[]) {
+        this.selectedIds = passageIds;
+        setUiState(CHAPTER_UI_KEYS.selected(this.chapterId), this.selectedId ?? undefined);
     }
 
     openEditor(passageId: string) {
@@ -335,13 +363,19 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
     }
 
     setPosition(passageId: string, p: TPoint) {
-        const point = { x: Math.round(p.x), y: Math.round(p.y) };
+        this.setPositions({ [passageId]: p });
+    }
+
+    setPositions(points: Readonly<Record<string, TPoint>>) {
+        const rounded = Object.fromEntries(
+            Object.entries(points).map(([id, p]) => [id, { x: Math.round(p.x), y: Math.round(p.y) }])
+        );
         this.layout = {
             chapterId: this.chapterId,
             version: this.layout?.version ?? EMPTY_VERSION,
-            passages: { ...(this.layout?.passages ?? {}), [passageId]: point },
+            passages: { ...(this.layout?.passages ?? {}), ...rounded },
         };
-        this.layoutSaver.move(passageId, point);
+        for (const [id, point] of Object.entries(rounded)) this.layoutSaver.move(id, point);
     }
 
     flushLayout(): Promise<void> {

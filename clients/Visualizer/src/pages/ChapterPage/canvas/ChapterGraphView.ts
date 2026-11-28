@@ -19,6 +19,7 @@ import { CAMERA_SAVE_MS, CHAPTER_UI_KEYS } from '../chapterTypes';
 import { BOX } from './autoLayout';
 import { isGhostId, type TGhostNode, type TGraphEdge, type TGraphNode } from './buildGraph';
 import { hoverTooltip, type TGraphTooltip } from './graphTooltips';
+import { PassageGroupSelection } from './PassageGroupSelection';
 import {
     edgeStyle,
     GHOST_BOX_PROPS,
@@ -44,7 +45,7 @@ export class ChapterGraphView {
 
     private readonly boxes = new Map<string, RectShape<TGraphShapeData>>();
     private readonly lines = new Map<string, LineShape<TGraphShapeData>>();
-    private dragging: string | null = null;
+    private dragging: ReadonlySet<string> = new Set();
     private fitted: boolean;
     private readonly disposers: (() => void)[];
 
@@ -61,14 +62,22 @@ export class ChapterGraphView {
         this.scene.layer('edges', 0);
         this.scene.layer('boxes', 1);
         this.selection = new SelectionController(this.scene, { highlight: SELECTION_HIGHLIGHT });
+        const group = new PassageGroupSelection(this.scene, {
+            store,
+            passageBoxes: this.passageBoxes,
+            highlight: SELECTION_HIGHLIGHT,
+            onDrag: this.handleGroupDrag,
+            priority: 20,
+        });
 
         this.disposers = [
+            this.scene.addInteraction(group),
             this.scene.addInteraction({
                 priority: 10,
                 onPointerDown: this.selectOnPress,
                 onClick: this.openOnClick,
             }),
-            reaction(() => [store.graph, store.positions, store.selectedId] as const, this.sync, {
+            reaction(() => [store.graph, store.positions, store.selectedIds] as const, this.sync, {
                 fireImmediately: true,
             }),
             persistCamera({
@@ -141,6 +150,7 @@ export class ChapterGraphView {
         const selectedId = this.store.selectedId;
         const wanted = selectedId ? (this.boxes.get(selectedId) ?? null) : null;
         if (this.selection.selected !== wanted) this.selection.select(wanted);
+        this.scene.invalidate();
 
         this.applyOffsets();
         if (!this.fitted && nodes.length > 0) {
@@ -155,7 +165,7 @@ export class ChapterGraphView {
         const box = this.boxes.get(node.id);
         if (box) {
             box.update(style);
-            if (this.dragging !== node.id && (box.x !== p.x || box.y !== p.y)) box.setRect({ x: p.x, y: p.y });
+            if (!this.dragging.has(node.id) && (box.x !== p.x || box.y !== p.y)) box.setRect({ x: p.x, y: p.y });
             return;
         }
         const shape = new RectShape<TGraphShapeData>({
@@ -273,11 +283,19 @@ export class ChapterGraphView {
         if (kind !== 'move' || !(shape instanceof RectShape)) return;
         this.applyOffsets();
         if (!final) {
-            this.dragging = shape.id;
+            this.dragging = new Set([shape.id]);
             return;
         }
-        this.dragging = null;
+        this.dragging = new Set();
         this.store.setPosition(shape.id, { x: shape.x, y: shape.y });
+    };
+
+    private passageBoxes = (): ReadonlyMap<string, RectShape<TGraphShapeData>> =>
+        new Map([...this.boxes].filter(([id]) => !isGhostId(id)));
+
+    private handleGroupDrag = (passageIds: ReadonlySet<string>): void => {
+        this.dragging = passageIds;
+        this.applyOffsets();
     };
 
     private handleAction = ({ shape }: TSceneEvents['action']): void => {
