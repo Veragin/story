@@ -24,6 +24,7 @@ import type {
     TTimelineUi,
     TTimelineUnplaced,
 } from './timelineTypes';
+import { nullOnFailure } from '../../utils/nullOnFailure';
 
 export class TimelineStore implements ITimelineEditsHost {
     project: TProjectDto | null = null;
@@ -157,8 +158,8 @@ export class TimelineStore implements ITimelineEditsHost {
             ]);
             // one unloadable chapter / trigger (e.g. 422) must not fail the whole timeline
             const [chapters, triggers] = await Promise.all([
-                Promise.all(project.chapters.map((c) => this.chapterModule.getChapter(c.id).catch(() => null))),
-                Promise.all(project.triggers.map((t) => this.chapterModule.getTrigger(t.id).catch(() => null))),
+                Promise.all(project.chapters.map((c) => nullOnFailure(this.chapterModule.getChapter(c.id)))),
+                Promise.all(project.triggers.map((t) => nullOnFailure(this.chapterModule.getTrigger(t.id)))),
             ]);
             runInAction(() => {
                 this.project = project;

@@ -8,6 +8,7 @@ import type { EntitiesModule } from '../EntitiesModule/EntitiesModule';
 import type { StoryModule } from '../StoryModule/StoryModule';
 import type { TPassageEntry, TPassageSource } from './aiMentions';
 import { Latest } from '../../core/Latest';
+import { nullOnFailure } from '../../utils/nullOnFailure';
 
 export type TChapterPassages = {
     readonly passages: readonly TPassageDto[];
@@ -103,7 +104,7 @@ export class PassageIndex implements TPassageIndex {
         try {
             const project = this.entities?.project ?? (await this.story.getProject());
             const lists = await Promise.all(
-                project.chapters.map((c) => this.chapters.listPassages(c.id).catch(() => null))
+                project.chapters.map((c) => nullOnFailure(this.chapters.listPassages(c.id)))
             );
             const entries = lists.flatMap((list) => list?.passages.map(toEntry) ?? []);
             runInAction(() => {

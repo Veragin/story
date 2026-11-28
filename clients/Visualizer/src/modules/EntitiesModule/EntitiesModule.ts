@@ -24,6 +24,7 @@ import { Subscriptions } from '../../core/events/Subscriptions';
 import type { ChapterModule } from '../ChapterModule/ChapterModule';
 import type { StoryModule } from '../StoryModule/StoryModule';
 import type { TEntitiesApi } from './entitiesApi';
+import { nullOnFailure } from '../../utils/nullOnFailure';
 
 type TEntitiesModuleOptions = {
     api: TEntitiesApi;
@@ -246,7 +247,7 @@ export class EntitiesModule {
 
     async passageIdsOf(characterId: string): Promise<string[]> {
         const chapters = (this.project?.chapters ?? []).filter((c) => c.characterIds.includes(characterId));
-        const results = await Promise.all(chapters.map((c) => this.chapters.getChapter(c.id).catch(() => null)));
+        const results = await Promise.all(chapters.map((c) => nullOnFailure(this.chapters.getChapter(c.id))));
         return results.flatMap((ch) => ch?.characters.find((c) => c.characterId === characterId)?.passageIds ?? []);
     }
 

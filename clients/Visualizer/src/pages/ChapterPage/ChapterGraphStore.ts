@@ -32,6 +32,7 @@ import {
     type TChapterCharacter,
     type TChapterGraphOptions,
 } from './chapterTypes';
+import { nullOnFailure } from '../../utils/nullOnFailure';
 
 export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHost {
     readonly chapterId: string;
@@ -177,7 +178,7 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
                 this.chapters.getChapter(this.chapterId),
                 this.chapters.listPassages(this.chapterId),
                 this.chapters.getChapterLayout(this.chapterId),
-                this.story.getProject().catch(() => null),
+                nullOnFailure(this.story.getProject()),
             ]);
             runInAction(() => {
                 this.chapter = chapter;
@@ -234,22 +235,22 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
     }
 
     refetchChapter = coalesce(async () => {
-        const chapter = await this.chapters.getChapter(this.chapterId).catch(() => null);
+        const chapter = await nullOnFailure(this.chapters.getChapter(this.chapterId));
         if (chapter) this.setChapter(chapter);
     });
 
     refetchPassages = coalesce(async () => {
-        const list = await this.chapters.listPassages(this.chapterId).catch(() => null);
+        const list = await nullOnFailure(this.chapters.listPassages(this.chapterId));
         if (list) this.applyPassages(list.passages, list.edges);
     });
 
     refetchLayout = coalesce(async () => {
-        const layout = await this.chapters.getChapterLayout(this.chapterId).catch(() => null);
+        const layout = await nullOnFailure(this.chapters.getChapterLayout(this.chapterId));
         if (layout) this.applyLayout(layout);
     });
 
     refetchProject = coalesce(async () => {
-        const project = await this.story.getProject().catch(() => null);
+        const project = await nullOnFailure(this.story.getProject());
         if (project) runInAction(() => (this.project = project));
     });
 
@@ -308,7 +309,7 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
         const loaded = await Promise.all(
             chapters.map(async (entry) => ({
                 entry,
-                chapter: await this.chapters.getChapter(entry.id).catch(() => null),
+                chapter: await nullOnFailure(this.chapters.getChapter(entry.id)),
             }))
         );
         const options = loaded.flatMap(({ entry, chapter }) =>

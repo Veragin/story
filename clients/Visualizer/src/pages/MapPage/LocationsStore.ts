@@ -21,6 +21,7 @@ import type {
     TDeleteResult,
     TMapSize,
 } from './mapTypes';
+import { nullOnFailure } from '../../utils/nullOnFailure';
 
 type TLocationsStoreOptions = {
     host: ILocationsHost;
@@ -198,7 +199,7 @@ export class LocationsStore {
     remove = async (id: string): Promise<TDeleteResult> => {
         const entity = this.byId.get(id);
         const sublocationIds = this.sublocationIds(id);
-        const hasMap = (await this.fetchMap(id).catch(() => null)) !== null;
+        const hasMap = (await nullOnFailure(this.fetchMap(id))) !== null;
         const choice = await this.askDelete({
             locationId: id,
             name: this.name(id),
