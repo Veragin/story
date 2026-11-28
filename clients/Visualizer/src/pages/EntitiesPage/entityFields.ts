@@ -6,7 +6,17 @@ import {
     type TItemSource,
     type TUpdateEntityBody,
 } from '@story/protocol';
-import { deepEqual } from '@story/shared';
+import { capitalize, deepEqual } from '@story/shared';
+
+export const ENTITY_KINDS: { kind: TEntityKind; label: () => string }[] = [
+    { kind: 'characters', label: () => _('Characters') },
+    { kind: 'locations', label: () => _('Locations') },
+    { kind: 'npcs', label: () => _('NPCs') },
+    { kind: 'items', label: () => _('Items') },
+];
+
+export const entityKindLabel = (kind: TEntityKind): string =>
+    ENTITY_KINDS.find((k) => k.kind === kind)?.label() ?? capitalize(kind);
 
 const SERVER_FIELDS = ['version', 'file', 'line', 'exportName', 'kind', 'id'] as const;
 

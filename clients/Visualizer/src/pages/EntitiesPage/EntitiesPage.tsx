@@ -1,6 +1,4 @@
 import { useEffect } from 'react';
-import { styled, Tab, Tabs } from '@mui/material';
-import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
 import type { TEntityKind } from '@story/protocol';
 import { useModules } from '../../app/useModules';
@@ -12,21 +10,14 @@ import { CatalogList } from './CatalogList';
 import { EntityFormStore } from './EntityFormStore';
 import { EntityForm } from './EntityForm';
 import { EntityList } from './EntityList';
+import { EntityTabs } from './EntityTabs';
+import { entityKindLabel } from './entityFields';
 
 type TProps = {
     kind?: TEntityKind;
     catalog?: string;
     id?: string;
 };
-
-const KINDS: { kind: TEntityKind; label: () => string }[] = [
-    { kind: 'characters', label: () => _('Characters') },
-    { kind: 'locations', label: () => _('Locations') },
-    { kind: 'npcs', label: () => _('NPCs') },
-    { kind: 'items', label: () => _('Items') },
-];
-
-const catalogTab = (catalog: string) => `catalog:${catalog}`;
 
 export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
     const { structure, entities, events } = useModules();
@@ -54,61 +45,21 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
         void s.show(kind, id);
     }, [s, c, kind, catalog, id]);
 
-    const current = catalog ? catalogTab(catalog) : (kind ?? s.kind);
     const catalogType = structure.types.find(
         (type) => type.catalog?.name === catalog
     );
-    const kindLabel =
-        KINDS.find((k) => k.kind === s.kind)?.label() ?? capitalize(s.kind);
-    const tabs = [
-        ...KINDS.map((k) => ({
-            value: k.kind,
-            label: k.label(),
-            href: router.href({
-                page: 'entities',
-                kind: k.kind,
-                id: s.lastIdOf(k.kind),
-            }),
-        })),
-        ...structure.storyClasses.flatMap(({ catalog: ref }) =>
-            ref
-                ? [
-                      {
-                          value: catalogTab(ref.name),
-                          label: capitalize(ref.name),
-                          href: router.href({
-                              page: 'catalog',
-                              catalog: ref.name,
-                              id: c.lastIdOf(ref.name),
-                          }),
-                      },
-                  ]
-                : []
-        ),
-    ];
 
     return (
         <PageContainer>
             <MasterDetailPage
                 header={
-                    <SKinds
-                        value={
-                            tabs.some((tab) => tab.value === current)
-                                ? current
-                                : false
-                        }
-                        textColor="inherit"
-                        indicatorColor="primary"
-                    >
-                        {tabs.map((tab) => (
-                            <Tab
-                                key={tab.value}
-                                value={tab.value}
-                                label={tab.label}
-                                href={tab.href}
-                            />
-                        ))}
-                    </SKinds>
+                    <EntityTabs
+                        kind={kind ?? s.kind}
+                        catalog={catalog}
+                        entityStore={s}
+                        catalogStore={c}
+                        structure={structure}
+                    />
                 }
                 list={
                     catalog ? (
@@ -122,7 +73,7 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
                         <EntityList
                             store={s}
                             structure={structure}
-                            title={kindLabel}
+                            title={entityKindLabel(s.kind)}
                         />
                     )
                 }
@@ -136,14 +87,3 @@ export const EntitiesPage = observer(({ kind, catalog, id }: TProps) => {
         </PageContainer>
     );
 });
-
-const SKinds = styled(Tabs)`
-    flex: 0 0 auto;
-    min-height: 40px;
-    border-bottom: 1px solid ${({ theme }) => theme.palette.divider};
-    background: ${({ theme }) => theme.palette.background.paper};
-    & .MuiTab-root {
-        min-height: 40px;
-        text-transform: none;
-    }
-`;
