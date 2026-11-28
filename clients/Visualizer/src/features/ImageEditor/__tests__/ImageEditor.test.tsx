@@ -10,7 +10,7 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import { act, useState, type ComponentProps, type ReactNode } from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import type {
     TImageDto,
     TImageOwner,
@@ -27,6 +27,7 @@ import type { TMentionStores } from '../../../modules/AiModule/aiMentions';
 import type { TStoryImageFile } from '../../../modules/ImageModule/imageApi';
 import { createMockModules } from '../../../test-utils/mockModules';
 import { modals } from '../../../shell/modals';
+import { storeUi } from '../../../shell/storeUi';
 import { ImageEditor } from '../ImageEditor';
 
 const image = (url: string | null): TImageDto => ({
@@ -475,13 +476,24 @@ describe('ImageEditor generation', () => {
     const generateButton = () => get<HTMLButtonElement>(GENERATE);
     const errorText = () => document.body.textContent ?? '';
 
-    const generated = async () => {
-        await vi.waitFor(() =>
-            expect($<HTMLImageElement>('img')?.getAttribute('src')).toMatch(
-                /^data:image\/webp;base64,UklGR/
-            )
+    // the generation resolves inside act, so its renders are flushed when it ends
+    const settled = (generate: MockInstance) =>
+        act(async () => {
+            for (const { value } of generate.mock.results) {
+                try {
+                    await value;
+                } catch {
+                    // the editor shows the failure
+                }
+            }
+            await new Promise((resolve) => setTimeout(resolve, 0));
+        });
+
+    const generated = async (generate: MockInstance) => {
+        await settled(generate);
+        expect($<HTMLImageElement>('img')?.getAttribute('src')).toMatch(
+            /^data:image\/webp;base64,UklGR/
         );
-        await flush();
     };
 
     it('generates the image from the draft description, charges credits and stores it', async () => {
@@ -492,7 +504,7 @@ describe('ImageEditor generation', () => {
             prompt: 'Thomas waving',
             version: '',
         });
-        await generated();
+        await generated(generate);
         expect(ai.credits).toBe(6);
         expect(onImageChange).toHaveBeenCalledWith(
             expect.not.objectContaining({ credits: expect.anything() })
@@ -507,12 +519,13 @@ describe('ImageEditor generation', () => {
 
     it('asks before replacing an existing image', async () => {
         await render('Thomas waving');
-        click(GENERATE);
-        await generated();
-        const first = await api.apis.image.getImage(THOMAS);
-
-        const confirm = vi.spyOn(modals, 'confirm').mockResolvedValue(false);
         const generate = vi.spyOn(api.apis.image, 'generateImage');
+        click(GENERATE);
+        await generated(generate);
+        const first = await api.apis.image.getImage(THOMAS);
+        generate.mockClear();
+
+        const confirm = vi.spyOn(storeUi, 'confirm').mockResolvedValue(false);
         click(GENERATE);
         await flush();
         expect(confirm).toHaveBeenCalledWith(
@@ -529,10 +542,9 @@ describe('ImageEditor generation', () => {
             THOMAS,
             expect.objectContaining({ version: first.version })
         );
-        await vi.waitFor(async () =>
-            expect((await api.apis.image.getImage(THOMAS)).version).not.toBe(
-                first.version
-            )
+        await settled(generate);
+        expect((await api.apis.image.getImage(THOMAS)).version).not.toBe(
+            first.version
         );
     });
 
@@ -540,13 +552,13 @@ describe('ImageEditor generation', () => {
         await render('Thomas waving');
         let finish: () => void = () => {};
         const pending = new Promise<void>((resolve) => (finish = resolve));
-        const generate = api.apis.image.generateImage;
-        vi.spyOn(api.apis.image, 'generateImage').mockImplementation(
-            async (...args) => {
+        const generateImage = api.apis.image.generateImage;
+        const generate = vi
+            .spyOn(api.apis.image, 'generateImage')
+            .mockImplementation(async (...args) => {
                 await pending;
-                return generate(...args);
-            }
-        );
+                return generateImage(...args);
+            });
         click(GENERATE);
         await flush();
         expect(generateButton().disabled).toBe(true);
@@ -563,7 +575,7 @@ describe('ImageEditor generation', () => {
         ).toBeNull();
 
         finish();
-        await generated();
+        await generated(generate);
         expect(generateButton().disabled).toBe(false);
         expect(
             get<HTMLButtonElement>('[data-action="upload-image"]').disabled
@@ -572,10 +584,10 @@ describe('ImageEditor generation', () => {
 
     it('shows a failed generation and keeps the credits', async () => {
         const { ai } = await render('Please fail');
+        const generate = vi.spyOn(api.apis.image, 'generateImage');
         click(GENERATE);
-        await vi.waitFor(() =>
-            expect(errorText()).toContain('The image could not be generated')
-        );
+        await settled(generate);
+        expect(errorText()).toContain('The image could not be generated');
         expect(ai.credits).toBe(10);
         expect($('img')).toBeNull();
     });

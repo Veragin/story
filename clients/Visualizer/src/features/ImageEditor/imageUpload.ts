@@ -39,3 +39,11 @@ export const toStoredImage = async (file: Blob): Promise<Blob> => {
     // a browser that cannot encode webp answers a png, which the server accepts too; an original png is kept then
     return converted.type !== WEBP_TYPE && file.type === PNG_TYPE ? file : converted;
 };
+
+export const readBase64 = (file: Blob) =>
+    new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ''));
+        reader.onerror = () => reject(reader.error ?? new Error('Could not read the file'));
+        reader.readAsDataURL(file);
+    });
