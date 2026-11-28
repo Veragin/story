@@ -29,9 +29,10 @@ import {
     xToTime,
 } from '../canvas/timeScale';
 import { StoryEvents } from '../../../core/events/StoryEvents';
+import { defined } from '../../../test-utils/narrow';
 
-const VILLAGE_START = parseTime('2.1. 8:00') as number;
-const VILLAGE_END = parseTime('5.1. 8:00') as number;
+const VILLAGE_START = defined(parseTime('2.1. 8:00'));
+const VILLAGE_END = defined(parseTime('5.1. 8:00'));
 
 describe('timeScale', () => {
     it('maps time to x and back', () => {
@@ -44,7 +45,7 @@ describe('timeScale', () => {
         expect(VILLAGE_START).toBe(DAY_S + 8 * HOUR_S);
         expect(formatTime(VILLAGE_START)).toBe('2.1. 8:00');
         expect(parseTime(formatTime(VILLAGE_START + 22 * 60))).toBe(VILLAGE_START + 22 * 60);
-        expect(parseTime('1.12 0:0')).toBe(parseTime(formatTime(parseTime('1.12 0:0') as number)));
+        expect(parseTime('1.12 0:0')).toBe(parseTime(formatTime(defined(parseTime('1.12 0:0')))));
         // after the first year the year is written out
         const later = 400 * DAY_S + 5 * HOUR_S;
         expect(formatTime(later)).toMatch(/^\d+\.\d+\.1621 5:00$/);
@@ -321,18 +322,18 @@ describe('TimelineView', () => {
     });
 
     const screenRect = (kind: 'chapter' | 'trigger', id: string) => {
-        const b = view.shapeOf(kind, id)!.getBounds();
+        const b = defined(view.shapeOf(kind, id)).getBounds();
         const p = view.camera.worldToScreen(b);
         return { x: p.x, y: p.y, width: b.width, height: b.height };
     };
 
     it('places chapter boxes by time range and layout y', () => {
-        const village = view.shapeOf('chapter', 'village')!.getBounds();
+        const village = defined(view.shapeOf('chapter', 'village')).getBounds();
         expect(village.x).toBeCloseTo(s.store.uiState.timeToX(VILLAGE_START));
         expect(village.width).toBeCloseTo(
             s.store.uiState.timeToX(VILLAGE_END) - s.store.uiState.timeToX(VILLAGE_START)
         );
-        expect(view.shapeOf('chapter', 'kingdom')!.getBounds().y).toBe(70);
+        expect(defined(view.shapeOf('chapter', 'kingdom')).getBounds().y).toBe(70);
     });
 
     const dragHolding = (code: string, letter: string, from: [number, number], to: [number, number]) => {
@@ -428,13 +429,15 @@ describe('TimelineView', () => {
         expect(s.store.uiState.pps).toBeGreaterThan(DEFAULT_PX_PER_SECOND);
         expect(s.store.uiState.xToTime(view.camera.x + sx)).toBeCloseTo(t, 0);
         // shapes follow the new scale
-        expect(view.shapeOf('chapter', 'village')!.getBounds().x).toBeCloseTo(s.store.uiState.timeToX(VILLAGE_START));
+        expect(defined(view.shapeOf('chapter', 'village')).getBounds().x).toBeCloseTo(
+            s.store.uiState.timeToX(VILLAGE_START)
+        );
     });
 
     it('selects and drags a trigger along the strip, double-click opens chapters', async () => {
         // bring the trigger into view
-        view.camera.set({ x: s.store.uiState.timeToX(s.store.triggerTime('nobleHouseRobbery')!) - 500 });
-        const trigger = view.shapeOf('trigger', 'nobleHouseRobbery')!;
+        view.camera.set({ x: s.store.uiState.timeToX(defined(s.store.triggerTime('nobleHouseRobbery'))) - 500 });
+        const trigger = defined(view.shapeOf('trigger', 'nobleHouseRobbery'));
         const p = view.camera.worldToScreen(trigger.getOrigin());
         click(canvas, p.x, p.y);
         expect(s.store.uiState.selected).toEqual({ kind: 'trigger', id: 'nobleHouseRobbery' });
@@ -449,10 +452,10 @@ describe('TimelineView', () => {
 
     it('hides triggers and filtered chapters, and follows live changes', async () => {
         s.store.uiState.toggleTriggers();
-        expect(view.shapeOf('trigger', 'nobleHouseRobbery')!.visible).toBe(false);
+        expect(defined(view.shapeOf('trigger', 'nobleHouseRobbery')).visible).toBe(false);
         s.store.uiState.setCharacter('annie');
-        expect(view.shapeOf('chapter', 'village')!.visible).toBe(false);
-        expect(view.shapeOf('chapter', 'kingdom')!.visible).toBe(true);
+        expect(defined(view.shapeOf('chapter', 'village')).visible).toBe(false);
+        expect(defined(view.shapeOf('chapter', 'kingdom')).visible).toBe(true);
 
         const chapter = await s.chapter.getChapter('wedding');
         await s.chapter.updateChapter('wedding', {
@@ -461,8 +464,8 @@ describe('TimelineView', () => {
         });
         s.events.dispatch({ kind: 'chapter', id: 'wedding', version: 'external', op: 'updated' });
         await vi.waitFor(() =>
-            expect(view.shapeOf('chapter', 'wedding')!.getBounds().x).toBeCloseTo(
-                s.store.uiState.timeToX(parseTime('10.1. 8:00')!)
+            expect(defined(view.shapeOf('chapter', 'wedding')).getBounds().x).toBeCloseTo(
+                s.store.uiState.timeToX(defined(parseTime('10.1. 8:00')))
             )
         );
     });

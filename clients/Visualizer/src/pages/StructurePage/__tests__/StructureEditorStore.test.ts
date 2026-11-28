@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TCharacterDto, TItemDto } from '@story/protocol';
 import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
+import { entityOfKind } from '../../../test-utils/narrow';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { StructureModule } from '../../../modules/StructureModule/StructureModule';
 import { StructureEditorStore } from '../StructureEditorStore';
@@ -75,7 +75,10 @@ describe('StructureEditorStore', () => {
         ]);
         expect(await editor.type.save()).toBe(true);
         expect(editor.type.info).toBe('Updated 2 characters');
-        const thomas = (await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto;
+        const thomas = entityOfKind(
+            'characters',
+            await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })
+        );
         expect(thomas.userFields).toEqual({ energy: 0 });
     });
 
@@ -143,7 +146,7 @@ describe('StructureEditorStore', () => {
         const rows = editor.literal.draft ?? [];
         editor.setLiteralRows(rows.map((r) => (r.value === 'value' ? { ...r, value: 'valuable' } : r)));
         expect(await editor.literal.save()).toBe(true);
-        expect(((await api.apis.entities.getEntity({ kind: 'items', id: 'gold' })) as TItemDto).type).toBe('valuable');
+        expect(await api.apis.entities.getEntity({ kind: 'items', id: 'gold' })).toMatchObject({ type: 'valuable' });
 
         editor.setLiteralRows((editor.literal.draft ?? []).filter((r) => r.value !== 'tool'));
         expect(await editor.literal.save()).toBe(false);

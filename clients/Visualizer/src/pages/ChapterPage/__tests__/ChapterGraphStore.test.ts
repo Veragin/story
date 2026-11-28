@@ -1,7 +1,8 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { TScreenPassageDto } from '@story/protocol';
+import { isCode } from '@story/protocol';
 import { createMockModules } from '../../../test-utils/mockModules';
+import { defined } from '../../../test-utils/narrow';
 import type { ChapterModule } from '../../../modules/ChapterModule/ChapterModule';
 import { ApiError } from '../../../core/http/ApiError';
 import { ChapterGraphStore } from '../ChapterGraphStore';
@@ -191,9 +192,12 @@ describe('ChapterGraphStore characters', () => {
         const { chapter, store, ui } = await setup('kingdom');
 
         // annie's palace now links to thomas's visit: removing thomas must be refused
-        const palace = (await chapter.getPassage('kingdom-annie-palace')) as TScreenPassageDto;
-        const body = structuredClone(palace.body) as Exclude<TScreenPassageDto['body'], { code: string }>;
-        (body[0].links as { text: string; passageId: string }[]).push({ text: 'x', passageId: 'kingdom-thomas-visit' });
+        const palace = await chapter.getPassage('kingdom-annie-palace');
+        if (palace.type !== 'screen' || isCode(palace.body)) throw new Error('Expected a screen passage with items');
+        const body = structuredClone(palace.body);
+        const links = body[0].links;
+        if (!Array.isArray(links)) throw new Error('Expected a link list');
+        links.push({ text: 'x', passageId: 'kingdom-thomas-visit' });
         await chapter.updatePassage(palace.passageId, { version: palace.version, body });
         await store.refetchAll();
 
@@ -263,8 +267,7 @@ describe('ChapterGraphStore characters', () => {
 });
 
 describe('passage editor', () => {
-    const introOf = async (chapter: ChapterModule) =>
-        (await chapter.getPassage('village-thomas-intro')) as TScreenPassageDto;
+    const introOf = (chapter: ChapterModule) => chapter.getPassage('village-thomas-intro');
 
     it('maps 422 diagnostics to fields by their path, the rest to the top', async () => {
         const { modules } = createMockModules();
@@ -407,7 +410,7 @@ describe('passage editor', () => {
     it('draws the open passage’s unsaved links, and drops them again on reset', async () => {
         const { store, release } = await setup('village');
         store.openEditor('village-thomas-intro');
-        const editor = store.editor!;
+        const editor = defined(store.editor);
         const edgeIds = () => store.graph.edges.map((e) => e.id);
         expect(edgeIds()).not.toContain('village-thomas-intro->village-thomas-cool');
 

@@ -1,8 +1,9 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TCharacterDto, TUpdateEntityBody } from '@story/protocol';
+import type { TUpdateEntityBody } from '@story/protocol';
 import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
+import { entityOfKind } from '../../../test-utils/narrow';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { CatalogFormStore } from '../CatalogFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -96,7 +97,8 @@ describe('CatalogFormStore', () => {
         expect(store.selectedId).toBeNull();
         expect(store.resource.cleared?.map((c) => c.path)).toEqual(['race']);
         expect(
-            ((await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto).userFields
+            entityOfKind('characters', await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' }))
+                .userFields
         ).toEqual({});
         expect(store.list.map((e) => e.id)).toEqual(['dwarf']);
     });
@@ -112,7 +114,8 @@ describe('CatalogFormStore', () => {
             }
         );
         expect(
-            ((await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto).userFields
+            entityOfKind('characters', await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' }))
+                .userFields
         ).toEqual({ race: 'elf' });
 
         await store.show('races', 'elf');

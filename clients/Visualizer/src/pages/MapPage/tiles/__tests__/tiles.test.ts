@@ -18,9 +18,7 @@ import { descriptionLines, textColorFor } from '../tileText';
 import { HEX_POINTS } from '../tileConstants';
 import { TilesLayer } from '../TilesLayer';
 import type { TMapDocument } from '../types';
-
-type TCalls = { name: string; args: unknown[] }[];
-const callsOf = (canvas: HTMLCanvasElement) => (canvas.getContext('2d') as unknown as { __calls: TCalls }).__calls;
+import { drawCalls } from '../../../../canvas/__tests__/setup';
 
 const makeHost = (map: TMapDocument, camera = new Camera()) => {
     const host: IMapHost & { edits: number } = {
@@ -167,9 +165,9 @@ describe('tiles layer', () => {
     it('draws tile labels when zoomed in, and descriptions only when zoomed in further', () => {
         const texts = (zoom: number) => {
             const { canvas, detach } = attach(zoom);
-            callsOf(canvas).length = 0;
+            drawCalls(canvas).length = 0;
             flushFrames();
-            const out = callsOf(canvas)
+            const out = drawCalls(canvas)
                 .filter((c) => c.name === 'fillText')
                 .map((c) => c.args[0]);
             detach();
@@ -323,14 +321,14 @@ describe('tiles layer', () => {
         const { canvas, store, detach } = attach();
         flushFrames();
         const fills = () =>
-            callsOf(canvas)
+            drawCalls(canvas)
                 .filter((c) => c.name === 'fillRect')
                 .map((c) => c.args.slice(0, 2));
-        callsOf(canvas).length = 0;
+        drawCalls(canvas).length = 0;
         store.toggleShowMinimap();
         flushFrames();
         expect(fills()).toHaveLength(1);
-        callsOf(canvas).length = 0;
+        drawCalls(canvas).length = 0;
         store.toggleShowMinimap();
         flushFrames();
         expect(fills()).toContainEqual([0, 500]);

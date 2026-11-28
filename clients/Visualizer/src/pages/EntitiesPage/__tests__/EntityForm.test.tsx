@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TCharacterDto } from '@story/protocol';
 import { createMockSeed, type TMockBackend } from '../../../app/mockBackend';
 import { ModulesContext } from '../../../app/useModules';
 import { createMockModules } from '../../../test-utils/mockModules';
+import { entityOfKind } from '../../../test-utils/narrow';
 import { StructureContext } from '../../../domain/structure/structureContext';
 import {
     $,
@@ -118,10 +118,13 @@ describe('EntityForm', () => {
             userFields: { energy: 7, nickname: 'Tom' },
         });
         await act(() => store.resource.save());
-        let saved = (await api.apis.entities.getEntity({
-            kind: 'characters',
-            id: 'thomas',
-        })) as TCharacterDto;
+        let saved = entityOfKind(
+            'characters',
+            await api.apis.entities.getEntity({
+                kind: 'characters',
+                id: 'thomas',
+            })
+        );
         expect(saved.userFields).toEqual({ energy: 7, nickname: 'Tom' });
 
         click('[data-form-field="nickname"] [data-action="remove-field"]');
@@ -129,10 +132,13 @@ describe('EntityForm', () => {
             userFields: { energy: 7, nickname: null },
         });
         await act(() => store.resource.save());
-        saved = (await api.apis.entities.getEntity({
-            kind: 'characters',
-            id: 'thomas',
-        })) as TCharacterDto;
+        saved = entityOfKind(
+            'characters',
+            await api.apis.entities.getEntity({
+                kind: 'characters',
+                id: 'thomas',
+            })
+        );
         expect(saved.userFields).toEqual({ energy: 7 });
     });
 
@@ -140,7 +146,10 @@ describe('EntityForm', () => {
         click(
             '[data-form-section="dataType"] [data-action="add-structure-field"]'
         );
-        const dataType = (store.resource.draft as TCharacterDto).dataType;
+        const dataType = entityOfKind(
+            'characters',
+            store.resource.draft
+        ).dataType;
         expect(dataType?.fields?.map((f) => f.key)).toEqual([
             'knowsMagic',
             'field',
@@ -158,12 +167,12 @@ describe('EntityForm', () => {
                 `${section} select[aria-label="field type"]`
             );
         selectOption(kind(), 'ref');
-        expect((store.resource.draft as TCharacterDto).dataType?.code).toBe(
-            '{ knowsMagic: boolean; field: TLocationId }'
-        );
+        expect(
+            entityOfKind('characters', store.resource.draft).dataType?.code
+        ).toBe('{ knowsMagic: boolean; field: TLocationId }');
         selectOption(kind(), 'struct');
-        expect((store.resource.draft as TCharacterDto).dataType?.code).toBe(
-            '{ knowsMagic: boolean; field: TStats }'
-        );
+        expect(
+            entityOfKind('characters', store.resource.draft).dataType?.code
+        ).toBe('{ knowsMagic: boolean; field: TStats }');
     });
 });

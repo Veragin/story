@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { TChangeEvent } from '@story/protocol';
+import { isRecord } from '@story/shared';
 import { ApiError } from '../../core/http/ApiError';
 import { createAuthApi } from '../../modules/AuthModule/authApi';
 import { createSourceApi } from '../../modules/SourceModule/sourceApi';
@@ -8,6 +9,14 @@ import { createChapterApi } from '../../modules/ChapterModule/chapterApi';
 import { createRequest, routeEffect } from '../../core/http/request';
 import { createMockBackend } from '../mockBackend';
 import { StoryEvents } from '../../core/events/StoryEvents';
+import { instanceOf } from '../../test-utils/narrow';
+
+type TFakeSource = {
+    readyState: number;
+    onerror: (() => void) | null;
+    close: () => void;
+    addEventListener: (type: string, listener: (event: Event) => void) => void;
+};
 
 const ev = (e: Partial<TChangeEvent>): TChangeEvent => ({ kind: 'passage', id: 'a-b-c', version: 'v1', ...e });
 
@@ -51,24 +60,21 @@ describe('StoryEvents', () => {
 
     it('reconnects when the stream closes and signals a resync', () => {
         vi.useFakeTimers();
-        const sources: {
-            listeners: Record<string, (e: unknown) => void>;
-            source: { readyState: number; onerror: (() => void) | null; close: () => void };
-        }[] = [];
+        const sources: { listeners: Record<string, (e: Event) => void>; source: TFakeSource }[] = [];
         const events = new StoryEvents({
             reconnectMinMs: 100,
             createEventSource: () => {
-                const listeners: Record<string, (e: unknown) => void> = {};
-                const source = {
+                const listeners: Record<string, (e: Event) => void> = {};
+                const source: TFakeSource = {
                     readyState: 0,
-                    onerror: null as (() => void) | null,
+                    onerror: null,
                     close: vi.fn(),
-                    addEventListener: (name: string, l: (e: unknown) => void) => {
+                    addEventListener: (name, l) => {
                         listeners[name] = l;
                     },
                 };
                 sources.push({ listeners, source });
-                return source as never;
+                return source;
             },
         });
         const resync = vi.fn();
@@ -76,8 +82,8 @@ describe('StoryEvents', () => {
         const seen: TChangeEvent[] = [];
         events.subscribe('*', (e) => seen.push(e));
 
-        sources[0].listeners.hello({});
-        sources[0].listeners.change({ data: JSON.stringify(ev({})) });
+        sources[0].listeners.hello(new Event('hello'));
+        sources[0].listeners.change(new MessageEvent('change', { data: JSON.stringify(ev({})) }));
         expect(seen).toHaveLength(1);
         expect(resync).not.toHaveBeenCalled();
 
@@ -86,7 +92,7 @@ describe('StoryEvents', () => {
         expect(events.status).toBe('reconnecting');
         vi.advanceTimersByTime(100);
         expect(sources).toHaveLength(2);
-        sources[1].listeners.hello({});
+        sources[1].listeners.hello(new Event('hello'));
         expect(resync).toHaveBeenCalledTimes(1);
         expect(events.status).toBe('open');
         events.close();
@@ -97,7 +103,7 @@ describe('StoryEvents', () => {
 describe('StoryEvents after a lost grant', () => {
     it('probes when the browser gives up, and reconnects at once after a login', () => {
         vi.useFakeTimers();
-        const sources: { readyState: number; onerror: (() => void) | null; close: () => void }[] = [];
+        const sources: TFakeSource[] = [];
         const probe = vi.fn(() => Promise.reject(new Error('401')));
         const logins = new Set<() => void>();
         const login = () => logins.forEach((l) => l());
@@ -111,9 +117,9 @@ describe('StoryEvents after a lost grant', () => {
                 },
             },
             createEventSource: () => {
-                const source = { readyState: 0, onerror: null, close: vi.fn(), addEventListener: vi.fn() };
+                const source: TFakeSource = { readyState: 0, onerror: null, close: vi.fn(), addEventListener: vi.fn() };
                 sources.push(source);
-                return source as never;
+                return source;
             },
         });
         events.subscribe('*', () => {});
@@ -175,15 +181,17 @@ describe('two tabs on one story', () => {
         const streams: ((e: TChangeEvent) => void)[] = [];
         let passage = { id: 'village-thomas-intro', title: 'Intro', version: 'v1' };
         let n = 1;
-        const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+        const fetch = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+            const url = String(input);
             if (init?.method !== 'PUT') return new Response(JSON.stringify(passage), { status: 200 });
-            const body = JSON.parse(String(init.body)) as { version: string; title?: string; text?: string };
-            if (body.version !== passage.version) {
+            const body: unknown = JSON.parse(String(init.body));
+            if (!isRecord(body) || body.version !== passage.version) {
                 return new Response(JSON.stringify({ error: 'stale', message: 'stale', current: passage }), {
                     status: 409,
                 });
             }
-            passage = { ...passage, title: body.title ?? body.text ?? passage.title, version: `v${++n}` };
+            const title = [body.title, body.text].find((t) => typeof t === 'string') ?? passage.title;
+            passage = { ...passage, title, version: `v${++n}` };
             const event: TChangeEvent = {
                 kind: 'passage',
                 id: passage.id,
@@ -202,21 +210,22 @@ describe('two tabs on one story', () => {
         const openTab = () => {
             const events = new StoryEvents({
                 createEventSource: () => {
-                    const listeners: Record<string, (e: unknown) => void> = {};
-                    streams.push((e) => listeners.change?.({ data: JSON.stringify(e) }));
-                    return {
+                    const listeners: Record<string, (e: Event) => void> = {};
+                    streams.push((e) => listeners.change?.(new MessageEvent('change', { data: JSON.stringify(e) })));
+                    const source: TFakeSource = {
                         readyState: 1,
                         onerror: null,
                         close: vi.fn(),
-                        addEventListener: (name: string, l: (e: unknown) => void) => {
+                        addEventListener: (name, l) => {
                             listeners[name] = l;
                         },
-                    } as never;
+                    };
+                    return source;
                 },
             });
             const options = {
                 storyId: 'example',
-                fetch: fetch as unknown as typeof globalThis.fetch,
+                fetch: fetch,
                 onSaved: (version: string) => events.markSaved(version),
                 onMutation: () => events.hold(),
             };
@@ -243,10 +252,12 @@ describe('two tabs on one story', () => {
         expect(b.seen.map((e) => e.version)).toEqual(['v2']);
 
         // B's save from what it had loaded is stale; a failed save marks nothing
-        const error = (await b.api
-            .updatePassage({ passageId: id }, { version: loadedByB.version, title: 'By B' })
-            .catch((e: unknown) => e)) as ApiError;
-        expect(error).toBeInstanceOf(ApiError);
+        const error = instanceOf(
+            await b.api
+                .updatePassage({ passageId: id }, { version: loadedByB.version, title: 'By B' })
+                .catch((e: unknown) => e),
+            ApiError
+        );
         expect(error.isStale).toBe(true);
         expect(error.current).toMatchObject({ version: 'v2', title: 'By A' });
 
@@ -272,7 +283,8 @@ describe('two tabs on one story', () => {
 
 describe('http requests', () => {
     it('builds URLs from the protocol and throws ApiError with the body', async () => {
-        const fetch = vi.fn((url: string, init?: RequestInit) => {
+        const fetch = vi.fn<typeof globalThis.fetch>((input, init) => {
+            const url = String(input);
             if (url === '/api/stories/example/chapters/village' && init?.method === 'PUT') {
                 return Promise.resolve(
                     new Response(JSON.stringify({ error: 'stale', current: { version: 'v9' } }), { status: 409 })
@@ -283,9 +295,7 @@ describe('http requests', () => {
             );
         });
         const onSaved = vi.fn();
-        const api = createChapterApi(
-            createRequest({ storyId: 'example', fetch: fetch as unknown as typeof globalThis.fetch, onSaved })
-        );
+        const api = createChapterApi(createRequest({ storyId: 'example', fetch: fetch, onSaved }));
 
         await api.getChapter({ chapterId: 'village' });
         expect(fetch).toHaveBeenLastCalledWith(
@@ -294,13 +304,13 @@ describe('http requests', () => {
         );
         expect(onSaved).not.toHaveBeenCalled();
 
-        const error = await api
-            .updateChapter({ chapterId: 'village' }, { version: 'v1', title: 'x' })
-            .catch((e: unknown) => e);
-        expect(error).toBeInstanceOf(ApiError);
-        expect((error as ApiError).status).toBe(409);
-        expect((error as ApiError).isStale).toBe(true);
-        expect((error as ApiError).current).toEqual({ version: 'v9' });
+        const error = instanceOf(
+            await api.updateChapter({ chapterId: 'village' }, { version: 'v1', title: 'x' }).catch((e: unknown) => e),
+            ApiError
+        );
+        expect(error.status).toBe(409);
+        expect(error.isStale).toBe(true);
+        expect(error.current).toEqual({ version: 'v9' });
 
         await api.updateChapter({ chapterId: 'a b' }, { version: 'v1', title: 'x' });
         expect(fetch).toHaveBeenLastCalledWith(
@@ -311,9 +321,7 @@ describe('http requests', () => {
 
         // a source save is not an own save: the pages must see its event
         onSaved.mockClear();
-        const source = createSourceApi(
-            createRequest({ storyId: 'example', fetch: fetch as unknown as typeof globalThis.fetch, onSaved })
-        );
+        const source = createSourceApi(createRequest({ storyId: 'example', fetch: fetch, onSaved }));
         await source.updateSource({ owner: 'passage', id: 'village-thomas-intro' }, { version: 'v1', text: '' });
         expect(fetch).toHaveBeenLastCalledWith(
             '/api/stories/example/source/passage/village-thomas-intro',
@@ -370,9 +378,9 @@ describe('http requests', () => {
 
     it('asks for a login on 401 and retries once; fails with the 401 when it is cancelled', async () => {
         let unlocked = false;
-        const fetch = vi.fn((url: string) =>
+        const fetch = vi.fn<typeof globalThis.fetch>((input) =>
             Promise.resolve(
-                unlocked || url.endsWith('/login')
+                unlocked || String(input).endsWith('/login')
                     ? new Response(JSON.stringify({ chapterId: 'village', version: 'v1' }), { status: 200 })
                     : new Response(JSON.stringify({ error: 'unauthorized' }), { status: 401 })
             )
@@ -384,7 +392,7 @@ describe('http requests', () => {
         const api = createChapterApi(
             createRequest({
                 storyId: 'example',
-                fetch: fetch as unknown as typeof globalThis.fetch,
+                fetch: fetch,
                 onUnauthorized,
             })
         );
@@ -396,7 +404,7 @@ describe('http requests', () => {
         const cancelled = createChapterApi(
             createRequest({
                 storyId: 'example',
-                fetch: fetch as unknown as typeof globalThis.fetch,
+                fetch: fetch,
                 onUnauthorized: (e) => Promise.reject(e),
             })
         );
@@ -406,7 +414,7 @@ describe('http requests', () => {
         const stubborn = createChapterApi(
             createRequest({
                 storyId: 'example',
-                fetch: fetch as unknown as typeof globalThis.fetch,
+                fetch: fetch,
                 onUnauthorized: () => Promise.resolve(),
             })
         );
@@ -415,7 +423,7 @@ describe('http requests', () => {
 
     it('holds events while a mutation is in flight, but not while the password prompt is open', async () => {
         let unlocked = false;
-        const fetch = vi.fn(() =>
+        const fetch = vi.fn<typeof globalThis.fetch>(() =>
             Promise.resolve(
                 unlocked
                     ? new Response(JSON.stringify({ chapterId: 'village', version: 'v2' }), { status: 200 })
@@ -427,7 +435,7 @@ describe('http requests', () => {
         const api = createChapterApi(
             createRequest({
                 storyId: 'example',
-                fetch: fetch as unknown as typeof globalThis.fetch,
+                fetch: fetch,
                 onMutation: () => {
                     holds++;
                     let done = false;
@@ -454,9 +462,11 @@ describe('http requests', () => {
     });
 
     it('reports an unreachable server', async () => {
-        const fetch = vi.fn(() => Promise.resolve(new Response('Bad gateway', { status: 502 })));
-        const auth = createAuthApi(createRequest({ fetch: fetch as unknown as typeof globalThis.fetch }));
-        const error = (await auth.health({}).catch((e: unknown) => e)) as ApiError;
+        const fetch = vi.fn<typeof globalThis.fetch>(() =>
+            Promise.resolve(new Response('Bad gateway', { status: 502 }))
+        );
+        const auth = createAuthApi(createRequest({ fetch: fetch }));
+        const error = instanceOf(await auth.health({}).catch((e: unknown) => e), ApiError);
         expect(error.status).toBe(502);
         expect(error.body.message).toMatch(/unreachable/);
     });
@@ -466,8 +476,7 @@ describe('story events over SSE', () => {
     it('turns the story event into a resync', () => {
         const target = new EventTarget();
         const events = new StoryEvents({
-            // the DOM listener types are invariant in the event type; the other stream tests stub it the same way
-            createEventSource: () => Object.assign(target, { readyState: 0, onerror: null, close: () => {} }) as never,
+            createEventSource: () => Object.assign(target, { readyState: 0, onerror: null, close: () => {} }),
         });
         const resync = vi.fn();
         events.onResync(resync);
@@ -507,10 +516,13 @@ describe('mock backend', () => {
         const api = createMockBackend({ events });
         const chapter = await api.apis.chapter.getChapter({ chapterId: 'village' });
 
-        const stale = await api.apis.chapter
-            .updateChapter({ chapterId: 'village' }, { version: 'old', title: 'x' })
-            .catch((e: unknown) => e);
-        expect((stale as ApiError).isStale).toBe(true);
+        const stale = instanceOf(
+            await api.apis.chapter
+                .updateChapter({ chapterId: 'village' }, { version: 'old', title: 'x' })
+                .catch((e: unknown) => e),
+            ApiError
+        );
+        expect(stale.isStale).toBe(true);
 
         const saved = await api.apis.chapter.updateChapter(
             { chapterId: 'village' },
@@ -602,11 +614,14 @@ describe('mock backend', () => {
                 body: [{ links: [{ text: 'go', passageId: 'wedding-thomas-intro' }] }],
             }
         );
-        const refused = await api.apis.chapter
-            .removeChapterCharacter({ chapterId: 'wedding', characterId: 'thomas' }, { version: chapter.version })
-            .catch((e: unknown) => e);
-        expect((refused as ApiError).isReferenced).toBe(true);
-        expect((refused as ApiError).references[0].passageId).toBe('kingdom-annie-intro');
+        const refused = instanceOf(
+            await api.apis.chapter
+                .removeChapterCharacter({ chapterId: 'wedding', characterId: 'thomas' }, { version: chapter.version })
+                .catch((e: unknown) => e),
+            ApiError
+        );
+        expect(refused.isReferenced).toBe(true);
+        expect(refused.references[0].passageId).toBe('kingdom-annie-intro');
 
         chapter = await api.apis.chapter.getChapter({ chapterId: 'wedding' });
         const current = await api.apis.chapter.getPassage({ passageId: intro.passageId });
@@ -630,9 +645,12 @@ describe('mock backend', () => {
             }
         );
         expect(saved.version).not.toBe('');
-        const again = await api.apis.chapter
-            .updateChapterLayout({ chapterId: 'village' }, { version: '', passages: {} })
-            .catch((e: unknown) => e);
-        expect((again as ApiError).isStale).toBe(true);
+        const again = instanceOf(
+            await api.apis.chapter
+                .updateChapterLayout({ chapterId: 'village' }, { version: '', passages: {} })
+                .catch((e: unknown) => e),
+            ApiError
+        );
+        expect(again.isStale).toBe(true);
     });
 });

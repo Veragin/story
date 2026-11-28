@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCreateBody, diffEditable, isEntityIdTaken, itemSourceForType } from '../entityFields';
-import type { TEntityDto } from '@story/protocol';
+import type { TLocationDto } from '@story/protocol';
 
 describe('entityFields', () => {
     it('compares ids case-insensitively, as npc file names do', () => {
@@ -22,14 +22,23 @@ describe('entityFields', () => {
     });
 
     it('diffs only editable fields', () => {
-        const a = { kind: 'npcs', id: 'x', version: '1', file: 'f', name: 'A', init: { a: 1, b: [1] } };
-        const b = { ...a, version: '2', init: { b: [1], a: 1 } };
-        expect(diffEditable(a as unknown as TEntityDto, b as unknown as TEntityDto)).toEqual({});
-        const c = { ...a, name: 'B' };
-        expect(diffEditable(a as unknown as TEntityDto, c as unknown as TEntityDto)).toEqual({ name: 'B' });
-        const d = { ...a, mapId: 'global', userFields: { energy: 1, nickname: 'x' } };
-        const e = { ...a, userFields: { energy: 2 } };
-        expect(diffEditable(d as unknown as TEntityDto, e as unknown as TEntityDto)).toEqual({
+        const a: TLocationDto = {
+            kind: 'locations',
+            id: 'x',
+            version: '1',
+            file: 'f',
+            name: 'A',
+            description: '',
+            localCharacters: [],
+            init: { a: 1, b: [1] },
+        };
+        const b: TLocationDto = { ...a, version: '2', init: { b: [1], a: 1 } };
+        expect(diffEditable(a, b)).toEqual({});
+        const c: TLocationDto = { ...a, name: 'B' };
+        expect(diffEditable(a, c)).toEqual({ name: 'B' });
+        const d: TLocationDto = { ...a, mapId: 'global', userFields: { energy: 1, nickname: 'x' } };
+        const e: TLocationDto = { ...a, userFields: { energy: 2 } };
+        expect(diffEditable(d, e)).toEqual({
             mapId: null,
             userFields: { energy: 2, nickname: null },
         });

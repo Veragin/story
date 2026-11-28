@@ -10,6 +10,7 @@ import type { TStoreUi } from '../../../shell/storeUi';
 import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { getUiState } from '../../../core/uiState';
 import type { StoryEvents } from '../../../core/events/StoryEvents';
+import { defined } from '../../../test-utils/narrow';
 
 type TSetup = {
     api: TMockBackend;
@@ -60,8 +61,8 @@ describe('MapPageStore — loading', () => {
         expect(store.loadState).toBe('ready');
         expect(store.map?.mapId).toBe('global');
         expect(store.version).not.toBe('');
-        expect(store.map?.data).toHaveLength(store.map!.height);
-        expect(store.map?.data[0]).toHaveLength(store.map!.width);
+        expect(store.map?.data).toHaveLength(defined(store.map).height);
+        expect(store.map?.data[0]).toHaveLength(defined(store.map).width);
         expect([...store.locations.byId.keys()].sort()).toEqual(['kingdom', 'village']);
         expect(store.locations.name('kingdom')).toBe('kingdom');
         expect(store.saveStatus).toBe('idle');
@@ -92,7 +93,7 @@ describe('MapPageStore — loading', () => {
 
     it('reports a load error (e.g. the server route answering 501)', async () => {
         const { api, modules } = createMockModules();
-        vi.spyOn(api.apis.map, 'getMap').mockRejectedValue(new ApiError(501, { error: 'not_implemented' as never }));
+        vi.spyOn(api.apis.map, 'getMap').mockRejectedValue(new ApiError(501, { error: 'not_implemented' }));
         const store = new MapPageStore({ modules, ui: createTestStoreUi(), persistUiState: false });
         store.start();
         await vi.waitFor(() => expect(store.loadState).not.toBe('loading'));
@@ -214,10 +215,10 @@ describe('MapPageStore — live refresh', () => {
 
     it('refetches a location entity when its file changes', async () => {
         const { api, store } = await setup();
-        const before = store.locations.byId.get('village')!.version;
+        const before = defined(store.locations.byId.get('village')).version;
         api.simulateExternalChange('entity', 'locations/village');
         await settle();
-        expect(store.locations.byId.get('village')!.version).not.toBe(before);
+        expect(defined(store.locations.byId.get('village')).version).not.toBe(before);
     });
 });
 
@@ -344,7 +345,7 @@ describe('MapPageStore — locations', () => {
 
     it('saves a location through the entity update and tracks its version', async () => {
         const { store } = await setup();
-        const before = store.locations.byId.get('village')!;
+        const before = defined(store.locations.byId.get('village'));
         const saved = await store.locations.save(
             'village',
             {

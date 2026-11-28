@@ -13,6 +13,7 @@ import {
 import { LocationsLayer } from '../LocationsLayer';
 import { MapPageStore } from '../MapPageStore';
 import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
+import { defined } from '../../../test-utils/narrow';
 
 const setup = async () => {
     const { api, modules } = createMockModules();
@@ -98,7 +99,7 @@ describe('LocationsLayer', () => {
         store.setMode('locations');
         store.locations.select('village');
         expect(layer.selection.selected?.id).toBe('location:village');
-        delete store.map!.locations.village;
+        delete defined(store.map).locations.village;
         store.onMapEdited();
         expect(layer.getShape('village')).toBeUndefined();
         expect(layer.selection.selected).toBeNull();

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TCharacterDto, TEntityDto, TItemDto, TNpcDto, TUpdateEntityBody } from '@story/protocol';
+import type { TUpdateEntityBody } from '@story/protocol';
 import { createMockBackend, type TMockBackend } from '../../../app/mockBackend';
 import { ApiError } from '../../../core/http/ApiError';
 import { mockProjectReads, mockChapterModule } from '../../../test-utils/mockModules';
+import { defined, entityOfKind } from '../../../test-utils/narrow';
 import { EntitiesModule } from '../../../modules/EntitiesModule/EntitiesModule';
 import { EntityFormStore } from '../EntityFormStore';
 import { StoryEvents } from '../../../core/events/StoryEvents';
@@ -47,7 +48,7 @@ describe('EntityFormStore', () => {
 
         await store.show('items', 'bow');
         expect(store.list.map((e) => e.id)).toContain('berries');
-        expect((store.resource.draft as TItemDto).source).toBe('itemInfo');
+        expect(store.resource.draft).toMatchObject({ source: 'itemInfo' });
     });
 
     it('marks an unknown id as not found', async () => {
@@ -58,18 +59,17 @@ describe('EntityFormStore', () => {
 
     it('edits and saves only the changed fields', async () => {
         await store.show('characters', 'thomas');
-        const before = store.resource.base!.version;
+        const before = defined(store.resource.base).version;
         store.setField('name', 'Tom');
-        store.setField('init', { ...(store.resource.draft as TCharacterDto).init, health: 50 });
+        store.setField('init', { ...entityOfKind('characters', store.resource.draft).init, health: 50 });
         expect(store.resource.dirty).toBe(true);
         expect(Object.keys(store.changes).sort()).toEqual(['init', 'name']);
 
         expect(await store.resource.save()).toBe(true);
         expect(store.resource.dirty).toBe(false);
-        expect(store.resource.base!.version).not.toBe(before);
-        const onServer = (await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto;
-        expect(onServer.name).toBe('Tom');
-        expect((onServer.init as Record<string, unknown>).health).toBe(50);
+        expect(defined(store.resource.base).version).not.toBe(before);
+        const onServer = await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' });
+        expect(onServer).toMatchObject({ name: 'Tom', init: { health: 50 } });
         expect(store.list.find((e) => e.id === 'thomas')).toMatchObject({ name: 'Tom' });
 
         // the own save's echo event does not turn into a stale notice
@@ -81,13 +81,13 @@ describe('EntityFormStore', () => {
         await store.show('npcs', 'franta');
         await api.apis.entities.updateEntity(
             { kind: 'npcs', id: 'franta' },
-            { version: store.resource.base!.version, name: 'František' }
+            { version: defined(store.resource.base).version, name: 'František' }
         );
         // the mock marks its own writes as saved; pretend the author edited the file by hand
         api.simulateExternalChange('entity', 'npcs/franta');
         await flush();
         expect(store.resource.stale).toBeNull();
-        expect((store.resource.draft as TEntityDto & { name: string }).name).toBe('František');
+        expect(store.resource.draft).toMatchObject({ name: 'František' });
     });
 
     it('keeps unsaved input on an external change and offers reload / keep mine', async () => {
@@ -95,12 +95,12 @@ describe('EntityFormStore', () => {
         store.setField('description', 'mine');
         await api.apis.entities.updateEntity(
             { kind: 'npcs', id: 'franta' },
-            { version: store.resource.base!.version, name: 'František' }
+            { version: defined(store.resource.base).version, name: 'František' }
         );
         api.simulateExternalChange('entity', 'npcs/franta');
         await flush();
         expect(store.resource.stale?.current?.id).toBe('franta');
-        expect((store.resource.draft as { description: string }).description).toBe('mine');
+        expect(store.resource.draft).toMatchObject({ description: 'mine' });
 
         expect(await store.resource.keepMine()).toBe(true);
         expect(store.resource.stale).toBeNull();
@@ -114,30 +114,30 @@ describe('EntityFormStore', () => {
         api.simulateExternalChange('entity', 'items/bow');
         await flush();
         expect(store.resource.stale).toBeNull();
-        expect((store.resource.draft as TItemDto).name).toBe('Longbow');
+        expect(store.resource.draft).toMatchObject({ name: 'Longbow' });
 
         release(); // the next change is only found by the save itself
         api.simulateExternalChange('entity', 'items/bow');
         await flush();
         expect(await store.resource.save()).toBe(true);
-        expect(((await api.apis.entities.getEntity({ kind: 'items', id: 'bow' })) as TItemDto).name).toBe('Longbow');
+        expect(await api.apis.entities.getEntity({ kind: 'items', id: 'bow' })).toMatchObject({ name: 'Longbow' });
     });
 
     it('handles 409 stale on save; reload takes the version on disk', async () => {
         await store.show('locations', 'village');
-        const version = store.resource.base!.version;
+        const version = defined(store.resource.base).version;
         release(); // no live refresh: the conflict is found by the save itself
         await api.apis.entities.updateEntity({ kind: 'locations', id: 'village' }, { version, name: 'Theirs' });
         store.setField('name', 'Mine');
 
         expect(await store.resource.save()).toBe(false);
         expect(store.resource.stale?.current).toMatchObject({ name: 'Theirs' });
-        expect((store.resource.draft as { name: string }).name).toBe('Mine');
+        expect(store.resource.draft).toMatchObject({ name: 'Mine' });
 
         store.resource.reload();
         expect(store.resource.stale).toBeNull();
         expect(store.resource.dirty).toBe(false);
-        expect((store.resource.draft as { name: string }).name).toBe('Theirs');
+        expect(store.resource.draft).toMatchObject({ name: 'Theirs' });
     });
 
     it('shows 422 diagnostics', async () => {
@@ -159,7 +159,7 @@ describe('EntityFormStore', () => {
         expect(created.id).toBe('bob');
         expect(store.list.map((e) => e.id)).toContain('bob');
         await store.show('characters', 'bob');
-        expect((store.resource.draft as TCharacterDto).name).toBe('Bob');
+        expect(store.resource.draft).toMatchObject({ name: 'Bob' });
         await expect(entities.create('characters', { id: 'bob', name: 'Bob' })).rejects.toMatchObject({
             status: 409,
         });
@@ -209,14 +209,14 @@ describe('EntityFormStore', () => {
         expect(again.kind).toBe('characters');
         expect(again.lastIdOf('characters')).toBe('annie');
         await again.show('characters', 'annie');
-        expect((again.resource.draft as TCharacterDto).name).toBe('Anna');
+        expect(again.resource.draft).toMatchObject({ name: 'Anna' });
         expect(again.resource.dirty).toBe(true);
         expect(again.resource.stale).toBeNull();
     });
 
     it('rebases a restored draft over a newer version that changed other fields', async () => {
         await store.show('npcs', 'franta');
-        const version = store.resource.base!.version;
+        const version = defined(store.resource.base).version;
         store.setField('name', 'Anna');
         release();
         const theirs: TUpdateEntityBody<'npcs'> = { version, description: 'Theirs' };
@@ -225,15 +225,14 @@ describe('EntityFormStore', () => {
 
         const again = new EntityFormStore({ entities, events });
         await again.show('npcs', 'franta');
-        expect((again.resource.draft as TNpcDto).name).toBe('Anna');
-        expect((again.resource.draft as TNpcDto).description).toBe('Theirs');
+        expect(again.resource.draft).toMatchObject({ name: 'Anna', description: 'Theirs' });
         expect(again.resource.restored).toBe(true);
         expect(again.resource.stale).toBeNull();
     });
 
     it('restores a draft with the stale notice when the same field changed on the server', async () => {
         await store.show('npcs', 'franta');
-        const version = store.resource.base!.version;
+        const version = defined(store.resource.base).version;
         store.setField('name', 'Anna');
         release();
         await api.apis.entities.updateEntity({ kind: 'npcs', id: 'franta' }, { version, name: 'Ann' });
@@ -241,7 +240,7 @@ describe('EntityFormStore', () => {
 
         const again = new EntityFormStore({ entities, events });
         await again.show('npcs', 'franta');
-        expect((again.resource.draft as TNpcDto).name).toBe('Anna');
+        expect(again.resource.draft).toMatchObject({ name: 'Anna' });
         expect(again.resource.stale?.current).toMatchObject({ id: 'franta', name: 'Ann' });
     });
 
@@ -259,13 +258,13 @@ describe('EntityFormStore', () => {
         store.setField('name', 'Tommy');
         await api.apis.entities.deleteEntity(
             { kind: 'characters', id: 'thomas' },
-            { version: store.resource.base!.version }
+            { version: defined(store.resource.base).version }
         );
         await flush();
         expect(store.resource.stale).toEqual({ current: null });
         expect(await store.resource.keepMine()).toBe(true);
-        expect(((await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })) as TCharacterDto).name).toBe(
-            'Tommy'
-        );
+        expect(await api.apis.entities.getEntity({ kind: 'characters', id: 'thomas' })).toMatchObject({
+            name: 'Tommy',
+        });
     });
 });

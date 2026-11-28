@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { drawCalls } from './__tests__/setup';
 import { Camera } from './Camera';
 import { Scene } from './Scene';
 import { LineShape } from './shapes/LineShape';
@@ -33,8 +34,7 @@ afterEach(() => {
     uninstallFrames();
 });
 
-type TCall = { name: string; args: unknown[] };
-const calls = () => (canvas.getContext('2d') as unknown as { __calls: TCall[] }).__calls;
+const calls = () => drawCalls(canvas);
 
 describe('Scene', () => {
     it('sizes the backing store from the CSS size and pixel ratio', () => {

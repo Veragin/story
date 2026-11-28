@@ -1,4 +1,5 @@
-export type TEventSourceLike = Pick<EventSource, 'addEventListener' | 'close' | 'readyState'> & {
+export type TEventSourceLike = Pick<EventSource, 'close' | 'readyState'> & {
+    addEventListener: (type: string, listener: (event: Event) => void) => void;
     onerror: ((this: EventSource, ev: Event) => unknown) | null;
 };
 

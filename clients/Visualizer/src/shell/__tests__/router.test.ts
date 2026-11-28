@@ -6,7 +6,7 @@ describe('router hash parsing', () => {
         ['#/map', { page: 'map' }],
         ['#/map/village', { page: 'map', mapId: 'village' }],
         ['#/timeline', { page: 'timeline' }],
-        ['#/timeline/chapter/village', { page: 'chapter', chapterId: 'village' as never }],
+        ['#/timeline/chapter/village', { page: 'chapter', chapterId: 'village' }],
         ['#/entities', { page: 'entities' }],
         ['#/entities/characters', { page: 'entities', kind: 'characters' }],
         ['#/entities/items/a%20b', { page: 'entities', kind: 'items', id: 'a b' }],

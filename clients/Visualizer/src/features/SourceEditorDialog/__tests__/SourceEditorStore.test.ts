@@ -3,6 +3,7 @@ import type { TSourceOwner } from '@story/protocol';
 import { ApiError } from '../../../core/http/ApiError';
 import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { SourceEditorStore } from '../SourceEditorStore';
+import { defined } from '../../../test-utils/narrow';
 
 const INTRO: { owner: TSourceOwner; id: string } = { owner: 'passage', id: 'village-thomas-intro' };
 
@@ -30,7 +31,7 @@ describe('SourceEditorStore', () => {
     it('keeps the text and shows the diagnostics of a 422', async () => {
         const { source, store, release } = await setup();
         const diagnostics = [
-            { file: store.base!.file, line: 2, column: 5, message: 'bad', code: 2322 },
+            { file: defined(store.base).file, line: 2, column: 5, message: 'bad', code: 2322 },
             { file: 'data/register.ts', line: 1, column: 1, message: 'broken elsewhere' },
         ];
         vi.spyOn(source, 'updateSource').mockRejectedValueOnce(new ApiError(422, { error: 'invalid', diagnostics }));
@@ -44,7 +45,7 @@ describe('SourceEditorStore', () => {
 
     it('turns 409 stale into Reload / Keep mine', async () => {
         const { source, store, release } = await setup();
-        const first = store.base!;
+        const first = defined(store.base);
         await source.updateSource(INTRO, { version: first.version, text: 'theirs' });
         store.setText('mine');
         await settle();
@@ -53,7 +54,7 @@ describe('SourceEditorStore', () => {
         expect(store.stale).toBeNull();
         expect((await source.getSource(INTRO)).text).toBe('mine');
 
-        await source.updateSource(INTRO, { version: store.base!.version, text: 'again' });
+        await source.updateSource(INTRO, { version: defined(store.base).version, text: 'again' });
         store.setText('mine 2');
         await settle();
         store.reload();
@@ -64,7 +65,7 @@ describe('SourceEditorStore', () => {
 
     it('replaces a clean text when the file changes on disk', async () => {
         const { source, store, release } = await setup();
-        await source.updateSource(INTRO, { version: store.base!.version, text: 'new' });
+        await source.updateSource(INTRO, { version: defined(store.base).version, text: 'new' });
         await settle();
         expect(store.text).toBe('new');
         expect(store.stale).toBeNull();

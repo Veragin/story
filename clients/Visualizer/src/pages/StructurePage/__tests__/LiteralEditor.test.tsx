@@ -1,7 +1,6 @@
 import '@story/shared';
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { TItemDto } from '@story/protocol';
 import {
     click,
     get,
@@ -104,13 +103,11 @@ describe('LiteralEditor', () => {
             'gem',
         ]);
         expect(
-            (
-                (await stores.api.apis.entities.getEntity({
-                    kind: 'items',
-                    id: 'gold',
-                })) as TItemDto
-            ).type
-        ).toBe('valuable');
+            await stores.api.apis.entities.getEntity({
+                kind: 'items',
+                id: 'gold',
+            })
+        ).toMatchObject({ type: 'valuable' });
     });
 
     it('refuses removing a used value with the references', async () => {

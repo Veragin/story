@@ -11,8 +11,7 @@ const stubs: TStub[] = [];
 const createEventSource = (url: string) => {
     const stub: TStub = Object.assign(new EventTarget(), { readyState: 0, onerror: null, close: vi.fn(), url });
     stubs.push(stub);
-    // the DOM listener types are invariant in the event type; the other stream tests stub it the same way
-    return stub as never;
+    return stub;
 };
 
 const send = (stub: TStub, data: unknown) =>
