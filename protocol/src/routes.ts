@@ -528,6 +528,10 @@ export const buildPath = <R extends TStoryRouteName>(storyId: string, route: R, 
 export const buildGlobalPath = <R extends TGlobalRouteName>(route: R, params: TRouteParams<R>): string =>
     fillTemplate(route, GLOBAL_ROUTES[route].path, params);
 
+/** `buildPath` for a story route, `buildGlobalPath` for a global one. */
+export const buildRoutePath = <R extends TRouteName>(storyId: string, route: R, params: TRouteParams<R>): string =>
+    (isStoryRouteName(route) ? storyApiPrefix(storyId) : '') + fillTemplate(route, routeDef(route).path, params);
+
 /** `rest` is what `STORY_ROUTES` paths match. `null` when not below a story or the id does not decode. */
 export const splitStoryPath = (pathname: string): { storyId: string; rest: string } | null => {
     if (!pathname.startsWith(STORIES_PREFIX + '/')) return null;

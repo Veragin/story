@@ -15,6 +15,7 @@ export const getUiState = <T>(key: string, fallback: T): T => {
     try {
         const raw = getStorage()?.getItem(UI_STATE_PREFIX + key);
         if (raw === null || raw === undefined) return fallback;
+        // written by setUiState; storage has no schema, so callers check the shape where it matters
         return JSON.parse(raw) as T;
     } catch {
         return fallback;

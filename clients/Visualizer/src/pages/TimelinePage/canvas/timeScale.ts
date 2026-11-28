@@ -36,10 +36,15 @@ const LABEL_STEPS: { step: number; format: TTimeRenderFormat }[] = [
 export const labelStep = (pps: number) =>
     LABEL_STEPS.find((s) => s.step * pps >= LABEL_SPACING_PX) ?? LABEL_STEPS[LABEL_STEPS.length - 1];
 
+type TTimeStringFormat = Parameters<typeof Time.fromString>[0];
+
+const isTimeStringFormat = (value: string): value is TTimeStringFormat =>
+    /^\d+\.\d+(\.\d*)? \d+:\d+(:\d+)?$/.test(value);
+
 export const parseTime = (value: TMaybeCode<TTimeString> | undefined): number | null => {
-    if (value === undefined || isCode(value) || typeof value !== 'string') return null;
+    if (value === undefined || isCode(value) || typeof value !== 'string' || !isTimeStringFormat(value)) return null;
     try {
-        const s = Time.fromString(value as Parameters<typeof Time.fromString>[0]).s;
+        const s = Time.fromString(value).s;
         return Number.isFinite(s) ? s : null;
     } catch {
         return null;

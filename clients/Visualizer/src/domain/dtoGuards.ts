@@ -1,7 +1,9 @@
 import {
+    isEntityKind,
     isImageOwner,
     type TChapterDto,
     type TChapterLayoutDto,
+    type TEntityDto,
     type TImageDto,
     type TLocationDto,
     type TMapDto,
@@ -24,6 +26,9 @@ export const isImageDto = (value: unknown): value is TImageDto =>
     typeof value.id === 'string' &&
     typeof value.file === 'string' &&
     (value.url === null || typeof value.url === 'string');
+
+export const isEntityDto = (value: unknown): value is TEntityDto =>
+    isVersioned(value) && typeof value.kind === 'string' && isEntityKind(value.kind) && typeof value.id === 'string';
 
 export const isLocationDto = (value: unknown): value is TLocationDto =>
     isVersioned(value) && value.kind === 'locations' && typeof value.id === 'string';

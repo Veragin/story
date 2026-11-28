@@ -1,18 +1,15 @@
 import {
-    buildGlobalPath,
-    buildPath,
-    GLOBAL_ROUTES,
+    buildRoutePath,
+    ERROR_STATUS,
     routeDef,
-    STORY_ROUTES,
     type TApiErrorBody,
-    type TGlobalRouteName,
     type TRouteBody,
     type TRouteEffect,
     type TRouteName,
     type TRouteParams,
     type TRouteResponse,
-    type TStoryRouteName,
 } from '@story/protocol';
+import { isRecord } from '@story/shared';
 import { ApiError } from './ApiError';
 import { errorMessage } from './errorMessage';
 import { STORY_ID } from '../story';
@@ -54,10 +51,15 @@ export type TRequestOptions = {
     onUnauthorized?: (error: ApiError) => Promise<void>;
 };
 
+const isApiErrorBody = (value: unknown): value is TApiErrorBody =>
+    isRecord(value) &&
+    typeof value.error === 'string' &&
+    Object.prototype.hasOwnProperty.call(ERROR_STATUS, value.error);
+
 const parseError = async (res: Response): Promise<TApiErrorBody> => {
     try {
-        const body = (await res.json()) as Partial<TApiErrorBody>;
-        if (typeof body?.error === 'string') return body as TApiErrorBody;
+        const body: unknown = await res.json();
+        if (isApiErrorBody(body)) return body;
     } catch {
         // not JSON (e.g. the proxy's own 502/504 page when the server is down)
     }
@@ -67,16 +69,10 @@ const parseError = async (res: Response): Promise<TApiErrorBody> => {
     };
 };
 
-const isGlobalRoute = (route: TRouteName): route is TGlobalRouteName =>
-    Object.prototype.hasOwnProperty.call(GLOBAL_ROUTES, route);
-
-const endpoint = <R extends TRouteName>(storyId: string, route: R, params: TRouteParams<R>) =>
-    isGlobalRoute(route)
-        ? { method: GLOBAL_ROUTES[route].method, path: buildGlobalPath(route, params as TRouteParams<typeof route>) }
-        : {
-              method: STORY_ROUTES[route as TStoryRouteName].method,
-              path: buildPath(storyId, route as TStoryRouteName, params as TRouteParams<TStoryRouteName>),
-          };
+const endpoint = <R extends TRouteName>(storyId: string, route: R, params: TRouteParams<R>) => ({
+    method: routeDef(route).method,
+    path: buildRoutePath(storyId, route, params),
+});
 
 export const createRequest = ({
     baseUrl = '',
@@ -121,6 +117,7 @@ export const createRequest = ({
             }
             const json: unknown = res.status === 204 ? undefined : await res.json();
             applyRouteEffect(route, json, { onSaved, onStoryWrite });
+            // the protocol types the response; checking it would need a validator per route
             return json as TRouteResponse<R>;
         } finally {
             release();

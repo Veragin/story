@@ -1,5 +1,6 @@
 import {
     buildPath,
+    RESOURCE_KINDS,
     SSE_EVENT,
     STORY_EVENT_REASONS,
     type TChangeEvent,
@@ -7,7 +8,7 @@ import {
     type TStoryEvent,
     type TVersion,
 } from '@story/protocol';
-import { isOneOf } from '@story/shared';
+import { isOneOf, isRecord } from '@story/shared';
 import { STORY_ID } from '../story';
 import { eventData, isEventOfType } from './eventData';
 import { matchesFilter, type TEventFilter, type TEventListener } from './eventFilter';
@@ -37,6 +38,12 @@ const addTo = <T>(set: Set<T>, entry: T): (() => void) => {
         set.delete(entry);
     };
 };
+
+const isChangeEvent = (value: unknown): value is TChangeEvent =>
+    isRecord(value) &&
+    isOneOf(value.kind, RESOURCE_KINDS) &&
+    typeof value.id === 'string' &&
+    (value.version === null || typeof value.version === 'string');
 
 const isStoryEvent = (value: unknown): value is TStoryEvent =>
     isEventOfType(value, ['story']) && isOneOf(value.reason, STORY_EVENT_REASONS);
@@ -85,7 +92,9 @@ export class StoryEvents {
                       });
                       source.addEventListener(SSE_EVENT.change, (e) => {
                           try {
-                              this.dispatch(JSON.parse((e as MessageEvent<string>).data) as TChangeEvent);
+                              const data = eventData(e);
+                              if (isChangeEvent(data)) this.dispatch(data);
+                              else console.error('[StoryEvents] bad event', data);
                           } catch (err) {
                               console.error('[StoryEvents] bad event', err);
                           }

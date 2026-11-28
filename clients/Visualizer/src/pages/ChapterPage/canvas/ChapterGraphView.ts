@@ -229,7 +229,7 @@ export class ChapterGraphView {
     private applyOffsets(): void {
         for (const line of this.lines.values()) {
             const data = line.data;
-            if (data.kind !== 'edge' || !isAnchor(line.from) || !isAnchor(line.to)) continue;
+            if (data?.kind !== 'edge' || !isAnchor(line.from) || !isAnchor(line.to)) continue;
             const { from, to } = data.edge;
             let offset: { x: number; y: number } | undefined;
             if (this.lines.has(`${to}->${from}`)) {

@@ -12,6 +12,7 @@ import {
     type TVersion,
 } from '@story/protocol';
 import type { TMockContext } from '../../core/mock/mockContext';
+import { isEntityDto } from '../../domain/dtoGuards';
 import { clone, fail, notFound, type TSeed } from '../../core/mock/mockHelpers';
 import type { TMockHolder } from '../StructureModule/mockInstances';
 import type { TStructureMock } from '../StructureModule/structureMock';
@@ -69,10 +70,13 @@ export const createEntitiesMock = (ctx: TMockContext, { structure, onLocationDel
     const get = <K extends TEntityKind>(kind: K, id: string): TEntityDtoByKind[K] =>
         find(kind, id) ?? notFound(`${kind}/${id} "${id}"`);
 
+    const entityDto = (value: unknown): TEntityDto =>
+        isEntityDto(value) ? value : fail(500, { error: 'internal', message: 'The mock built an invalid entity' });
+
     const writeEntity = (kind: TEntityKind, id: string, patch: Record<string, unknown>) => {
         const current = entities[kind].get(id);
         if (!current) return;
-        const next = { ...current, ...patch, version: ctx.nextVersion() } as TEntityDto;
+        const next = entityDto({ ...current, ...patch, version: ctx.nextVersion() });
         put(next);
         ctx.emit({ kind: 'entity', id: `${kind}/${id}`, version: next.version, op: 'updated' });
     };
@@ -158,7 +162,7 @@ export const createEntitiesMock = (ctx: TMockContext, { structure, onLocationDel
                                   ...given('userFields' in body && body.userFields),
                               },
                           };
-                const entity = { ...defaults[kind], ...body, ...own, ...base } as TEntityDto;
+                const entity = entityDto({ ...defaults[kind], ...body, ...own, ...base });
                 put(entity);
                 ctx.emit({ kind: 'entity', id: `${kind}/${body.id}`, version: entity.version, op: 'created' });
                 return entity;
@@ -168,7 +172,7 @@ export const createEntitiesMock = (ctx: TMockContext, { structure, onLocationDel
             ctx.write('updateEntity', () => {
                 const current = get(kind, id);
                 ctx.checkVersion(current, version);
-                const next = { ...current, ...patch, version: ctx.nextVersion() } as TEntityDto;
+                const next = entityDto({ ...current, ...patch, version: ctx.nextVersion() });
                 // as on the server: `null` removes an optional field, user fields are merged per key
                 const record: Record<string, unknown> = next;
                 for (const [key, value] of Object.entries(patch)) {
