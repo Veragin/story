@@ -18,8 +18,9 @@ import {
 } from '@story/protocol';
 import { errorMessage } from '../../core/http/errorMessage';
 import { ApiError } from '../../core/http/ApiError';
-import { failureMessage, failureOf, type TWriteResult } from '../../core/http/writeResult';
-import type { TOption } from '../../domain/structure/option';
+import { failureOf } from '../../core/http/writeResult';
+import { failureMessage, type TWriteResult } from '../../utils/writeFailure';
+import type { TOption } from '../../utils/option';
 import {
     literalsVisibleIn,
     refTypeNamesOf,

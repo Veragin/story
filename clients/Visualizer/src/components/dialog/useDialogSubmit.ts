@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { errorMessage } from '../../core/http/errorMessage';
+
+const plainErrorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 type TOptions = {
     canSubmit?: boolean;
@@ -8,7 +9,7 @@ type TOptions = {
 
 export const useDialogSubmit = (
     action: () => Promise<void>,
-    { canSubmit = true, toError = errorMessage }: TOptions = {}
+    { canSubmit = true, toError = plainErrorText }: TOptions = {}
 ) => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);

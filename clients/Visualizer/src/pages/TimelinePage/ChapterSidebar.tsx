@@ -14,6 +14,7 @@ import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SidebarToolbar } from '../../components/layout/SidebarToolbar';
 import { useEffect } from 'react';
 import { useModules } from '../../app/useModules';
+import { saveSideDrawerWidth, savedSideDrawerWidth } from '../../shell';
 import { ChapterInfoAlerts } from '../../features/ChapterInfoForm/ChapterInfoAlerts';
 import { ChapterInfoEditorForm } from '../../features/ChapterInfoForm/ChapterInfoEditorForm';
 import { useChapterInfoEditor } from '../../features/ChapterInfoForm/useChapterInfoEditor';
@@ -32,7 +33,10 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
     const title = store.chapterTitle(chapterId);
 
     return (
-        <SideDrawer>
+        <SideDrawer
+            initialWidth={savedSideDrawerWidth()}
+            onWidthChange={saveSideDrawerWidth}
+        >
             <Sidebar
                 label={_('Chapter %s', title)}
                 data-testid="chapter-sidebar"

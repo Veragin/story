@@ -1,5 +1,5 @@
 import type { TDiagnosticDto, TPassageDto } from '@story/protocol';
-import type { TOption } from '../../../domain/structure/option';
+import type { TOption } from '../../../utils/option';
 
 export type TDiag = (path: string) => TDiagnosticDto[];
 

@@ -1,7 +1,7 @@
 import '@story/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deepEqual } from '@story/shared';
-import type { TWriteResult } from '../../http/writeResult';
+import type { TWriteResult } from '../../../utils/writeFailure';
 import { DraftResource, type TDraftResourceOptions } from '../DraftResource';
 import { readDraft } from '../draftStorage';
 

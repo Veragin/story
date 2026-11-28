@@ -9,7 +9,7 @@ import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInp
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
-import { optionsOf } from '../../domain/structure/option';
+import { optionsOf } from '../../utils/option';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
 import {

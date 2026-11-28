@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { darkTheme } from '../../../app/theme';
-import { get, mount, unmount } from '../../../test-utils/dom';
+import { get, mount, TEST_THEME, unmount } from '../../../test-utils/dom';
 import { Tooltip } from '../Tooltip';
 
 describe('Tooltip', () => {
@@ -33,7 +32,7 @@ describe('Tooltip', () => {
         expect(panel.whiteSpace).toBe('pre-wrap');
         expect(panel.zIndex).toBe('2');
         expect(panel.fontSize).toBe(
-            String(darkTheme.typography.small.fontSize)
+            String(TEST_THEME.typography.small.fontSize)
         );
         unmount();
 
@@ -48,7 +47,7 @@ describe('Tooltip', () => {
         expect(compact.color).toBe('rgb(238, 238, 238)');
         expect(compact.whiteSpace).not.toBe('pre-wrap');
         expect(compact.fontSize).toBe(
-            String(darkTheme.typography.meta.fontSize)
+            String(TEST_THEME.typography.meta.fontSize)
         );
     });
 });

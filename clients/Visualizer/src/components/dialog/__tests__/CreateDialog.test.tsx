@@ -2,7 +2,7 @@
 import '@story/shared';
 import { act, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TWriteResult } from '../../../core/http/writeResult';
+import type { TWriteResult } from '../../../utils/writeFailure';
 import { get, mount, typeInto, unmount } from '../../../test-utils/dom';
 import { FormTextInput } from '../../form/FormTextInput';
 import { CreateDialog } from '../CreateDialog';

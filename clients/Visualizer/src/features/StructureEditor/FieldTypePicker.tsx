@@ -7,7 +7,7 @@ import {
     structNameError,
     type TTypeRef,
 } from '@story/protocol';
-import type { TOption } from '../../domain/structure/option';
+import type { TOption } from '../../utils/option';
 import { AutocompleteInput } from '../../components/inputs/AutocompleteInput';
 import { useStructureContext } from '../../domain/structure/structureContext';
 import { NewLiteralEditor } from './NewLiteralEditor';

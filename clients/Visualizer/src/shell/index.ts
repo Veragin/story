@@ -12,6 +12,7 @@ export type { TConfirmOptions, TModalRender } from './modals';
 export { keyboard, useKey, isEditableTarget } from './keyboard';
 export type { TKeyHandler, TKeyOptions } from './keyboard';
 export { PageContainer } from './PageContainer';
+export { savedSideDrawerWidth, saveSideDrawerWidth } from './sideDrawerWidth';
 export { storeUi } from './storeUi';
 export type { TStoreUi, TShowReferencesOptions } from './storeUi';
 export { usePageStore } from './usePageStore';

@@ -1,6 +1,6 @@
 import type { TFieldDesc } from '@story/protocol';
 import { CodeTextArea } from '../../../components/code/CodeTextArea';
-import { FieldDiagnostics } from '../../resourceEditor/FieldDiagnostics';
+import { FieldDiagnostics } from '../../../components/form/FieldDiagnostics';
 import { useTypeContext } from '../../../domain/structure/structureContext';
 import {
     issueText,

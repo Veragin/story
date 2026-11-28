@@ -8,7 +8,7 @@ import {
     type TStructureDto,
     type TTypeDefaultContext,
 } from '@story/protocol';
-import type { TOption } from './option';
+import type { TOption } from '../../utils/option';
 
 // where a field type is picked: the file, and the class whose private members are usable there
 export type TVisibilityScope = { file?: string; owner?: string };

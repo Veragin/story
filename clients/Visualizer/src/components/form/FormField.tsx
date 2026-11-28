@@ -4,7 +4,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import { LabeledField } from '@story/ui';
 import { AddButton } from '../buttons/AddButton';
 import { TooltipIconButton } from '../buttons/TooltipIconButton';
-import { FieldDiagnostics } from '../../features/resourceEditor/FieldDiagnostics';
+import { FieldDiagnostics } from './FieldDiagnostics';
 import { isInvalid, type TFormProps } from './formProps';
 
 type TProps = TFormProps & {

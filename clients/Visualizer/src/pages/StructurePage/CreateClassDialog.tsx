@@ -12,7 +12,7 @@ import { FormTextInput } from '../../components/form/FormTextInput';
 import { catalogNameError } from '../../components/dialog/idMessages';
 import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
-import { failureMessage } from '../../core/http/writeResult';
+import { failureMessage } from '../../utils/writeFailure';
 import { catalogNameOf } from './structureText';
 
 type TProps = {

@@ -51,7 +51,9 @@ export const flush = () => act(() => Promise.resolve());
 let root: Root | null = null;
 
 // styles read the app's custom theme tokens, as under main.tsx
-const themed = (node: ReactNode) => createElement(ThemeProvider, { theme: darkTheme }, node);
+export const TEST_THEME = darkTheme;
+
+const themed = (node: ReactNode) => createElement(ThemeProvider, { theme: TEST_THEME }, node);
 
 export const mount = (node: ReactNode) => {
     const container = document.body.appendChild(document.createElement('div'));

@@ -6,7 +6,7 @@ import { useCreateForm } from '../../components/dialog/useCreateForm';
 import { FormTextInput } from '../../components/form/FormTextInput';
 import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
-import { failureMessage } from '../../core/http/writeResult';
+import { failureMessage } from '../../utils/writeFailure';
 
 type TProps = {
     structure: StructureModule;

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import type { TCharacterDto } from '@story/protocol';
 import { FormMaybeCodeAutocompleteInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
-import type { TOption } from '../../domain/structure/option';
+import type { TOption } from '../../utils/option';
 import type { EntityFormStore } from './EntityFormStore';
 
 type TProps = {

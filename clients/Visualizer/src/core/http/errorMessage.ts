@@ -1,8 +1,6 @@
-import type { TApiErrorBody, TDiagnosticDto } from '@story/protocol';
+import type { TApiErrorBody } from '@story/protocol';
+import { formatDiagnostic } from '../../utils/writeFailure';
 import { ApiError } from './ApiError';
-
-export const formatDiagnostic = (d: TDiagnosticDto) =>
-    `${d.file}:${d.line}:${d.column} ${d.code ? `TS${d.code}: ` : ''}${d.message}`;
 
 export const errorBodyMessage = (body: TApiErrorBody, status?: number): string => {
     if (body.message) return `${body.error}: ${body.message}`;

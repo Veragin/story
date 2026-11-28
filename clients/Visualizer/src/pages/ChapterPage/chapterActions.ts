@@ -1,13 +1,8 @@
 import { EMPTY_VERSION, type TChapterDto, type TCreatePassageBody, type TPassageDto } from '@story/protocol';
 import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
-import {
-    failureOf,
-    failureText,
-    writeResult,
-    type TWriteFailure,
-    type TWriteResult,
-} from '../../core/http/writeResult';
+import { failureOf, writeResult } from '../../core/http/writeResult';
+import { failureText, type TWriteFailure, type TWriteResult } from '../../utils/writeFailure';
 import { passageIdPrefix } from '../../domain/passageText';
 import type { TPassageCreator } from './PassageEditor/types';
 import type { IChapterActionsHost, TChapterUi, TRemoveCharacterSummary } from './chapterTypes';

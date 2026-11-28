@@ -17,7 +17,7 @@ import type {
     TInputProps,
 } from '../../components/inputs/inputTypes';
 import { ObjectEditor } from './ObjectEditor/ObjectEditor';
-import { optionsOf } from '../../domain/structure/option';
+import { optionsOf } from '../../utils/option';
 import { useStructureContext } from '../../domain/structure/structureContext';
 import {
     functionToValue,

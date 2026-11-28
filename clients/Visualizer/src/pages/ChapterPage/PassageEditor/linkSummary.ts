@@ -1,5 +1,5 @@
 import { isCode, isDeltaTime, type TLinkDto, type TMaybeCode } from '@story/protocol';
-import type { TOption } from '../../../domain/structure/option';
+import type { TOption } from '../../../utils/option';
 import { formatDelta } from '../CostField/costCode';
 import type { TDiag } from './types';
 

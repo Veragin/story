@@ -4,6 +4,7 @@ import { Alert } from '@mui/material';
 import type { TMaybeCode } from '@story/protocol';
 import { deepEqual } from '@story/shared';
 import { isStaleError } from '../../core/http/staleConflict';
+import { errorMessage } from '../../core/http/errorMessage';
 import { FormMaybeCodeTextInput } from '../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { AppDialog } from '../../components/dialog/AppDialog';
 import { DialogButtons } from '../../components/dialog/DialogButtons';
@@ -30,23 +31,26 @@ export const TriggerDialog = observer(
         const dirty = nameChanged || descriptionChanged;
 
         // equals base.version unless saving via Keep mine
-        const { busy, error, submit, setError } = useDialogSubmit(async () => {
-            if (!dto) return;
-            try {
-                await store.edits.updateTrigger(triggerId, {
-                    version: dto.version,
-                    ...(nameChanged ? { name } : {}),
-                    ...(descriptionChanged ? { description } : {}),
-                });
-                onClose();
-            } catch (e) {
-                if (isStaleError(e)) {
-                    void store.refetchTrigger(triggerId);
-                    throw new Error(_('The trigger changed on disk.'));
+        const { busy, error, submit, setError } = useDialogSubmit(
+            async () => {
+                if (!dto) return;
+                try {
+                    await store.edits.updateTrigger(triggerId, {
+                        version: dto.version,
+                        ...(nameChanged ? { name } : {}),
+                        ...(descriptionChanged ? { description } : {}),
+                    });
+                    onClose();
+                } catch (e) {
+                    if (isStaleError(e)) {
+                        void store.refetchTrigger(triggerId);
+                        throw new Error(_('The trigger changed on disk.'));
+                    }
+                    throw e;
                 }
-                throw e;
-            }
-        });
+            },
+            { toError: errorMessage }
+        );
 
         if (!dto || !base) {
             return (

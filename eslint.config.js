@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import js from '@eslint/js';
 import globals from 'globals';
 import importPlugin from 'eslint-plugin-import';
@@ -35,20 +36,88 @@ const services = (list = SERVICES) => list.map(tree);
 const servicesAndProtocol = () => [...services(), tree(PROTOCOL)];
 
 const VISUALIZER_SRC = 'clients/Visualizer/src';
+const VISUALIZER_DIR = new URL(`./${VISUALIZER_SRC}/`, import.meta.url);
 
-const visualizerLayer = (layer, allowed) => ({
+// an entry names a folder, or a single file when it has an extension
+const isVisualizerFile = (entry) => /\.tsx?$/.test(entry);
+
+const visualizerZone = (layer, allowed) => ({
     ...zone(
         tree(`${VISUALIZER_SRC}/${layer}`),
         tree(VISUALIZER_SRC),
-        `${VISUALIZER_SRC}/${layer}/ may import only ${allowed.map((l) => `${l}/`).join(', ')} from the Visualizer.`
+        `${VISUALIZER_SRC}/${layer}/ may import only ${allowed.map((l) => (isVisualizerFile(l) ? l : `${l}/`)).join(', ')} from the Visualizer.`
     ),
     // matched against absolute import paths, unlike `target` and `from`
-    except: [layer, ...allowed].map((l) => `**/${VISUALIZER_SRC}/${l}/**`),
+    except: [layer, ...allowed].map((l) => `**/${VISUALIZER_SRC}/${isVisualizerFile(l) ? l : `${l}/**`}`),
 });
 
-const VISUALIZER_MODULES_ZONE = visualizerLayer('modules', ['core', 'domain', 'utils']);
-// a module's tests may also run it against the whole mock backend (app/mockBackend, test-utils/mockModules)
-const VISUALIZER_MODULE_TESTS_ZONE = visualizerLayer('modules', ['core', 'domain', 'utils', 'app', 'test-utils']);
+// the test files of a layer get these zones instead (see the override below `boundaryZones`)
+const VISUALIZER_TEST_ZONES = new Map();
+
+const visualizerLayer = (layer, allowed, testsMayAlso = []) => {
+    const productionZone = visualizerZone(layer, allowed);
+    if (testsMayAlso.length > 0) {
+        VISUALIZER_TEST_ZONES.set(productionZone, visualizerZone(layer, [...allowed, ...testsMayAlso]));
+    }
+    return productionZone;
+};
+
+// UI tests run against the whole mock backend (app/mockBackend, test-utils/mockModules) and the dev sample data
+const UI_TESTS_MAY_ALSO = ['app', 'test-utils', 'dev'];
+
+// the React contexts AppProviders fills in; the rest of app/ is the composition root
+const APP_CONTEXTS = ['app/useModules.ts', 'app/timeManager.ts'];
+
+// import/no-restricted-paths can't tell `import type` apart, so modules/ is allowed whole
+const UI_LAYER_DEPENDENCIES = ['modules', ...APP_CONTEXTS, 'shell', 'components', 'core', 'domain', 'utils'];
+
+// lowest first: a feature may import only the features in the groups below its own
+const VISUALIZER_FEATURE_ORDER = [
+    ['resourceEditor'],
+    ['StructureEditor'],
+    ['valueEditors'],
+    ['ImageEditor'],
+    ['ChapterInfoForm', 'SourceEditorDialog', 'git', 'AiSidebar'],
+];
+
+const visualizerFolders = (dir) =>
+    readdirSync(new URL(`${dir}/`, VISUALIZER_DIR), { withFileTypes: true })
+        .filter((e) => e.isDirectory() && e.name !== '__tests__')
+        .map((e) => e.name);
+
+const unorderedFeatures = visualizerFolders('features').filter((f) => !VISUALIZER_FEATURE_ORDER.flat().includes(f));
+if (unorderedFeatures.length > 0) {
+    throw new Error(`Add ${unorderedFeatures.join(', ')} to VISUALIZER_FEATURE_ORDER in eslint.config.js.`);
+}
+
+const visualizerFeatureZones = VISUALIZER_FEATURE_ORDER.flatMap((group, rank) =>
+    group.map((feature) =>
+        visualizerLayer(
+            `features/${feature}`,
+            [
+                ...VISUALIZER_FEATURE_ORDER.slice(0, rank)
+                    .flat()
+                    .map((f) => `features/${f}`),
+                ...UI_LAYER_DEPENDENCIES,
+            ],
+            UI_TESTS_MAY_ALSO
+        )
+    )
+);
+
+// one zone per page, so a page can't import another page
+const visualizerPageZones = visualizerFolders('pages').map((page) =>
+    visualizerLayer(`pages/${page}`, ['features', 'canvas', ...UI_LAYER_DEPENDENCIES], UI_TESTS_MAY_ALSO)
+);
+
+const VISUALIZER_SHELL_VIEWS = [
+    'Shell.tsx',
+    'TopBar.tsx',
+    'AiButton.tsx',
+    'GitButton.tsx',
+    'LoginPrompt.tsx',
+    'LeaveDialog.tsx',
+];
 
 const boundaryZones = [
     zone(
@@ -150,7 +219,22 @@ const boundaryZones = [
     visualizerLayer('canvas', ['utils']),
     visualizerLayer('core', ['utils']),
     visualizerLayer('domain', ['utils']),
-    VISUALIZER_MODULES_ZONE,
+    visualizerLayer('modules', ['core', 'domain', 'utils'], ['app', 'test-utils']),
+    visualizerLayer('components', ['utils'], ['test-utils']),
+    ...visualizerFeatureZones,
+    ...visualizerPageZones,
+    zone(
+        ['features', 'pages', 'dev'].map((layer) => tree(`${VISUALIZER_SRC}/${layer}`)),
+        VISUALIZER_SHELL_VIEWS.map((view) => `./${VISUALIZER_SRC}/shell/${view}`),
+        `Features, pages and dev/ may use the shell's services (router, modals, keyboard, …) but not its views (${VISUALIZER_SHELL_VIEWS.join(', ')}).`
+    ),
+    visualizerLayer(
+        'shell',
+        ['app/useModules.ts', 'pages', 'features', 'modules', 'components', 'canvas', 'core', 'domain', 'utils', 'dev'],
+        ['test-utils']
+    ),
+    visualizerLayer('dev', ['features', 'components', 'domain', 'utils']),
+    visualizerLayer('test-utils', ['app', 'shell', 'modules', 'core', 'domain', 'dev', 'utils']),
 ];
 
 // the template lies under the server but is a story, so it gets a story's zones
@@ -184,13 +268,13 @@ export default tseslint.config(
         },
     },
     {
-        files: [`${VISUALIZER_SRC}/modules/**/__tests__/**`],
+        files: [`${VISUALIZER_SRC}/**/__tests__/**`, `${VISUALIZER_SRC}/**/*.test.{ts,tsx}`],
         rules: {
             'import/no-restricted-paths': [
                 'error',
                 {
                     basePath: import.meta.dirname,
-                    zones: boundaryZones.map((z) => (z === VISUALIZER_MODULES_ZONE ? VISUALIZER_MODULE_TESTS_ZONE : z)),
+                    zones: boundaryZones.map((z) => VISUALIZER_TEST_ZONES.get(z) ?? z),
                 },
             ],
         },

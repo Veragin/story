@@ -15,11 +15,8 @@ import { FormTextInput } from '../../components/form/FormTextInput';
 import { typeContextOf } from '../../domain/structure/structureContext';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
-import {
-    failureText,
-    writeResult,
-    type TWriteFailure,
-} from '../../core/http/writeResult';
+import { writeResult } from '../../core/http/writeResult';
+import { failureText, type TWriteFailure } from '../../utils/writeFailure';
 import { isEntityIdTaken } from './entityFields';
 
 type TProps = {

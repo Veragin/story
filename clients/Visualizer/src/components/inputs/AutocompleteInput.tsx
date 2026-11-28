@@ -1,6 +1,6 @@
 import { useState, type HTMLAttributes, type Key } from 'react';
 import { Autocomplete, createFilterOptions, TextField } from '@mui/material';
-import type { TOption } from '../../domain/structure/option';
+import type { TOption } from '../../utils/option';
 import { INPUT_DEFAULTS } from './inputDefaults';
 import { inputSlotProps } from './inputSlotProps';
 import type { TInputProps } from './inputTypes';

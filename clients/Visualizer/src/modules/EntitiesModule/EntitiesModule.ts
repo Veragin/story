@@ -18,7 +18,7 @@ import {
     type TVersion,
 } from '@story/protocol';
 import { errorMessage } from '../../core/http/errorMessage';
-import type { TOption } from '../../domain/structure/option';
+import type { TOption } from '../../utils/option';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 import type { ChapterModule } from '../ChapterModule/ChapterModule';

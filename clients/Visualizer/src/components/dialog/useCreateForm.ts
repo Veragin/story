@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { validateId } from '@story/shared';
-import { failureText, type TWriteFailure, type TWriteResult } from '../../core/http/writeResult';
+import { failureText, type TWriteFailure, type TWriteResult } from '../../utils/writeFailure';
 import { useDialogSubmit } from './useDialogSubmit';
 import { idProblemMessage, type TIdFieldProblem } from './idMessages';
 

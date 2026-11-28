@@ -7,7 +7,7 @@ import {
     type TDiagnosticDto,
 } from '@story/protocol';
 import { CodeTextArea } from '../../components/code/CodeTextArea';
-import { FieldDiagnostics } from '../resourceEditor/FieldDiagnostics';
+import { FieldDiagnostics } from '../../components/form/FieldDiagnostics';
 import { StructureEditor } from './StructureEditor';
 import {
     rowFields,

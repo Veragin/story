@@ -14,6 +14,8 @@ import {
     ControlBar,
     PageContainer,
     router,
+    saveSideDrawerWidth,
+    savedSideDrawerWidth,
     storeUi,
     useKey,
     usePageStore,
@@ -99,7 +101,10 @@ export const ChapterPage = observer(({ chapterId }: TProps) => {
                 ) : (
                     <>
                         <ChapterGraphCanvas store={store} ai={ai} />
-                        <SideDrawer>
+                        <SideDrawer
+                            initialWidth={savedSideDrawerWidth()}
+                            onWidthChange={saveSideDrawerWidth}
+                        >
                             {store.editor ? (
                                 <PassageEditor
                                     key={store.editor.passageId}

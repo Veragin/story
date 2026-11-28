@@ -7,10 +7,10 @@ import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInp
 import { FormRadioInput } from '../../components/form/FormRadioInput';
 import { FormStringListInput } from '../../components/form/FormStringListInput';
 import { FormTextInput } from '../../components/form/FormTextInput';
-import { optionsOf } from '../../domain/structure/option';
+import { optionsOf } from '../../utils/option';
 import { structNameMessage } from '../../domain/structure/structureRows';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
-import { failureMessage } from '../../core/http/writeResult';
+import { failureMessage } from '../../utils/writeFailure';
 
 type TProps = {
     structure: StructureModule;

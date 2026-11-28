@@ -1,7 +1,7 @@
 import type { TLinkCostObjectDto } from '@story/protocol';
 import { FormArrayEditor } from '../../../features/valueEditors/FormArrayEditor';
 import type { TDiagnosticsOf } from '../../../components/inputs/inputTypes';
-import type { TOption } from '../../../domain/structure/option';
+import type { TOption } from '../../../utils/option';
 import { AutocompleteInput } from '../../../components/inputs/AutocompleteInput';
 import { isString } from '../../../domain/values/valueSource';
 import { setField } from '../PassageEditor/listUtils';

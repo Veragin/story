@@ -12,7 +12,7 @@ import type { TRoute, TStructureSection } from '../../shell';
 import { DraftResource } from '../../core/DraftResource/DraftResource';
 import type { EntitiesModule } from '../../modules/EntitiesModule/EntitiesModule';
 import type { StructureModule } from '../../modules/StructureModule/StructureModule';
-import type { TWriteResult } from '../../core/http/writeResult';
+import type { TWriteResult } from '../../utils/writeFailure';
 import { Subscriptions } from '../../core/events/Subscriptions';
 import { privateOwnerOf } from '../../domain/structure/structureContext';
 import { touchedSummary } from './structureText';

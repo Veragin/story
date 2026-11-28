@@ -1,6 +1,6 @@
 import { makeAutoObservable, observable, runInAction } from 'mobx';
 import type { TClearedReferenceDto, TDiagnosticDto, TOkDto, TReferenceDto, TVersion } from '@story/protocol';
-import type { TWriteFailure, TWriteResult } from '../http/writeResult';
+import type { TWriteFailure, TWriteResult } from '../../utils/writeFailure';
 import { Latest } from '../Latest';
 import { DraftWriter, readDraft, type TStoredDraft } from './draftStorage';
 import { mergeDraft } from './mergeDraft';

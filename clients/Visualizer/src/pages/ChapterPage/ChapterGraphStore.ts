@@ -13,7 +13,7 @@ import type { TModules } from '../../app/useModules';
 import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
 import { displayText, extractEdges } from '../../domain/passageText';
-import type { TOption } from '../../domain/structure/option';
+import type { TOption } from '../../utils/option';
 import { getUiState, setUiState } from '../../core/uiState';
 import type { TAutoSaveStatus } from '../../core/AutoSaver';
 import { coalesce } from '../../utils/coalesce';
