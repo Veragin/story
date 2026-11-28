@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Button, Chip, CircularProgress, Tooltip, styled } from '@mui/material';
+import { Button, CircularProgress, Tooltip, styled } from '@mui/material';
 import Restore from '@mui/icons-material/Restore';
 import Save from '@mui/icons-material/Save';
 import { observer } from 'mobx-react-lite';
@@ -8,6 +8,7 @@ import { useKey } from '../../shell/keyboard';
 import { DeleteButton } from '../../components/buttons/DeleteButton';
 import type { IEditorSource } from './editorSource';
 import { UnsavedIndicator } from '../../components/layout/UnsavedIndicator';
+import { TitleWithChip } from '../../components/layout/TitleWithChip';
 
 type TProps = {
     title: ReactNode;
@@ -56,8 +57,7 @@ export const EditorHeader = observer(
         return (
             <SHeader>
                 <SRow>
-                    <STitle>{title}</STitle>
-                    {chip && <Chip size="small" label={chip} />}
+                    <TitleWithChip title={title} chip={chip} variant="editor" />
                     {store.dirty && <UnsavedIndicator />}
                     <SSpacer />
                     {actions}
@@ -134,13 +134,6 @@ const SRow = styled('div')`
     display: flex;
     align-items: center;
     gap: ${spacingCss(1)};
-`;
-
-const STitle = styled('h2')`
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    word-break: break-word;
 `;
 
 const SSubtitle = styled('div')`
