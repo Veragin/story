@@ -65,7 +65,7 @@ export const PassageEditor = observer(
                                 data-action="delete"
                             />
                             <TooltipIconButton
-                                title={_('Edit source')}
+                                title={_('Edit raw file')}
                                 icon={CodeIcon}
                                 tone="inherit"
                                 onClick={onEditSource}
@@ -88,7 +88,7 @@ export const PassageEditor = observer(
                 />
                 <PassageHeading draft={draft} edit={edit} />
                 <DiagnosticsList diagnostics={diag('title')} />
-                <SidebarMeta values={[base.passageId, base.file]} />
+                <SidebarMeta values={[base.passageId]} />
                 <FormDescriptionInput
                     label={_('Description')}
                     value={draft.docComment ?? ''}
