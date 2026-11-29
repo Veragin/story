@@ -14,7 +14,9 @@ import { DialogButtons } from '../../components/dialog/DialogButtons';
 import { FormCheckbox } from '../../components/form/FormCheckbox';
 import { FormSection } from '../../components/form/FormSection';
 import { FormTextInput } from '../../components/form/FormTextInput';
+import { modals } from '../../shell/modals';
 import { GitChangeRow } from './GitChangeRow';
+import { GitFileDialog } from './GitFileDialog';
 import type { GitModule } from '../../modules/GitModule/GitModule';
 
 type TProps = {
@@ -79,6 +81,11 @@ export const GitCommitDialog = observer(
                 return next;
             });
         };
+
+        const showChanges = (path: string) =>
+            modals.open((closeFile) => (
+                <GitFileDialog git={store} path={path} onClose={closeFile} />
+            ));
 
         const pullThenPush = async () => {
             setError(null);
@@ -153,6 +160,9 @@ export const GitCommitDialog = observer(
                                                     disabled={store.busy}
                                                     onChange={(checked) =>
                                                         toggle(c.path, checked)
+                                                    }
+                                                    onShowChanges={() =>
+                                                        showChanges(c.path)
                                                     }
                                                 />
                                             ))}

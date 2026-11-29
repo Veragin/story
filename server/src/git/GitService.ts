@@ -6,12 +6,15 @@ import type {
     TGitCommitResultDto,
     TGitConfigDto,
     TGitDto,
+    TGitFileDto,
+    TGitFileResultDto,
     TGitPullResultDto,
     TGitStatusDto,
 } from '@story/protocol';
 import { jsonObjectBody } from '../common/body';
 import { exists } from '../common/fileStat';
 import { HttpError, isHttpError } from '../common/HttpError';
+import { atomicWrite } from '../json/atomicWrite';
 import {
     StoryGitRepository,
     type TStoryGitRecord,
@@ -41,6 +44,7 @@ import {
     resolveCommit,
     setOrigin,
 } from './gitCommands';
+import { pendingChange, readGitFile, workingFilePath } from './gitFiles';
 import {
     parseCheckoutBody,
     parseCommitBody,
@@ -48,6 +52,7 @@ import {
     parseDeleteBody,
     parseDeleteBranchBody,
     parseSetupBody,
+    parseUpdateFileBody,
     type TSetupInput,
 } from './gitInput';
 import { GitLocks } from './GitLocks';
@@ -243,6 +248,25 @@ export class GitService {
             });
             await this.reloader.afterBulkRewrite(ctx, 'git');
             return readStatus(git);
+        });
+    }
+
+    file(ctx: TServerContext, filePath: string): Promise<TGitFileDto> {
+        return this.withRepo(ctx, async ({ git }) => readGitFile(git, await pendingChange(git, filePath)));
+    }
+
+    updateFile(ctx: TServerContext, filePath: string, body: unknown): Promise<TGitFileResultDto> {
+        const { version, text } = parseUpdateFileBody(jsonObjectBody(body));
+        return this.withRepo(ctx, async ({ git }) => {
+            const pending = await pendingChange(git, filePath);
+            const current = await readGitFile(git, pending);
+            if (version !== current.version) throw HttpError.stale(current, 'The file changed');
+            if (current.text === null) {
+                throw HttpError.badRequest(`"${filePath}" cannot be edited: it is deleted, binary or too large`);
+            }
+            await rewriteInBulk(ctx.bus, () => atomicWrite(workingFilePath(git, filePath), text));
+            await this.reloader.afterBulkRewrite(ctx, 'git');
+            return { file: await readGitFile(git, pending), status: await readStatus(git) };
         });
     }
 

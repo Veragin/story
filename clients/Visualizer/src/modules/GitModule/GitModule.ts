@@ -5,6 +5,8 @@ import type {
     TGitCommitResultDto,
     TGitConfigDto,
     TGitDto,
+    TGitFileDto,
+    TGitFileResultDto,
     TGitPullResultDto,
     TGitStatusDto,
     TSetupGitBody,
@@ -247,6 +249,20 @@ export class GitModule {
         this.run(
             () => this.api.deleteGitBranch({}, { branch, remote }),
             (status) => this.setStatus(status)
+        );
+
+    readFile = async (path: string): Promise<TGitResult<TGitFileDto>> => {
+        try {
+            return { ok: true, value: await this.api.getGitFile({ path }) };
+        } catch (e) {
+            return gitFailure(e);
+        }
+    };
+
+    saveFile = (path: string, version: string, text: string): Promise<TGitResult<TGitFileResultDto>> =>
+        this.run(
+            () => this.api.updateGitFile({ path }, { version, text }),
+            (value) => this.setStatus(value.status)
         );
 
     loadBranches = async (): Promise<TGitResult<TGitBranchDto[]>> => {

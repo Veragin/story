@@ -4,6 +4,7 @@ import { Shell } from '../shell/Shell';
 import { ThemeProvider } from '@mui/material';
 import { GlobalThemeWrapper } from '@story/ui';
 import { darkTheme } from './theme';
+import { ScrollbarStyles } from './ScrollbarStyles';
 import '@story/ui/index.css';
 import { goToLanding, STORY_ID } from '../core/story';
 import { createModules } from './modules';
@@ -13,6 +14,7 @@ const start = async (rootElement: HTMLElement) => {
     createRoot(rootElement).render(
         <GlobalThemeWrapper>
             <ThemeProvider theme={darkTheme}>
+                <ScrollbarStyles />
                 <AppProviders modules={modules}>
                     <Shell />
                 </AppProviders>

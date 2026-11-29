@@ -8,7 +8,6 @@ export const SidebarOverlay = styled('div')(({ theme }) => ({
     zIndex: 4,
     width: 'min(340px, 90vw)',
     overflowY: 'auto',
-    scrollbarWidth: 'thin',
     color: theme.palette.text.primary,
     fontSize: theme.typography.small.fontSize,
     backgroundColor: theme.palette.surface.overlay,

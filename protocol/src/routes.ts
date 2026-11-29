@@ -32,10 +32,13 @@ import type {
     TGitCommitBody,
     TGitCommitResultDto,
     TGitDto,
+    TGitFileDto,
+    TGitFileResultDto,
     TGitPullResultDto,
     TGitStatusDto,
     TSetupGitBody,
     TUpdateGitConfigBody,
+    TUpdateGitFileBody,
 } from './dto/git';
 import type { TDeleteMapBody, TMapDto, TUpdateMapBody } from './dto/map';
 import type {
@@ -233,6 +236,8 @@ export const STORY_ROUTES = {
     gitPull: { method: 'POST', path: '/git/pull', access: 'write', effect: 'none' },
     gitCheckout: { method: 'POST', path: '/git/checkout', access: 'write', effect: 'none' },
     gitDiscard: { method: 'POST', path: '/git/discard', access: 'write', effect: 'none' },
+    getGitFile: { method: 'GET', path: '/git/files/:path', access: 'write' },
+    updateGitFile: { method: 'PUT', path: '/git/files/:path', access: 'write', effect: 'none' },
     getGitBranches: { method: 'GET', path: '/git/branches', access: 'write' },
     deleteGitBranch: { method: 'POST', path: '/git/branches/delete', access: 'write', effect: 'none' },
 
@@ -482,6 +487,13 @@ export type TApiSpec = {
     gitCheckout: { body: TGitCheckoutBody; response: TGitStatusDto };
     /** Drops every uncommitted change, untracked files included (ignored ones stay). */
     gitDiscard: { body: undefined; response: TGitStatusDto };
+    /** `:path` is a `TGitChangeDto.path`; `404` when it is not a pending change. */
+    getGitFile: { body: undefined; response: TGitFileDto };
+    /**
+     * `404` when not a pending change, `400` when deleted, binary or too large to edit; `409 stale` (with the
+     * current `TGitFileDto`) when the file changed. The project reloads, as after a pull.
+     */
+    updateGitFile: { body: TUpdateGitFileBody; response: TGitFileResultDto };
     /** Local and `origin` branches as of the last fetch, newest commit first. */
     getGitBranches: { body: undefined; response: TGitBranchDto[] };
     deleteGitBranch: { body: TDeleteGitBranchBody; response: TGitStatusDto };

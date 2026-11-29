@@ -1,6 +1,15 @@
 import { Body, Controller } from '@nestjs/common';
-import type { TGitBranchDto, TGitCommitResultDto, TGitDto, TGitPullResultDto, TGitStatusDto } from '@story/protocol';
+import type {
+    TGitBranchDto,
+    TGitCommitResultDto,
+    TGitDto,
+    TGitFileDto,
+    TGitFileResultDto,
+    TGitPullResultDto,
+    TGitStatusDto,
+} from '@story/protocol';
 import { ProtocolRoute } from '../common/ProtocolRoute';
+import { RouteParams, type THandlerParams } from '../common/RouteParams';
 import type { TServerContext } from '../storyContext/serverContext';
 import { StoryCtx } from '../storyContext/StoryCtx';
 import { GitService } from './GitService';
@@ -62,6 +71,23 @@ export class GitController {
     @ProtocolRoute('gitDiscard')
     gitDiscard(@StoryCtx() ctx: TServerContext): Promise<TGitStatusDto> {
         return this.git.discard(ctx);
+    }
+
+    @ProtocolRoute('getGitFile')
+    getGitFile(
+        @StoryCtx() ctx: TServerContext,
+        @RouteParams() { path }: THandlerParams<'getGitFile'>
+    ): Promise<TGitFileDto> {
+        return this.git.file(ctx, path);
+    }
+
+    @ProtocolRoute('updateGitFile')
+    updateGitFile(
+        @StoryCtx() ctx: TServerContext,
+        @RouteParams() { path }: THandlerParams<'updateGitFile'>,
+        @Body() body: unknown
+    ): Promise<TGitFileResultDto> {
+        return this.git.updateFile(ctx, path, body);
     }
 
     @ProtocolRoute('getGitBranches')

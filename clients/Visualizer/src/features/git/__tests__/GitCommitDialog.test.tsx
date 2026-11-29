@@ -15,6 +15,8 @@ import { createMockAuth, settle } from '../../../test-utils/mockModules';
 import { GitCommitDialog } from '../GitCommitDialog';
 import { GitModule } from '../../../modules/GitModule/GitModule';
 import { StoryEvents } from '../../../core/events/StoryEvents';
+import { modals } from '../../../shell/modals';
+import { ModalHost } from '../../../shell/ModalHost';
 
 describe('GitCommitDialog', () => {
     let api: TMockBackend;
@@ -45,15 +47,19 @@ describe('GitCommitDialog', () => {
         onClose = vi.fn<() => void>();
         onCommitted = vi.fn<() => void>();
         await mountAsync(
-            <GitCommitDialog
-                store={store}
-                onClose={onClose}
-                onCommitted={onCommitted}
-            />
+            <>
+                <GitCommitDialog
+                    store={store}
+                    onClose={onClose}
+                    onCommitted={onCommitted}
+                />
+                <ModalHost />
+            </>
         );
     });
 
     afterEach(() => {
+        act(() => modals.closeAll());
         unmount();
         release();
     });
@@ -121,6 +127,27 @@ describe('GitCommitDialog', () => {
         expect(store.status?.changes).toEqual([
             { path: 'data/layout/timeline.ts', kind: 'modified' },
         ]);
+    });
+
+    it('shows the changes of a file without toggling its checkbox', async () => {
+        await act(async () => {
+            click(
+                '[data-path="data/layout/timeline.ts"] [data-action=show-changes]'
+            );
+            await settle();
+        });
+
+        expect(
+            get<HTMLInputElement>('input[aria-label="data/layout/timeline.ts"]')
+                .checked
+        ).toBe(true);
+        expect(get('[data-git-diff]').textContent).toContain(
+            '+++ b/data/layout/timeline.ts'
+        );
+        expect($$('[data-line=added]').length).toBeGreaterThan(0);
+        expect(get<HTMLButtonElement>('[data-action=show-edit]').disabled).toBe(
+            false
+        );
     });
 
     it('cannot commit with every file unchecked', () => {

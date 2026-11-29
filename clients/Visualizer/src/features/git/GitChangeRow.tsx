@@ -1,28 +1,53 @@
 import { styled, Typography } from '@mui/material';
+import { DifferenceOutlined } from '@mui/icons-material';
 import { spacingCss } from '@story/ui';
 import { Checkbox } from '../../components/inputs/Checkbox';
+import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 
 type TProps = {
     path: string;
     checked: boolean;
     disabled?: boolean;
     onChange: (checked: boolean) => void;
+    onShowChanges: () => void;
 };
 
-export const GitChangeRow = ({ path, checked, disabled, onChange }: TProps) => (
+export const GitChangeRow = ({
+    path,
+    checked,
+    disabled,
+    onChange,
+    onShowChanges,
+}: TProps) => (
     <SRow data-path={path}>
-        <Checkbox
-            value={checked}
-            onChange={onChange}
-            disabled={disabled}
-            ariaLabel={path}
+        <SLabel>
+            <Checkbox
+                value={checked}
+                onChange={onChange}
+                disabled={disabled}
+                ariaLabel={path}
+            />
+            <SPath variant="body2">{path}</SPath>
+        </SLabel>
+        <TooltipIconButton
+            title={_('Show changes')}
+            icon={DifferenceOutlined}
+            onClick={onShowChanges}
+            data-action="show-changes"
         />
-        <SPath variant="body2">{path}</SPath>
     </SRow>
 );
 
-const SRow = styled('label')`
+const SRow = styled('div')`
     display: flex;
+    align-items: center;
+    gap: ${spacingCss(0.5)};
+`;
+
+const SLabel = styled('label')`
+    display: flex;
+    flex: 1;
+    min-width: 0;
     align-items: center;
     gap: ${spacingCss(0.5)};
     cursor: pointer;

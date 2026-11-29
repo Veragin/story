@@ -10,6 +10,8 @@ export const GIT_LIMITS = {
     branchMaxLength: 255,
     authorNameMaxLength: 255,
     authorEmailMaxLength: 255,
+    /** In bytes; a larger changed file shows its diff but cannot be edited. */
+    fileMaxBytes: 1024 * 1024,
 } as const;
 
 /** What the clients offer for a new connection. */
@@ -132,3 +134,19 @@ export type TGitBranchDto = {
 
 /** `remote` also deletes the branch on `origin`; the current branch cannot be deleted. */
 export type TDeleteGitBranchBody = { branch: string; remote: boolean };
+
+/**
+ * A pending change: `diff` is `git diff HEAD` of it (a rename from its original path, an untracked file
+ * against nothing), `''` when there is no difference left. `text` is the working-tree file, `null` when it
+ * is deleted, binary or larger than `GIT_LIMITS.fileMaxBytes`; `version` is its hash.
+ */
+export type TGitFileDto = TVersioned & {
+    path: string;
+    diff: string;
+    text: string | null;
+};
+
+/** Replaces the working-tree file of a pending change; `version` is the `TGitFileDto` one. */
+export type TUpdateGitFileBody = TVersionedBody & { text: string };
+
+export type TGitFileResultDto = { file: TGitFileDto; status: TGitStatusDto };

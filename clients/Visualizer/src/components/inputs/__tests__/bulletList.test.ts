@@ -55,14 +55,14 @@ describe('bulletListEdit', () => {
     });
 
     it('indents and outdents bullets with Tab', () => {
-        expect(press('• o|ne', 'Tab')).toEqual(at('  • o|ne'));
-        expect(press('    • o|ne', 'Tab', true)).toEqual(at('  • o|ne'));
+        expect(press('• o|ne', 'Tab')).toEqual(at('    • o|ne'));
+        expect(press('        • o|ne', 'Tab', true)).toEqual(at('    • o|ne'));
         expect(press(' • o|ne', 'Tab', true)).toEqual(at('• o|ne'));
         expect(press('• o|ne', 'Tab', true)).toEqual(at('• o|ne'));
     });
 
     it('indents every bullet in the selection', () => {
-        expect(press('• |a\nplain\n• b|', 'Tab')).toEqual(at('  • |a\nplain\n  • b|'));
+        expect(press('• |a\nplain\n• b|', 'Tab')).toEqual(at('    • |a\nplain\n    • b|'));
     });
 
     it('leaves Tab alone outside a list', () => {

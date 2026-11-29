@@ -13,6 +13,8 @@ export const createGitApi = (request: TRequest) => ({
     gitPull: routeCall(request, 'gitPull'),
     gitCheckout: routeCallWithBody(request, 'gitCheckout'),
     gitDiscard: routeCall(request, 'gitDiscard'),
+    getGitFile: routeCall(request, 'getGitFile'),
+    updateGitFile: routeCallWithBody(request, 'updateGitFile'),
     getGitBranches: routeCall(request, 'getGitBranches'),
     deleteGitBranch: routeCallWithBody(request, 'deleteGitBranch'),
 });

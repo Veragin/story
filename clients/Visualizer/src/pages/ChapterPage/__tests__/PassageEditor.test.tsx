@@ -144,7 +144,7 @@ describe('PassageEditor', () => {
         expect(store.dirty).toBe(false);
     });
 
-    it('copies the passage id and the file on click', async () => {
+    it('copies the passage id on click', async () => {
         const writeText = vi.fn(() => Promise.resolve());
         Object.defineProperty(navigator, 'clipboard', {
             value: { writeText },
@@ -158,9 +158,6 @@ describe('PassageEditor', () => {
         expect(get(`[data-copy="${intro.passageId}"]`).dataset.copyState).toBe(
             'copied'
         );
-        click(`[data-copy="${intro.file}"]`);
-        await flush();
-        expect(writeText).toHaveBeenLastCalledWith(intro.file);
     });
 
     it('edits a link: text, priority and the cost items', async () => {

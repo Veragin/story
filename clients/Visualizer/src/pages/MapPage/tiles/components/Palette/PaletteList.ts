@@ -8,8 +8,6 @@ export const PaletteList = styled('div')`
     gap: ${spacingCss(0.25)};
     max-height: 240px;
     margin: 0 ${spacingCss(-0.75)};
-    scrollbar-color: ${({ theme }) => theme.palette.border.strong} transparent;
-    scrollbar-width: thin;
     overflow-y: auto;
     overflow-x: hidden;
 `;

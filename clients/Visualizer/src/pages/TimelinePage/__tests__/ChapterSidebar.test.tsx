@@ -19,6 +19,7 @@ import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { ChapterSidebar } from '../ChapterSidebar';
 
 const CHAPTER = 'village';
+const DOC_COMMENT = 'textarea[data-field="docComment"]';
 
 describe('ChapterSidebar', () => {
     let stores: TStartedMockModules;
@@ -50,23 +51,21 @@ describe('ChapterSidebar', () => {
     });
 
     it('edits and saves the chapter info', async () => {
-        typeInto(get<HTMLInputElement>('[data-field="title"]'), 'Village');
+        typeInto(get<HTMLTextAreaElement>(DOC_COMMENT), 'Thomas wakes up');
         click('[data-action="save"]');
         await act(settle);
-        expect((await stores.modules.chapter.getChapter(CHAPTER)).title).toBe(
-            'Village'
-        );
+        expect(
+            (await stores.modules.chapter.getChapter(CHAPTER)).docComment
+        ).toBe('Thomas wakes up');
     });
 
     it('discards the edits', async () => {
-        const title = get<HTMLInputElement>('[data-field="title"]');
-        const original = title.value;
-        typeInto(title, 'Village');
+        const docComment = get<HTMLTextAreaElement>(DOC_COMMENT);
+        const original = docComment.value;
+        typeInto(docComment, 'Thomas wakes up');
         click('[data-action="discard"]');
         await act(settle);
-        expect(get<HTMLInputElement>('[data-field="title"]').value).toBe(
-            original
-        );
+        expect(get<HTMLTextAreaElement>(DOC_COMMENT).value).toBe(original);
     });
 
     it('lists the parent chapters and selects one', () => {

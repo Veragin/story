@@ -61,7 +61,6 @@ const SContent = styled('div')(({ theme }) => ({
     flex: 1,
     minWidth: 0,
     overflowY: 'auto',
-    scrollbarWidth: 'thin',
     color: theme.palette.text.primary,
     fontSize: theme.typography.small.fontSize,
     backgroundColor: theme.palette.surface.overlay,

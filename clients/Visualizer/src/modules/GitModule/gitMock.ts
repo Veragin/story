@@ -8,6 +8,7 @@ import {
     type TGitCommitDto,
     type TGitConfigDto,
     type TGitDto,
+    type TGitFileDto,
     type TGitStatusDto,
 } from '@story/protocol';
 import { ApiError } from '../../core/http/ApiError';
@@ -66,6 +67,19 @@ const remoteUrlError = (value: string): string | null => {
     }
 };
 
+const mockDiff = (path: string, kind: TGitChangeKind, text: string | null): string => {
+    const removed = kind === 'added' ? [] : ['-// committed content'];
+    const added =
+        text === null
+            ? []
+            : text
+                  .split('\n')
+                  .filter(Boolean)
+                  .map((line) => `+${line}`);
+    const lines = [...removed, ...added];
+    return [`--- a/${path}`, `+++ b/${path}`, `@@ -1,${removed.length} +1,${added.length} @@`, ...lines, ''].join('\n');
+};
+
 const badRequest = (message: string) => fail(400, { error: 'bad_request', message });
 
 export const createGitMock = (ctx: TMockContext, options: TMockGitOptions): TGitMock => {
@@ -73,6 +87,7 @@ export const createGitMock = (ctx: TMockContext, options: TMockGitOptions): TGit
     let repo: TRepo | null = null;
     let origin: TBranches = new Map();
     let conflicts = new Map<string, string[]>();
+    let edited = new Map<string, { text: string; version: string }>();
     let hashCounter = 0;
 
     const commitOf = (subject: string, author: string): TGitCommitDto => {
@@ -132,6 +147,13 @@ export const createGitMock = (ctx: TMockContext, options: TMockGitOptions): TGit
         r.known.set(r.branch, [...local]);
     };
 
+    const fileOf = (r: TRepo, path: string): TGitFileDto => {
+        const kind = r.changes.get(path) ?? notFound(`pending change "${path}"`);
+        if (kind === 'deleted') return { path, diff: mockDiff(path, kind, null), text: null, version: '' };
+        const { text, version } = edited.get(path) ?? { text: `// ${path}\n`, version: 'mock-file' };
+        return { path, diff: mockDiff(path, kind, text), text, version };
+    };
+
     const validateBranch = (branch: string) => {
         if (!isGitBranchName(branch)) badRequest(`"${branch}" is not a valid branch name`);
     };
@@ -151,6 +173,7 @@ export const createGitMock = (ctx: TMockContext, options: TMockGitOptions): TGit
         repo = null;
         origin = new Map();
         conflicts = new Map();
+        edited = new Map();
     };
 
     const setAuthorEmail = (email: string) => {
@@ -252,7 +275,10 @@ export const createGitMock = (ctx: TMockContext, options: TMockGitOptions): TGit
                 if (committed.length === 0) fail(409, { error: 'git_nothing_to_commit', message: 'Nothing to commit' });
                 const commit = commitOf(text.split('\n')[0], c.authorName);
                 r.local.set(r.branch, [commit, ...(r.local.get(r.branch) ?? [])]);
-                for (const p of committed) r.changes.delete(p);
+                for (const p of committed) {
+                    r.changes.delete(p);
+                    edited.delete(p);
+                }
                 let pushError: TApiErrorBody | undefined;
                 if (push) {
                     try {
@@ -327,8 +353,22 @@ export const createGitMock = (ctx: TMockContext, options: TMockGitOptions): TGit
                 const r = requireRepo().repo;
                 if (r.changes.size === 0) return statusOf(r);
                 r.changes.clear();
+                edited.clear();
                 ctx.emitStory();
                 return statusOf(r);
+            }),
+
+        getGitFile: ({ path }) => ctx.reply(() => fileOf(requireRepo().repo, path)),
+
+        updateGitFile: ({ path }, { version, text }) =>
+            ctx.write('updateGitFile', () => {
+                const r = requireRepo().repo;
+                const current = fileOf(r, path);
+                ctx.checkVersion(current, version);
+                if (current.text === null) badRequest(`"${path}" cannot be edited`);
+                edited.set(path, { text, version: ctx.nextVersion() });
+                ctx.emitStory();
+                return { file: fileOf(r, path), status: statusOf(r) };
             }),
 
         getGitBranches: () =>

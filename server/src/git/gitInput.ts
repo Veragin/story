@@ -6,6 +6,7 @@ import {
     type TDeleteGitBranchBody,
     type TGitCommitBody,
     type TGitSetupMode,
+    type TUpdateGitFileBody,
 } from '@story/protocol';
 import { flagField, rejectUnknownFields, textField } from '../common/fields';
 import { HttpError } from '../common/HttpError';
@@ -32,6 +33,7 @@ const DELETE_FIELDS = ['version', 'removeRepo'];
 const COMMIT_FIELDS = ['message', 'push', 'paths'];
 const CHECKOUT_FIELDS = ['branch', 'create'];
 const DELETE_BRANCH_FIELDS = ['branch', 'remote'];
+const UPDATE_FILE_FIELDS = ['version', 'text'];
 
 export const branchField = (body: Record<string, unknown>, field = 'branch'): string => {
     const value = body[field];
@@ -119,4 +121,14 @@ export const parseCheckoutBody = (body: Record<string, unknown>): TGitCheckoutBo
 export const parseDeleteBranchBody = (body: Record<string, unknown>): TDeleteGitBranchBody => {
     rejectUnknownFields(body, DELETE_BRANCH_FIELDS);
     return { branch: branchField(body), remote: flagField(body, 'remote') };
+};
+
+export const parseUpdateFileBody = (body: Record<string, unknown>): TUpdateGitFileBody => {
+    rejectUnknownFields(body, UPDATE_FILE_FIELDS);
+    if (typeof body.version !== 'string') throw HttpError.badRequest('Field "version" must be a string');
+    const text = textField(body, 'text', L.fileMaxBytes, { trim: false });
+    if (Buffer.byteLength(text) > L.fileMaxBytes) {
+        throw HttpError.badRequest(`Field "text" is larger than ${L.fileMaxBytes} bytes`);
+    }
+    return { version: body.version, text };
 };

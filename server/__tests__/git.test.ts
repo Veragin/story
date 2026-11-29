@@ -337,6 +337,69 @@ describe('git routes', () => {
         expect((await call('POST', '/discard')).body.changes).toEqual([]);
     });
 
+    it('shows the diff of a pending change, untracked and deleted ones too', async () => {
+        const { call, repo, dir } = await start();
+        await setupPush(call, repo.url);
+        await writeFile(path.join(dir, 'data', 'old.txt'), 'old\n');
+        await call('POST', '/commit', { message: 'Old', push: false });
+        await renameVillage(dir, 'Edited Village');
+        await writeFile(path.join(dir, 'data', 'new note.txt'), 'new\n');
+        await rm(path.join(dir, 'data', 'old.txt'));
+        const file = (filePath: string) => call('GET', `/files/${encodeURIComponent(filePath)}`);
+
+        const modified = await file('data/chapters/village/village.chapter.ts');
+        expect(modified.status).toBe(200);
+        expect(modified.body.diff).toContain("+    title: _('Edited Village')");
+        expect(modified.body.diff).toContain("-    title: _('Village Chapter')");
+        expect(modified.body.text).toContain("_('Edited Village')");
+        expect(modified.body.version).toMatch(/^[0-9a-f]{16}$/);
+
+        const added = await file('data/new note.txt');
+        expect(added.body).toMatchObject({ path: 'data/new note.txt', text: 'new\n' });
+        expect(added.body.diff).toContain('+new');
+
+        const deleted = await file('data/old.txt');
+        expect(deleted.body).toMatchObject({ text: null, version: '' });
+        expect(deleted.body.diff).toContain('deleted file');
+
+        expect((await file('data/clean.txt')).status).toBe(404);
+        expect((await file('../outside.txt')).status).toBe(404);
+    });
+
+    it('saves a pending change, refuses a stale version or a deleted file, and the project follows', async () => {
+        const { call, story, repo, dir } = await start();
+        await setupPush(call, repo.url);
+        await writeFile(path.join(dir, 'data', 'old.txt'), 'old\n');
+        await call('POST', '/commit', { message: 'Old', push: false });
+        await renameVillage(dir, 'Edited Village');
+        await rm(path.join(dir, 'data', 'old.txt'));
+        const filePath = 'data/chapters/village/village.chapter.ts';
+        const url = `/files/${encodeURIComponent(filePath)}`;
+        const { body: before } = await call('GET', url);
+
+        const text = before.text.replace("_('Edited Village')", "_('Saved Village')");
+        const res = await call('PUT', url, { version: before.version, text });
+        expect(res.status).toBe(200);
+        expect(res.body.file.text).toBe(text);
+        expect(res.body.file.diff).toContain("+    title: _('Saved Village')");
+        expect(res.body.status.changes).toContainEqual({ path: filePath, kind: 'modified' });
+        expect(await readFile(path.join(dir, VILLAGE_CHAPTER), 'utf8')).toBe(text);
+        expect(await chapterName(story, 'village')).toBe('Saved Village');
+
+        const stale = await call('PUT', url, { version: before.version, text: 'x' });
+        expect([stale.status, stale.body.error]).toEqual([409, 'stale']);
+        expect(stale.body.current.version).toBe(res.body.file.version);
+
+        const reverted = before.text.replace("_('Edited Village')", "_('Village Chapter')");
+        const back = await call('PUT', url, { version: res.body.file.version, text: reverted });
+        expect(back.body.file.diff).toBe('');
+        expect(back.body.status.changes).toEqual([{ path: 'data/old.txt', kind: 'deleted' }]);
+
+        const deleted = await call('PUT', `/files/${encodeURIComponent('data/old.txt')}`, { version: '', text: '' });
+        expect(deleted.status).toBe(400);
+        expect(await exists(path.join(dir, 'data', 'old.txt'))).toBe(false);
+    });
+
     it('pull fast-forwards and merges, and the project and the map size follow', async () => {
         const { call, story, repo, dir } = await start();
         await setupPush(call, repo.url);
@@ -586,7 +649,7 @@ describe('git routes', () => {
 
     it('every git route is editor-only', () => {
         const gitRoutes = STORY_ROUTE_NAMES.filter((route) => routeTemplate(route).includes('/git'));
-        expect(gitRoutes).toHaveLength(13);
+        expect(gitRoutes).toHaveLength(15);
         for (const route of gitRoutes) expect(routeDef(route).access).toBe('write');
     });
 });
