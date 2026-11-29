@@ -1,5 +1,6 @@
 import { Emitter } from '../Emitter';
-import type { ISceneInteraction, Scene, TScenePointerEvent } from '../Scene';
+import type { Scene } from '../Scene';
+import type { ISceneInteraction, TScenePointerEvent } from '../SceneInput';
 import { drawArrowHead, isAnchor, LineShape, type TArrow, type TLineEnd } from '../shapes/LineShape';
 import { applyStroke, type Shape } from '../shapes/Shape';
 import type { TPoint, TStroke } from '../types';

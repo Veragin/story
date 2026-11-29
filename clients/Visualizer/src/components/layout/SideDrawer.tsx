@@ -1,10 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { styled } from '@mui/material';
-import { getUiState, setUiState } from '../../ui-state';
 import { SplitterHandle } from './SplitterHandle';
 import { useDragResize } from './useDragResize';
 
-const WIDTH_KEY = 'sideDrawerWidth';
 const DEFAULT_WIDTH = 420;
 const MIN_WIDTH = 320;
 const MAX_WIDTH_SHARE = 0.85;
@@ -17,18 +15,19 @@ const clampWidth = (width: number, containerWidth: number) =>
         )
     );
 
-const savedWidth = () => {
-    const saved = getUiState<unknown>(WIDTH_KEY, DEFAULT_WIDTH);
-    return typeof saved === 'number' ? saved : DEFAULT_WIDTH;
-};
-
 type TProps = {
+    initialWidth?: number;
+    onWidthChange?: (width: number) => void;
     children: ReactNode;
 };
 
-export const SideDrawer = ({ children }: TProps) => {
+export const SideDrawer = ({
+    initialWidth = DEFAULT_WIDTH,
+    onWidthChange,
+    children,
+}: TProps) => {
     const rootRef = useRef<HTMLDivElement>(null);
-    const [width, setWidth] = useState(savedWidth);
+    const [width, setWidth] = useState(initialWidth);
 
     const { dragging, startDrag } = useDragResize((clientX) => {
         const container =
@@ -36,7 +35,7 @@ export const SideDrawer = ({ children }: TProps) => {
         if (!container) return;
         const next = clampWidth(container.right - clientX, container.width);
         setWidth(next);
-        setUiState(WIDTH_KEY, next);
+        onWidthChange?.(next);
     });
 
     return (

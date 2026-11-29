@@ -24,6 +24,7 @@ import {
     type TypeAliasDeclaration,
     type TypeLiteralNode,
 } from 'ts-morph';
+import { CATALOG_NAME_RE } from '@story/shared';
 import { HttpError } from '../../common/HttpError';
 import { keyText, lineOf, removeStatement } from '../ast';
 import {
@@ -58,8 +59,6 @@ import {
     parseOwnerClass,
     parseRenames,
 } from './structureBody';
-
-const CATALOG_NAME_RE = /^[a-z][A-Za-z0-9]*$/;
 
 const typeFile = (name: string) => `types/${name}.ts`;
 

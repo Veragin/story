@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { List, ListSubheader, styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import { AddButton } from '../buttons/AddButton';
-import { LoadErrorState } from '../feedback/LoadErrorState';
+import { ErrorAlert } from '../feedback/ErrorAlert';
 import { LoadingState } from '../feedback/LoadingState';
 import { SideMenuEntry, type TSideMenuEntry } from './SideMenuEntry';
 
@@ -36,8 +36,8 @@ export const SideMenu = ({ groups, header, loading, loadError }: TProps) => {
             {header}
             {loadError && (
                 <SStatus>
-                    <LoadErrorState
-                        message={loadError.message}
+                    <ErrorAlert
+                        error={loadError.message}
                         onRetry={loadError.retry}
                     />
                 </SStatus>

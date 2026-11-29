@@ -7,7 +7,7 @@ import CodeMirror, {
 import { javascript } from '@codemirror/lang-javascript';
 import { lintGutter, setDiagnostics, type Diagnostic } from '@codemirror/lint';
 import type { TDiagnosticDto } from '@story/protocol';
-import { NO_DIAGNOSTICS } from '../../api/diagnostics';
+import { NO_DIAGNOSTICS } from '../inputs/inputTypes';
 
 type TProps = {
     value: string;

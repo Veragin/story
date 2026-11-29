@@ -1,0 +1,101 @@
+import { useState } from 'react';
+import { observer } from 'mobx-react-lite';
+import {
+    refIdTypeName,
+    structNameError,
+    type TFieldDesc,
+    type TStructTypeDto,
+} from '@story/protocol';
+import { CreateDialog } from '../../components/dialog/CreateDialog';
+import { useCreateForm } from '../../components/dialog/useCreateForm';
+import { FormTextInput } from '../../components/form/FormTextInput';
+import { catalogNameError } from '../../components/dialog/idMessages';
+import { structNameMessage } from '../../domain/structure/structureRows';
+import type { StructureModule } from '../../modules/StructureModule/StructureModule';
+import { failureMessage } from '../../utils/writeFailure';
+import { catalogNameOf } from './structureText';
+
+type TProps = {
+    structure: StructureModule;
+    onCreated: (type: TStructTypeDto) => void;
+    onClose: () => void;
+};
+
+// an entry is listed by its name
+const CLASS_FIELDS: TFieldDesc[] = [
+    { key: 'name', type: { t: 'string' }, optional: false },
+];
+
+export const CreateClassDialog = observer(
+    ({ structure, onCreated, onClose }: TProps) => {
+        const [name, setName] = useState('');
+        const [plural, setPlural] = useState<string | null>(null);
+
+        const trimmed = name.trim();
+        const catalogName = plural ?? catalogNameOf(trimmed);
+        const taken = [...structure.typeNames, ...structure.literalNames];
+        const nameError = structNameError(trimmed, taken, 'class');
+        const takenCatalogs = structure.types.flatMap(
+            (type) => type.catalog?.name ?? []
+        );
+        const catalogError =
+            catalogNameError(catalogName) ??
+            (takenCatalogs.includes(catalogName)
+                ? _('That name is already used by another class')
+                : null);
+
+        const create = useCreateForm({
+            invalid: !!nameError || !!catalogError,
+            submit: () =>
+                structure.createType({
+                    kind: 'class',
+                    name: trimmed,
+                    fields: CLASS_FIELDS,
+                    catalog: { name: catalogName },
+                }),
+            onCreated,
+            describeFailure: (failure) =>
+                failureMessage(failure, _('Not created: %s', trimmed)),
+        });
+        const showNameError = (create.touched || name !== '') && nameError;
+
+        return (
+            <CreateDialog
+                form={create}
+                title={_('New class')}
+                onClose={onClose}
+            >
+                <FormTextInput
+                    autoFocus
+                    label={_('Name')}
+                    value={name}
+                    onChange={(next) => setName(next ?? '')}
+                    error={
+                        showNameError
+                            ? structNameMessage(showNameError, 'class')
+                            : null
+                    }
+                    helperText={_(
+                        'Goes into types/%s.ts; fields store its id, %s',
+                        trimmed || '…',
+                        trimmed ? refIdTypeName(trimmed) : 'T…Id'
+                    )}
+                    spellCheck={false}
+                    dataField="name"
+                />
+                <FormTextInput
+                    label={_('Plural name')}
+                    value={catalogName}
+                    onChange={(next) => setPlural(next ?? '')}
+                    error={catalogError}
+                    helperText={_(
+                        'data/catalogs/%s.ts; its entries are edited in Entities.',
+                        catalogName || '…'
+                    )}
+                    spellCheck={false}
+                    dataField="catalogName"
+                />
+            </CreateDialog>
+        );
+    }
+);

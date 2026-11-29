@@ -1,18 +1,19 @@
-import { memo, type ComponentType } from 'react';
+import { memo, type ComponentType, type ReactNode } from 'react';
 import type { TInputProps } from '../inputs/inputTypes';
 import { FormField } from './FormField';
 import { splitFormProps, type TFormInputProps } from './formProps';
 
-type TEmptyValue<C, E> = C | ((props: E) => C);
+type TEmptyValue<C, X> = C | ((props: X) => C);
 
-const isEmptyOf = <C, E>(
-    emptyValue: TEmptyValue<C, E>
-): emptyValue is (props: E) => C => typeof emptyValue === 'function';
+const isEmptyOf = <C, X>(
+    emptyValue: TEmptyValue<C, X>
+): emptyValue is (props: X) => C => typeof emptyValue === 'function';
 
 const FORM_ONLY_KEYS = [
     'label',
     'diagnostics',
     'optional',
+    'addTooltip',
     'actions',
     'helperText',
     'helperActions',
@@ -22,31 +23,60 @@ const FORM_ONLY_KEYS = [
 
 type TInputExtra<P> = Omit<P, keyof TInputProps<unknown>>;
 
-// P is only read to find the input's own extra props (E)
+type TFormInputOptions<V, C, E> = {
+    wrap?:
+        | false
+        | ((
+              component: (props: TFormInputProps<V, C> & E) => ReactNode
+          ) => ComponentType<TFormInputProps<V, C> & E>);
+    inputOverrides?: Partial<E>;
+    actions?: (
+        props: TFormInputProps<V, C> & E,
+        input: (TInputProps<V, C> & E) | null
+    ) => ReactNode;
+};
+
+// P is only read to find the input's own extra props; W adds props only emptyValue reads, and emptyValue may call hooks
 export const createFormInput = <
     P extends object,
     V,
     C extends V,
-    E extends object = TInputExtra<P>,
+    W extends object = object,
 >(
-    Input: ComponentType<P> & ComponentType<TInputProps<V, C> & NoInfer<E>>,
-    emptyValue: TEmptyValue<C, E>
+    Input: ComponentType<P> &
+        ComponentType<TInputProps<V, C> & NoInfer<TInputExtra<P> & W>>,
+    emptyValue: TEmptyValue<C, NoInfer<TInputExtra<P>> & W>,
+    {
+        wrap = memo,
+        inputOverrides,
+        actions,
+    }: TFormInputOptions<V, C, NoInfer<TInputExtra<P> & W>> = {}
 ) => {
+    type E = TInputExtra<P> & W;
     const Pure: ComponentType<TInputProps<V, C> & E> = Input;
+    const useEmptyValue = isEmptyOf(emptyValue) ? emptyValue : () => emptyValue;
     const FormInput = (props: TFormInputProps<V, C> & E) => {
         const { labelProps, inputProps } = splitFormProps<V, C, E>({
             ...props,
-            emptyValue: isEmptyOf(emptyValue) ? emptyValue(props) : emptyValue,
+            emptyValue: useEmptyValue(props),
         });
-        if (!inputProps) return <FormField {...labelProps} />;
-        const passed = { ...props, ...inputProps };
+        const input = inputProps && {
+            ...props,
+            ...inputProps,
+            ...inputOverrides,
+        };
         // the input gets only its own props; the label ones stay on the field
-        for (const key of FORM_ONLY_KEYS) Reflect.deleteProperty(passed, key);
+        if (input)
+            for (const key of FORM_ONLY_KEYS)
+                Reflect.deleteProperty(input, key);
+        const fieldProps = actions
+            ? { ...labelProps, actions: actions(props, input) }
+            : labelProps;
         return (
-            <FormField {...labelProps}>
-                <Pure {...passed} />
+            <FormField {...fieldProps}>
+                {input && <Pure {...input} />}
             </FormField>
         );
     };
-    return memo(FormInput);
+    return wrap ? wrap(FormInput) : FormInput;
 };

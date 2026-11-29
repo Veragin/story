@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { idFromTitle } from '../../idFromTitle';
+import { idFromTitle } from '../../utils/idFromTitle';
 
 export type TTitleId = {
     title: string;

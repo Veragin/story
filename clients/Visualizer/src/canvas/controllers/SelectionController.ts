@@ -1,4 +1,5 @@
-import type { ISceneInteraction, Scene, TScenePointerEvent } from '../Scene';
+import type { Scene } from '../Scene';
+import type { ISceneInteraction, TScenePointerEvent } from '../SceneInput';
 import { RectShape, type TRectEdge } from '../shapes/RectShape';
 import type { Shape } from '../shapes/Shape';
 import type { TPoint, TRect } from '../types';

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { FormHelperText, styled } from '@mui/material';
-import { spacingCss } from '@story/ui';
+import { FormHelperText } from '@mui/material';
 import { RowActions } from '../buttons/RowActions';
-import { useRowList } from '../../hooks/useRowList';
+import { useRowList } from '../list/useRowList';
+import { RowList } from '../list/RowList';
 import type { TInputProps } from './inputTypes';
 import { TextInput } from './TextInput';
 import { InlineRow } from '../layout/InlineRow';
@@ -44,7 +44,7 @@ export const StringListInput = ({
     };
 
     return (
-        <SList role="list" aria-label={ariaLabel} data-field={dataField}>
+        <RowList role="list" aria-label={ariaLabel} data-field={dataField}>
             {value.map((item, index) => {
                 const problem = itemProblem(
                     item,
@@ -96,14 +96,7 @@ export const StringListInput = ({
                 dataField="new-value"
             />
             {addProblem && <FormHelperText error>{addProblem}</FormHelperText>}
-        </SList>
+        </RowList>
     );
 };
 
-const SList = styled('div')`
-    display: flex;
-    flex-direction: column;
-    gap: ${spacingCss(0.5)};
-    min-width: 0;
-    width: 100%;
-`;

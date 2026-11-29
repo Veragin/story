@@ -6,11 +6,11 @@ import {
     type TOkDto,
     type TVersion,
 } from '@story/protocol';
+import { ID_RE } from '@story/shared';
 import { HttpError } from '../common/HttpError';
 import type { TTransaction } from '../events/EventBus';
 import { assertVersion, version } from '../events/version';
 import type { ProjectRoot } from '../project/ProjectRoot';
-import { ID_RE } from '../project/story';
 import type { TServerContext } from '../storyContext/serverContext';
 import { readTextOrNull } from './atomicWrite';
 import { createDefaultMap, decodeMapFile, encodeMapFile, parseMapDocument } from './mapFile';

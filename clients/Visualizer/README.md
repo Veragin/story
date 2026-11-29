@@ -16,7 +16,7 @@ In docker: `make start` runs everything. Or run `make up` and then `make dev-ser
 
 Open a story from the landing page (http://localhost:8153): the client runs on http://localhost:8151/?story=<id>. Without `?story=` it goes back to the landing page; with it, it asks for the story's password when this browser has no grant for it (and again when the 24 h grant expires; Cancel goes back to the story list). The client calls `/api/...` on its own origin, and Vite proxies that to the server. `curl localhost:8154/api/health` (or `localhost:8151/api/health` through the proxy) answers `{"ok":true,...}`.
 
-**Mock mode.** `VITE_VISUALIZER_API=mock yarn dev:visualizer` runs the client on an in-memory implementation of the API (`clients/Visualizer/src/api/mockApi.ts`, seed data in `mockData.ts`) with no server, no login and no `?story=` needed. Nothing is saved; this mode is for UI work.
+**Mock mode.** `VITE_VISUALIZER_API=mock yarn dev:visualizer` runs the client on an in-memory implementation of the API (`clients/Visualizer/src/app/mockBackend.ts`, composing each module's `xxxMock.ts` and `xxxSeed.ts`) with no server, no login and no `?story=` needed. Nothing is saved; this mode is for UI work.
 
 | Env var               | Where        | Default                 | Meaning                                                                                                               |
 | --------------------- | ------------ | ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -37,14 +37,18 @@ The server's variables are in [`docs/Server.md`](../../docs/Server.md#environmen
 ```
 clients/
   Visualizer/  @story/visualizer-client    React + MobX, Vite on :8151
-    src/api/          typed client (httpApi), mockApi, ApiError, live events (events.ts), the story id (story.ts), login (auth.ts)
     src/canvas/       the Canvas library: Scene, Camera, shapes, selection / vertex / line controllers (#/_canvas playground)
     src/shell/        top bar, hash router, control-bar slot, modals, keyboard helper
-    src/pages/        Map, Timeline, Chapter, Entities, Structure
-    src/stores/       shared stores: StructureStore (literals, classes, types), EntityStore (entity and catalog lists), DraftResource
-    src/MapEditor/    the hex tile renderer (ported from mapMaker), used by the Map page
-    src/components/   shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (code-aware wrappers, SourceEditorDialog), editors/, buttons/, dialog/, feedback/, layout/
-    src/values/, src/structure/, src/hooks/  non-UI value logic, StructureContext, useRowList
+    src/pages/        MapPage, TimelinePage, ChapterPage, EntitiesPage, StructurePage, EnginePage, SettingsPage
+    src/modules/      typed server agents: AuthModule (login prompt, story access), StoryModule (story info, project), ChapterModule (chapters, passages, triggers, layouts), EngineModule (engine settings), SourceModule (source editor), ImageModule (images, image files), MapModule (map files), GitModule, StructureModule (literals, classes, types), EntitiesModule (entity and catalog lists), AiModule (agent, mentions, passage index)
+    src/stores/       DraftResource
+    src/pages/MapPage/tiles/  the hex tile renderer (ported from mapMaker), the Map page's tile layer
+    src/features/     UI parts used by more than one page: resourceEditor/, valueEditors/, StructureEditor/, ImageEditor/, SourceEditorDialog/, ChapterInfoForm/, git/, AiSidebar/
+    src/components/   basic shared UI: inputs/ (pure controls), form/ (labeled fields), code/ (CodeEditor), list/, buttons/, dialog/, feedback/, layout/
+    src/domain/       non-UI story logic: values/ (value logic), structure/ (StructureContext, typeRefs), diagnostics.ts
+    src/core/         http/ (requests), events/ (StoryEvents, Subscriptions), mock/ (mock context), story.ts, uiState
+    src/utils/        generic helpers
+    src/app/          the entry (main.tsx), modules.ts (TModules, useModules), mockBackend.ts (mock mode and tests), AppProviders, timeManager, theme
   LandingPage/ @story/visualizer-landing-page  the story list, React + MobX, Vite on :8153
     src/api.ts        typed client over GLOBAL_ROUTES (+ a story's /info)
     src/StoriesStore.ts  the list, the unlocked flags, requireUnlocked → the password prompt
@@ -111,7 +115,7 @@ The image of a passage, character, npc or location is the `.webp` or `.png` next
 - `GET …/images/:owner/:id/png` serves the bytes with an `ETag` (`304` on `If-None-Match`).
 - `PUT …/images/:owner/:id` with `{ version, data }` (base64 PNG or WebP, at most 10 MB) creates or replaces it, removing the sibling in the other format; `version: ''` means "there is none yet", a mismatch is `409 stale`. The signature is checked and nothing is converted on the server; the editor converts a JPEG to WebP before uploading.
 
-In the client, `clients/Visualizer/src/components/editors/ImageEditor.tsx` shows the image and the upload button in the passage editor and in the character / npc / location forms. In mock mode uploads live in memory as `data:` URLs.
+In the client, `clients/Visualizer/src/features/ImageEditor/ImageEditor.tsx` shows the image and the upload button in the passage editor and in the character / npc / location forms; its requests go through `modules/ImageModule/` (`useModules().image`). In mock mode uploads live in memory as `data:` URLs.
 
 The game finds the same files: the play manifest (`GET /api/stories/<id>/play`) lists every `.png` under `data/`, and `clients/SinglePlayer/src/images.ts` maps them to their play-file URLs, so there too a missing `.png` just means no picture.
 
@@ -122,9 +126,9 @@ A passage can link another image instead of its own: `image: '@<path>'`, the pat
 The page never reloads because the story changed. `data/` is not in Vite's module graph, so editing a story file cannot trigger HMR in the Visualizer. Instead:
 
 1. For each loaded story, the server watches its `data/` and `types/` with chokidar, batches changes over about 150 ms, maps them to resources and sends them on that story's `GET /api/stories/:storyId/events` (SSE). Its own writes send exactly one event per operation.
-2. `clients/Visualizer/src/api/events.ts` (`apiEvents.subscribe({ kind, id?, chapterId? }, cb)`) delivers them to the page stores. Events for the client's own saves (same `version`) are filtered out. After a reconnect, `onResync` tells stores to refetch what is on screen.
+2. `clients/Visualizer/src/core/events/StoryEvents.ts` (`useModules().events.subscribe({ kind, id?, chapterId? }, cb)`, or a module's `watch`) delivers them to the page stores. Events for the client's own saves (same `version`) are filtered out. After a reconnect, `onResync` tells stores to refetch what is on screen.
 3. Stores refetch only the changed resource and update it in place. A form with unsaved input for a resource that changed shows "Changed on disk: Reload / Keep mine". The map merges unsaved edits three-way instead.
-4. View state (tab, camera, selection, drafts) is kept in `sessionStorage` (`clients/Visualizer/src/ui-state.ts`), keyed by story, so a real reload (server restart in `yarn dev`, client code change) loses little.
+4. View state (tab, camera, selection, drafts) is kept in `sessionStorage` (`clients/Visualizer/src/core/uiState.ts`), keyed by story, so a real reload (server restart in `yarn dev`, client code change) loses little.
 5. The event stream needs the story's grant too. When the browser gives up on it (an `EventSource` cannot see the `401`), the client probes with `GET /info`, which asks for the password on a 401, and re-creates the stream right after the login.
 
 ## Known limitations

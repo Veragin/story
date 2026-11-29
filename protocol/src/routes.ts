@@ -112,126 +112,157 @@ export const storyApiPrefix = (storyId: string) => `${STORIES_PREFIX}/${encodeUR
  */
 export type TRouteAccess = 'public' | 'read' | 'write';
 
-export type TRouteDef = { readonly method: THttpMethod; readonly path: string; readonly access: TRouteAccess };
+/**
+ * What the client does after a successful non-GET call; it describes the client's reaction, not whether
+ * files change. `story`: a client edit of story files: notify the story's writers (git badge, AI index) and
+ * drop the call's own SSE echo. `story-unmarked`: as `story`, but the echo must reach open forms
+ * (`updateSource` rewrites whole files). `none`: no write notification: git (the server broadcasts its own
+ * rewrites), AI chat, auth.
+ */
+export type TRouteEffect = 'story' | 'story-unmarked' | 'none';
 
-type TStoryRouteDef =
-    | { method: 'GET'; path: `/${string}`; access: 'read' | 'write' }
-    | { method: Exclude<THttpMethod, 'GET'>; path: `/${string}`; access: 'write' };
+type TReadRouteDef<P extends string, A extends TRouteAccess> = {
+    readonly method: 'GET';
+    readonly path: P;
+    readonly access: A;
+};
+
+type TWriteRouteDef<P extends string, A extends TRouteAccess> = {
+    readonly method: Exclude<THttpMethod, 'GET'>;
+    readonly path: P;
+    readonly access: A;
+    readonly effect: TRouteEffect;
+};
+
+export type TRouteDef = TReadRouteDef<string, TRouteAccess> | TWriteRouteDef<string, TRouteAccess>;
+
+type TStoryRouteDef = TReadRouteDef<`/${string}`, 'read' | 'write'> | TWriteRouteDef<`/${string}`, 'write'>;
+
+type TGlobalRouteDef =
+    | TReadRouteDef<`${typeof API_PREFIX}/${string}`, TRouteAccess>
+    | TWriteRouteDef<`${typeof API_PREFIX}/${string}`, TRouteAccess>;
 
 export const STORY_ROUTES = {
     events: { method: 'GET', path: '/events', access: 'read' },
     getProject: { method: 'GET', path: '/project', access: 'read' },
 
     getStoryInfo: { method: 'GET', path: '/info', access: 'read' },
-    updateStoryInfo: { method: 'PUT', path: '/info', access: 'write' },
+    updateStoryInfo: { method: 'PUT', path: '/info', access: 'write', effect: 'story' },
     exportStory: { method: 'GET', path: '/export', access: 'read' },
     exportPlayable: { method: 'GET', path: '/export/web', access: 'read' },
-    addStoryFiles: { method: 'POST', path: '/files', access: 'write' },
+    addStoryFiles: { method: 'POST', path: '/files', access: 'write', effect: 'story' },
 
-    createChapter: { method: 'POST', path: '/chapters', access: 'write' },
+    createChapter: { method: 'POST', path: '/chapters', access: 'write', effect: 'story' },
     getChapter: { method: 'GET', path: '/chapters/:chapterId', access: 'read' },
-    updateChapter: { method: 'PUT', path: '/chapters/:chapterId', access: 'write' },
-    deleteChapter: { method: 'DELETE', path: '/chapters/:chapterId', access: 'write' },
-    addChapterCharacter: { method: 'POST', path: '/chapters/:chapterId/characters', access: 'write' },
-    removeChapterCharacter: { method: 'DELETE', path: '/chapters/:chapterId/characters/:characterId', access: 'write' },
+    updateChapter: { method: 'PUT', path: '/chapters/:chapterId', access: 'write', effect: 'story' },
+    deleteChapter: { method: 'DELETE', path: '/chapters/:chapterId', access: 'write', effect: 'story' },
+    addChapterCharacter: { method: 'POST', path: '/chapters/:chapterId/characters', access: 'write', effect: 'story' },
+    removeChapterCharacter: {
+        method: 'DELETE',
+        path: '/chapters/:chapterId/characters/:characterId',
+        access: 'write',
+        effect: 'story',
+    },
 
     listChapterPassages: { method: 'GET', path: '/chapters/:chapterId/passages', access: 'read' },
-    createPassage: { method: 'POST', path: '/chapters/:chapterId/passages', access: 'write' },
+    createPassage: { method: 'POST', path: '/chapters/:chapterId/passages', access: 'write', effect: 'story' },
     getPassage: { method: 'GET', path: '/passages/:passageId', access: 'read' },
-    updatePassage: { method: 'PUT', path: '/passages/:passageId', access: 'write' },
-    deletePassage: { method: 'DELETE', path: '/passages/:passageId', access: 'write' },
+    updatePassage: { method: 'PUT', path: '/passages/:passageId', access: 'write', effect: 'story' },
+    deletePassage: { method: 'DELETE', path: '/passages/:passageId', access: 'write', effect: 'story' },
 
-    createTrigger: { method: 'POST', path: '/chapters/:chapterId/triggers', access: 'write' },
+    createTrigger: { method: 'POST', path: '/chapters/:chapterId/triggers', access: 'write', effect: 'story' },
     getTrigger: { method: 'GET', path: '/triggers/:triggerId', access: 'read' },
-    updateTrigger: { method: 'PUT', path: '/triggers/:triggerId', access: 'write' },
-    deleteTrigger: { method: 'DELETE', path: '/triggers/:triggerId', access: 'write' },
+    updateTrigger: { method: 'PUT', path: '/triggers/:triggerId', access: 'write', effect: 'story' },
+    deleteTrigger: { method: 'DELETE', path: '/triggers/:triggerId', access: 'write', effect: 'story' },
 
     listEntities: { method: 'GET', path: '/entities/:kind', access: 'read' },
-    createEntity: { method: 'POST', path: '/entities/:kind', access: 'write' },
+    createEntity: { method: 'POST', path: '/entities/:kind', access: 'write', effect: 'story' },
     getEntity: { method: 'GET', path: '/entities/:kind/:id', access: 'read' },
-    updateEntity: { method: 'PUT', path: '/entities/:kind/:id', access: 'write' },
-    deleteEntity: { method: 'DELETE', path: '/entities/:kind/:id', access: 'write' },
+    updateEntity: { method: 'PUT', path: '/entities/:kind/:id', access: 'write', effect: 'story' },
+    deleteEntity: { method: 'DELETE', path: '/entities/:kind/:id', access: 'write', effect: 'story' },
     getEntityReferences: { method: 'GET', path: '/entities/:kind/:id/references', access: 'read' },
 
     listCatalogEntries: { method: 'GET', path: '/catalogs/:name', access: 'read' },
-    createCatalogEntry: { method: 'POST', path: '/catalogs/:name', access: 'write' },
+    createCatalogEntry: { method: 'POST', path: '/catalogs/:name', access: 'write', effect: 'story' },
     getCatalogEntry: { method: 'GET', path: '/catalogs/:name/:id', access: 'read' },
-    updateCatalogEntry: { method: 'PUT', path: '/catalogs/:name/:id', access: 'write' },
-    deleteCatalogEntry: { method: 'DELETE', path: '/catalogs/:name/:id', access: 'write' },
+    updateCatalogEntry: { method: 'PUT', path: '/catalogs/:name/:id', access: 'write', effect: 'story' },
+    deleteCatalogEntry: { method: 'DELETE', path: '/catalogs/:name/:id', access: 'write', effect: 'story' },
     getCatalogEntryReferences: { method: 'GET', path: '/catalogs/:name/:id/references', access: 'read' },
 
     getStructure: { method: 'GET', path: '/structure', access: 'read' },
-    createType: { method: 'POST', path: '/structure/types', access: 'write' },
-    updateType: { method: 'PUT', path: '/structure/types/:name', access: 'write' },
-    deleteType: { method: 'DELETE', path: '/structure/types/:name', access: 'write' },
-    createLiteral: { method: 'POST', path: '/structure/literals', access: 'write' },
-    updateLiteral: { method: 'PUT', path: '/structure/literals/:name', access: 'write' },
-    addLiteralValue: { method: 'POST', path: '/structure/literals/:name/values', access: 'write' },
-    deleteLiteral: { method: 'DELETE', path: '/structure/literals/:name', access: 'write' },
+    createType: { method: 'POST', path: '/structure/types', access: 'write', effect: 'story' },
+    updateType: { method: 'PUT', path: '/structure/types/:name', access: 'write', effect: 'story' },
+    deleteType: { method: 'DELETE', path: '/structure/types/:name', access: 'write', effect: 'story' },
+    createLiteral: { method: 'POST', path: '/structure/literals', access: 'write', effect: 'story' },
+    updateLiteral: { method: 'PUT', path: '/structure/literals/:name', access: 'write', effect: 'story' },
+    addLiteralValue: { method: 'POST', path: '/structure/literals/:name/values', access: 'write', effect: 'story' },
+    deleteLiteral: { method: 'DELETE', path: '/structure/literals/:name', access: 'write', effect: 'story' },
 
     getSource: { method: 'GET', path: '/source/:owner/:id', access: 'read' },
-    updateSource: { method: 'PUT', path: '/source/:owner/:id', access: 'write' },
+    updateSource: { method: 'PUT', path: '/source/:owner/:id', access: 'write', effect: 'story-unmarked' },
 
     getEngineSection: { method: 'GET', path: '/engine/:section', access: 'read' },
-    updateEngineSection: { method: 'PUT', path: '/engine/:section', access: 'write' },
+    updateEngineSection: { method: 'PUT', path: '/engine/:section', access: 'write', effect: 'story' },
 
     getImage: { method: 'GET', path: '/images/:owner/:id', access: 'read' },
     getImageFile: { method: 'GET', path: '/images/:owner/:id/png', access: 'read' },
-    uploadImage: { method: 'PUT', path: '/images/:owner/:id', access: 'write' },
-    deleteImage: { method: 'DELETE', path: '/images/:owner/:id', access: 'write' },
-    generateImage: { method: 'POST', path: '/images/:owner/:id/generate', access: 'write' },
+    uploadImage: { method: 'PUT', path: '/images/:owner/:id', access: 'write', effect: 'story' },
+    deleteImage: { method: 'DELETE', path: '/images/:owner/:id', access: 'write', effect: 'story' },
+    generateImage: { method: 'POST', path: '/images/:owner/:id/generate', access: 'write', effect: 'story' },
 
     getPlayManifest: { method: 'GET', path: '/play', access: 'read' },
     getPlayFile: { method: 'GET', path: '/play/:file', access: 'read' },
 
     getMap: { method: 'GET', path: '/maps/:mapId', access: 'read' },
-    updateMap: { method: 'PUT', path: '/maps/:mapId', access: 'write' },
-    deleteMap: { method: 'DELETE', path: '/maps/:mapId', access: 'write' },
+    updateMap: { method: 'PUT', path: '/maps/:mapId', access: 'write', effect: 'story' },
+    deleteMap: { method: 'DELETE', path: '/maps/:mapId', access: 'write', effect: 'story' },
 
     getTimelineLayout: { method: 'GET', path: '/layout/timeline', access: 'read' },
-    updateTimelineLayout: { method: 'PUT', path: '/layout/timeline', access: 'write' },
+    updateTimelineLayout: { method: 'PUT', path: '/layout/timeline', access: 'write', effect: 'story' },
     getChapterLayout: { method: 'GET', path: '/layout/chapters/:chapterId', access: 'read' },
-    updateChapterLayout: { method: 'PUT', path: '/layout/chapters/:chapterId', access: 'write' },
+    updateChapterLayout: { method: 'PUT', path: '/layout/chapters/:chapterId', access: 'write', effect: 'story' },
 
     getGit: { method: 'GET', path: '/git', access: 'write' },
-    updateGitConfig: { method: 'PUT', path: '/git/config', access: 'write' },
-    setupGit: { method: 'POST', path: '/git/setup', access: 'write' },
-    deleteGitConfig: { method: 'DELETE', path: '/git/config', access: 'write' },
-    gitFetch: { method: 'POST', path: '/git/fetch', access: 'write' },
-    gitCommit: { method: 'POST', path: '/git/commit', access: 'write' },
-    gitPush: { method: 'POST', path: '/git/push', access: 'write' },
-    gitForcePush: { method: 'POST', path: '/git/push/force', access: 'write' },
-    gitPull: { method: 'POST', path: '/git/pull', access: 'write' },
-    gitCheckout: { method: 'POST', path: '/git/checkout', access: 'write' },
-    gitDiscard: { method: 'POST', path: '/git/discard', access: 'write' },
+    updateGitConfig: { method: 'PUT', path: '/git/config', access: 'write', effect: 'none' },
+    setupGit: { method: 'POST', path: '/git/setup', access: 'write', effect: 'none' },
+    deleteGitConfig: { method: 'DELETE', path: '/git/config', access: 'write', effect: 'none' },
+    gitFetch: { method: 'POST', path: '/git/fetch', access: 'write', effect: 'none' },
+    gitCommit: { method: 'POST', path: '/git/commit', access: 'write', effect: 'none' },
+    gitPush: { method: 'POST', path: '/git/push', access: 'write', effect: 'none' },
+    gitForcePush: { method: 'POST', path: '/git/push/force', access: 'write', effect: 'none' },
+    gitPull: { method: 'POST', path: '/git/pull', access: 'write', effect: 'none' },
+    gitCheckout: { method: 'POST', path: '/git/checkout', access: 'write', effect: 'none' },
+    gitDiscard: { method: 'POST', path: '/git/discard', access: 'write', effect: 'none' },
     getGitBranches: { method: 'GET', path: '/git/branches', access: 'write' },
-    deleteGitBranch: { method: 'POST', path: '/git/branches/delete', access: 'write' },
+    deleteGitBranch: { method: 'POST', path: '/git/branches/delete', access: 'write', effect: 'none' },
 
     getAi: { method: 'GET', path: '/ai', access: 'write' },
     aiEvents: { method: 'GET', path: '/ai/events', access: 'write' },
-    sendAiMessage: { method: 'POST', path: '/ai/messages', access: 'write' },
-    interruptAi: { method: 'POST', path: '/ai/interrupt', access: 'write' },
+    sendAiMessage: { method: 'POST', path: '/ai/messages', access: 'write', effect: 'none' },
+    interruptAi: { method: 'POST', path: '/ai/interrupt', access: 'write', effect: 'none' },
     listAiSessions: { method: 'GET', path: '/ai/sessions', access: 'write' },
-    resumeAi: { method: 'POST', path: '/ai/resume', access: 'write' },
-    clearAi: { method: 'POST', path: '/ai/clear', access: 'write' },
+    resumeAi: { method: 'POST', path: '/ai/resume', access: 'write', effect: 'none' },
+    clearAi: { method: 'POST', path: '/ai/clear', access: 'write', effect: 'none' },
 } as const satisfies Record<string, TStoryRouteDef>;
 
 export const GLOBAL_ROUTES = {
     health: { method: 'GET', path: '/api/health', access: 'public' },
     listStories: { method: 'GET', path: '/api/stories', access: 'public' },
-    createStory: { method: 'POST', path: '/api/stories', access: 'public' },
-    importStory: { method: 'POST', path: '/api/stories/import', access: 'public' },
+    createStory: { method: 'POST', path: '/api/stories', access: 'public', effect: 'none' },
+    importStory: { method: 'POST', path: '/api/stories/import', access: 'public', effect: 'none' },
 
-    login: { method: 'POST', path: '/api/stories/:storyId/login', access: 'public' },
-    logout: { method: 'POST', path: '/api/logout', access: 'public' },
+    login: { method: 'POST', path: '/api/stories/:storyId/login', access: 'public', effect: 'none' },
+    logout: { method: 'POST', path: '/api/logout', access: 'public', effect: 'none' },
     getSession: { method: 'GET', path: '/api/session', access: 'public' },
     getStoryAccess: { method: 'GET', path: '/api/stories/:storyId/access', access: 'public' },
-    requestPasswordReset: { method: 'POST', path: '/api/stories/:storyId/password-reset', access: 'public' },
-    resetPassword: { method: 'PUT', path: '/api/stories/:storyId/password-reset', access: 'public' },
-} as const satisfies Record<
-    string,
-    { method: THttpMethod; path: `${typeof API_PREFIX}/${string}`; access: TRouteAccess }
->;
+    requestPasswordReset: {
+        method: 'POST',
+        path: '/api/stories/:storyId/password-reset',
+        access: 'public',
+        effect: 'none',
+    },
+    resetPassword: { method: 'PUT', path: '/api/stories/:storyId/password-reset', access: 'public', effect: 'none' },
+} as const satisfies Record<string, TGlobalRouteDef>;
 
 export type TStoryRouteName = keyof typeof STORY_ROUTES;
 export type TGlobalRouteName = keyof typeof GLOBAL_ROUTES;
@@ -496,6 +527,10 @@ export const buildPath = <R extends TStoryRouteName>(storyId: string, route: R, 
 
 export const buildGlobalPath = <R extends TGlobalRouteName>(route: R, params: TRouteParams<R>): string =>
     fillTemplate(route, GLOBAL_ROUTES[route].path, params);
+
+/** `buildPath` for a story route, `buildGlobalPath` for a global one. */
+export const buildRoutePath = <R extends TRouteName>(storyId: string, route: R, params: TRouteParams<R>): string =>
+    (isStoryRouteName(route) ? storyApiPrefix(storyId) : '') + fillTemplate(route, routeDef(route).path, params);
 
 /** `rest` is what `STORY_ROUTES` paths match. `null` when not below a story or the id does not decode. */
 export const splitStoryPath = (pathname: string): { storyId: string; rest: string } | null => {

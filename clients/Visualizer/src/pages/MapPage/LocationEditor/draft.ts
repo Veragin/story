@@ -1,0 +1,28 @@
+import type { TLocationDto, TValue } from '@story/protocol';
+import { deepEqual } from '@story/shared';
+import { isArrayOf, isTextRecord, toMaybeCode } from '../../../domain/values/valueSource';
+
+export type TLocationDraft = Pick<TLocationDto, 'name' | 'description' | 'localCharacters'>;
+
+export type TLocationPatch = Partial<TLocationDraft>;
+
+const isLocalCharacters = isArrayOf(isTextRecord(['name', 'description']));
+
+export const toLocationDraft = (dto: TLocationDto): TLocationDraft => ({
+    name: dto.name,
+    description: dto.description ?? '',
+    localCharacters: dto.localCharacters ?? [],
+});
+
+// an item the inputs turned into code cannot be a TLocalCharacterDto, so the whole list becomes code
+export const toLocalCharacters = (items: TValue[]): TLocationDraft['localCharacters'] =>
+    toMaybeCode(items, isLocalCharacters);
+
+export const locationPatch = (dto: TLocationDto, draft: TLocationDraft): TLocationPatch => {
+    const base = toLocationDraft(dto);
+    const patch: TLocationPatch = {};
+    if (!deepEqual(draft.name, base.name)) patch.name = draft.name;
+    if (!deepEqual(draft.description, base.description)) patch.description = draft.description;
+    if (!deepEqual(draft.localCharacters, base.localCharacters)) patch.localCharacters = draft.localCharacters;
+    return patch;
+};

@@ -1,0 +1,182 @@
+// @vitest-environment jsdom
+import { act } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ApiError } from '../../../core/http/ApiError';
+import { ModulesContext } from '../../../app/useModules';
+import {
+    $,
+    $$,
+    click,
+    flush,
+    get,
+    mountAsync,
+    typeInto,
+    unmount,
+} from '../../../test-utils/dom';
+import {
+    startMockModules,
+    settle,
+    type TStartedMockModules,
+} from '../../../test-utils/mockModules';
+import { ChapterInfoDialog } from '../ChapterInfoDialog';
+
+describe('ChapterInfoDialog', () => {
+    let stores: TStartedMockModules;
+    let onClose: () => void;
+
+    const open = async (chapterId: string) => {
+        await mountAsync(
+            <ModulesContext.Provider value={stores.modules}>
+                <ChapterInfoDialog chapterId={chapterId} onClose={onClose} />
+            </ModulesContext.Provider>
+        );
+        await act(settle);
+    };
+
+    const saveButton = () => {
+        const button = $$<HTMLButtonElement>('button').find(
+            (b) => b.textContent === 'Save'
+        );
+        if (!button) throw new Error('No Save button');
+        return button;
+    };
+
+    beforeEach(() => {
+        sessionStorage.clear();
+        stores = startMockModules();
+        onClose = vi.fn();
+    });
+
+    afterEach(() => {
+        unmount();
+        stores.release();
+    });
+
+    it('renders the chapter on the new inputs, init typed by the data type', async () => {
+        await open('kingdom');
+        const labels = $$('[data-form-field]').map(
+            (el) => el.dataset.formField
+        );
+        expect(labels).toEqual(
+            expect.arrayContaining([
+                'Location',
+                'Time range',
+                'Child chapters',
+                'Init',
+            ])
+        );
+        expect(get('[data-form-section="dataType"]').textContent).toContain(
+            'TKingdomChapterData'
+        );
+        expect($('[data-field="title"]')).toBeNull();
+        expect($('[data-field="description"]')).toBeNull();
+        expect(
+            get('[data-form-field="Init"] [data-form-field="mojePromena"]')
+        ).toBeTruthy();
+        expect(
+            get<HTMLInputElement>('[data-field="timeRange.start"]').value
+        ).toBe('2.1. 8:00');
+    });
+
+    it('saves the edited fields only', async () => {
+        await open('village');
+        typeInto(
+            get<HTMLInputElement>('[data-field="timeRange.end"]'),
+            '6.1. 8:00'
+        );
+        act(() => saveButton().click());
+        await act(settle);
+        const saved = await stores.modules.chapter.getChapter('village');
+        expect(saved.timeRange).toEqual({
+            start: '2.1. 8:00',
+            end: '6.1. 8:00',
+        });
+        expect(saved.description).toBe('A village chapter is happening');
+        expect(onClose).toHaveBeenCalled();
+    });
+
+    it('saves the author description apart from the in-game one', async () => {
+        await open('village');
+        const updateChapter = vi.spyOn(stores.modules.chapter, 'updateChapter');
+        typeInto(
+            get<HTMLTextAreaElement>('textarea[data-field="docComment"]'),
+            'Thomas wakes up'
+        );
+        act(() => saveButton().click());
+        await act(settle);
+        expect(updateChapter).toHaveBeenCalledWith(
+            'village',
+            expect.objectContaining({ docComment: 'Thomas wakes up' })
+        );
+        expect(updateChapter.mock.calls[0]?.[1]).not.toHaveProperty(
+            'description'
+        );
+    });
+
+    it('fills a new required data-type field into init and saves both', async () => {
+        await open('wedding');
+        click(
+            '[data-form-section="dataType"] [data-action="add-structure-field"]'
+        );
+        await flush();
+        expect(
+            get('[data-form-field="Init"] [data-form-field="field"]')
+        ).toBeTruthy();
+        typeInto(get<HTMLInputElement>('[data-field="field-key"]'), 'mood');
+        await flush();
+        expect(
+            $('[data-form-field="Init"] [data-form-field="field"]')
+        ).toBeNull();
+        act(() => saveButton().click());
+        await act(settle);
+        const saved = await stores.modules.chapter.getChapter('wedding');
+        expect(saved.init).toEqual({ mood: '' });
+        expect(saved.dataType?.fields?.map((f) => f.key)).toEqual(['mood']);
+    });
+
+    it('offers the other chapters as children, never itself', async () => {
+        await open('kingdom');
+        click('[data-form-field="Child chapters"] [data-action="add-item"]');
+        await flush();
+        const ids = $$<HTMLInputElement>(
+            '[data-form-field="Child chapters"] input'
+        )
+            .map((el) => el.value)
+            .filter((v) => v !== '');
+        expect(ids).not.toContain('kingdom');
+    });
+
+    it('shows save diagnostics at the nested init field and the rest above the form', async () => {
+        await open('village');
+        const diagnostic = (message: string, field?: string) => ({
+            file: 'f.ts',
+            line: 1,
+            column: 1,
+            message,
+            field,
+        });
+        vi.spyOn(stores.modules.chapter, 'updateChapter').mockRejectedValue(
+            new ApiError(422, {
+                error: 'invalid',
+                diagnostics: [
+                    diagnostic('Not a number', 'init.mojePromena.time'),
+                    diagnostic('Somewhere else'),
+                ],
+            })
+        );
+        typeInto(
+            get<HTMLInputElement>('[data-field="timeRange.end"]'),
+            '6.1. 8:00'
+        );
+        act(() => saveButton().click());
+        await act(settle);
+        expect(get('[data-form-field="time"]').textContent).toContain(
+            'Not a number'
+        );
+        expect(get('[data-form-field="Location"]').textContent).not.toContain(
+            'Not a number'
+        );
+        expect(document.body.textContent).toContain('Somewhere else');
+        expect(onClose).not.toHaveBeenCalled();
+    });
+});

@@ -1,8 +1,8 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NumberInput } from '../NumberInput';
-import { fire, get, mount, typeInto, unmount } from './dom';
-import { Controlled } from './harness';
+import { fire, get, mount, typeInto, unmount } from '../../../test-utils/dom';
+import { Controlled } from '../../../test-utils/harness';
 
 describe('NumberInput', () => {
     afterEach(unmount);

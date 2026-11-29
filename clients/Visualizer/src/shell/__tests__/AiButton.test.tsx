@@ -1,17 +1,13 @@
 import '@story/shared';
 import { act } from 'react';
+import { runInAction } from 'mobx';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { TStoryInfoDto } from '@story/protocol';
-import { createMockApi } from '../../api';
-import {
-    $,
-    get,
-    mountAsync,
-    unmount,
-} from '../../components/inputs/__tests__/dom';
-import { AI_OPEN_KEY, AiStore } from '../../ai/AiStore';
-import { settle } from '../../stores/__tests__/mockStores';
-import { removeUiState } from '../../ui-state';
+import { ModulesContext } from '../../app/useModules';
+import { $, get, mountAsync, unmount } from '../../test-utils/dom';
+import { AI_OPEN_KEY } from '../../modules/AiModule/AiModule';
+import { createMockModules, settle } from '../../test-utils/mockModules';
+import { removeUiState } from '../../core/uiState';
 import { AiButton } from '../AiButton';
 
 describe('AiButton', () => {
@@ -21,14 +17,19 @@ describe('AiButton', () => {
     });
 
     const render = async ({ aiFeature = true, aiAvailable = true } = {}) => {
-        const api = createMockApi({ aiAvailable });
-        const story = await api.getStoryInfo();
-        const info: TStoryInfoDto =
-            story.access === 'edit' ? { ...story, aiFeature } : story;
-        const store = new AiStore({ api });
-        await mountAsync(<AiButton store={store} info={{ info }} />);
+        const { modules } = createMockModules({ aiAvailable });
+        await modules.story.load();
+        const story = modules.story.info;
+        const info: TStoryInfoDto | null =
+            story?.access === 'edit' ? { ...story, aiFeature } : story;
+        runInAction(() => (modules.story.info = info));
+        await mountAsync(
+            <ModulesContext.Provider value={modules}>
+                <AiButton />
+            </ModulesContext.Provider>
+        );
         await act(settle);
-        return store;
+        return modules.ai;
     };
 
     const button = () => $<HTMLButtonElement>('button[aria-label="AI agent"]');
@@ -57,20 +58,21 @@ describe('AiButton', () => {
     });
 
     it('is hidden for a public (view-only) story info', async () => {
-        const store = new AiStore({ api: createMockApi() });
+        const { modules } = createMockModules();
+        runInAction(
+            () =>
+                (modules.story.info = {
+                    access: 'public',
+                    id: 'x',
+                    name: 'X',
+                    author: '',
+                    description: '',
+                })
+        );
         await mountAsync(
-            <AiButton
-                store={store}
-                info={{
-                    info: {
-                        access: 'public',
-                        id: 'x',
-                        name: 'X',
-                        author: '',
-                        description: '',
-                    },
-                }}
-            />
+            <ModulesContext.Provider value={modules}>
+                <AiButton />
+            </ModulesContext.Provider>
         );
         await act(settle);
         expect(button()).toBeNull();

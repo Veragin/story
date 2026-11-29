@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildGlobalPath,
     buildPath,
+    buildRoutePath,
     GLOBAL_ROUTES,
     matchPath,
     splitStoryPath,
@@ -24,6 +25,13 @@ describe('protocol paths', () => {
         );
         expect(buildGlobalPath('health', {})).toBe('/api/health');
         expect(buildGlobalPath('listStories', {})).toBe('/api/stories');
+    });
+
+    it('buildRoutePath builds story and global routes alike', () => {
+        expect(buildRoutePath('example', 'getChapter', { chapterId: 'a b' })).toBe(
+            buildPath('example', 'getChapter', { chapterId: 'a b' })
+        );
+        expect(buildRoutePath('example', 'health', {})).toBe(buildGlobalPath('health', {}));
     });
 
     it('splitStoryPath + matchPath invert an encoded path for every story route', () => {

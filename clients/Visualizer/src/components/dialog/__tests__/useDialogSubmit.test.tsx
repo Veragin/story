@@ -4,9 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { useDialogSubmit } from '../useDialogSubmit';
 
-(
-    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
-).IS_REACT_ACT_ENVIRONMENT = true;
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 type TResult = ReturnType<typeof useDialogSubmit>;
 

@@ -274,8 +274,8 @@ describe('LineTool', () => {
         expect(tool.placing).toBe(true);
         click(canvas, 225, 25);
         expect(created).toHaveBeenCalledTimes(1);
-        const line = created.mock.calls[0][0].shape as LineShape;
-        expect(line).toBeInstanceOf(LineShape);
+        const line = created.mock.calls[0][0].shape;
+        if (!(line instanceof LineShape)) throw new Error('Expected the tool to create a LineShape');
         expect(line.arrow).toBe('end');
         expect(line.getEndpoints()).toEqual([
             { x: 50, y: 25 },
@@ -298,9 +298,9 @@ describe('LineTool', () => {
         expect(tool.placing).toBe(true);
         key('keydown', 'Escape', 'Escape');
         expect(tool.active).toBe(false);
-        const lines = scene.getShapes().filter((s) => s instanceof LineShape);
+        const lines = scene.getShapes().filter((s): s is LineShape => s instanceof LineShape);
         expect(lines).toHaveLength(1);
-        expect((lines[0] as LineShape).getEndpoints()).toEqual([
+        expect(lines[0].getEndpoints()).toEqual([
             { x: 10, y: 10 },
             { x: 60, y: 10 },
         ]);

@@ -1,29 +1,28 @@
+type TListeners<TEvents> = { [K in keyof TEvents]?: Set<(payload: TEvents[K]) => void> };
+
 export class Emitter<TEvents extends { [K in keyof TEvents]: unknown }> {
-    private listeners = new Map<keyof TEvents, Set<(payload: never) => void>>();
+    private listeners: TListeners<TEvents> = {};
 
     on<K extends keyof TEvents>(event: K, listener: (payload: TEvents[K]) => void): () => void {
-        let set = this.listeners.get(event);
-        if (!set) {
-            set = new Set();
-            this.listeners.set(event, set);
-        }
-        set.add(listener as (payload: never) => void);
+        const set = this.listeners[event] ?? new Set();
+        this.listeners[event] = set;
+        set.add(listener);
         return () => this.off(event, listener);
     }
 
     off<K extends keyof TEvents>(event: K, listener: (payload: TEvents[K]) => void): void {
-        this.listeners.get(event)?.delete(listener as (payload: never) => void);
+        this.listeners[event]?.delete(listener);
     }
 
     emit<K extends keyof TEvents>(event: K, payload: TEvents[K]): void {
-        const set = this.listeners.get(event);
+        const set = this.listeners[event];
         if (!set) return;
         for (const listener of [...set]) {
-            (listener as (payload: TEvents[K]) => void)(payload);
+            listener(payload);
         }
     }
 
     clear(): void {
-        this.listeners.clear();
+        this.listeners = {};
     }
 }

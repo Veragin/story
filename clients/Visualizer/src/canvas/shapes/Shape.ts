@@ -1,5 +1,5 @@
 import type { Camera } from '../Camera';
-import type { TScenePointerEvent } from '../Scene';
+import type { TScenePointerEvent } from '../SceneInput';
 import { rectBorderPoint, rectCenter } from '../geometry';
 import type { TPoint, TRect, TStroke } from '../types';
 
@@ -72,7 +72,7 @@ export abstract class Shape<TData = unknown> {
     drag?: TDragOptions;
     label?: string;
     labelStyle?: TLabelStyle;
-    data: TData;
+    data: TData | undefined;
     onAction?(shape: Shape<TData>): void;
 
     hovered = false;
@@ -94,7 +94,7 @@ export abstract class Shape<TData = unknown> {
         this.drag = props.drag;
         this.label = props.label;
         this.labelStyle = props.labelStyle;
-        this.data = props.data as TData;
+        this.data = props.data;
         this.onAction = props.onAction;
     }
 

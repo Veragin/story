@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { TInputProps } from '../../inputs/inputTypes';
 import { createFormInput } from '../createFormInput';
 import { FormTextInput } from '../FormTextInput';
-import { $, click, get, mount, unmount } from '../../inputs/__tests__/dom';
-import { Controlled } from '../../inputs/__tests__/harness';
+import { $, click, get, mount, unmount } from '../../../test-utils/dom';
+import { Controlled } from '../../../test-utils/harness';
 
 describe('FormField', () => {
     afterEach(unmount);
