@@ -9,6 +9,7 @@ import { ChapterGraphStore } from '../ChapterGraphStore';
 import { createTestStoreUi } from '../../../test-utils/createTestStoreUi';
 import { BOX, layeredLayout, placeMissing } from '../canvas/autoLayout';
 import { buildGraph, ghostId } from '../canvas/buildGraph';
+import { passageStyle } from '../canvas/nodeStyles';
 import { mapDiagnostics, passageFieldPaths } from '../../../domain/diagnostics';
 import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
 
@@ -404,6 +405,23 @@ describe('passage editor', () => {
         expect(store.editor?.base.version).not.toBe(before);
         expect(store.editor?.draft.type === 'screen' && store.editor.draft.title).toBe('Deep forest');
         expect(store.graph.nodes.find((n) => n.id === 'village-thomas-forest')?.title).toBe('Deep forest');
+        release();
+    });
+
+    it('badges passages until the author saves them as ready', async () => {
+        const { store, release } = await setup('village');
+        const node = () => defined(store.graph.nodes.find((n) => n.id === 'village-thomas-forest'));
+        expect(node().isReady).toBe(false);
+        expect(passageStyle(node()).badge).toBeDefined();
+
+        store.openEditor('village-thomas-forest');
+        const editor = defined(store.editor);
+        editor.edit((d) => (d.isReady = true));
+        expect(editor.patch).toEqual({ isReady: true });
+        expect(await editor.save()).toBe(true);
+        await settle();
+        expect(node().isReady).toBe(true);
+        expect(passageStyle(node()).badge).toBeUndefined();
         release();
     });
 

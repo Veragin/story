@@ -145,6 +145,29 @@ describe('passages', () => {
         await expectHealthy();
     }, 60_000);
 
+    it('marks a passage ready and drops the property when it is unmarked', async () => {
+        const file = 'data/chapters/village/thomas.passages/intro.ts';
+        const url = '/api/stories/example/passages/village-thomas-intro';
+        const original = await read(file);
+        const put = async (patch: Record<string, unknown>) => {
+            const current = (await t.get(url)).body;
+            const res = await t.put(url, { version: current.version, ...patch });
+            expect(res.status, JSON.stringify(res.body)).toBe(200);
+            return res.body;
+        };
+        expect((await t.get(url)).body.isReady).toBe(false);
+
+        let dto = await put({ isReady: true });
+        expect(dto.isReady).toBe(true);
+        expect(await read(file)).toContain("    type: 'screen',\n    isReady: true,\n    title: _('Intro'),");
+        await expectTsc();
+
+        dto = await put({ isReady: false });
+        expect(dto.isReady).toBe(false);
+        expect(await read(file)).toBe(original);
+        await expectHealthy();
+    }, 60_000);
+
     it('reads and writes descriptions of link onFinish and body conditions', async () => {
         const file = 'data/chapters/village/thomas.passages/forest.ts';
         const url = '/api/stories/example/passages/village-thomas-forest';

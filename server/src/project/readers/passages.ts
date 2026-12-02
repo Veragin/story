@@ -38,19 +38,24 @@ const EXECUTE: TField = { schema: S.fn(), after: ['id'] };
 
 const NEXT_PASSAGE: TField = { schema: S.string };
 
+const IS_READY: TField = { schema: S.boolean, after: ['type'] };
+
 export const PASSAGE_FIELDS: Record<TPassageType, Record<string, TField>> = {
     start: {
+        isReady: IS_READY,
         execute: EXECUTE,
         description: { schema: S.text },
         nextPassageId: NEXT_PASSAGE,
     },
     screen: {
+        isReady: IS_READY,
         execute: EXECUTE,
         title: { schema: S.text },
         image: { schema: S.string },
         body: { schema: S.array(BODY_ITEM) },
     },
     linear: {
+        isReady: IS_READY,
         execute: EXECUTE,
         title: { schema: S.text },
         image: { schema: S.string },
@@ -58,21 +63,23 @@ export const PASSAGE_FIELDS: Record<TPassageType, Record<string, TField>> = {
         nextPassageId: NEXT_PASSAGE,
     },
     redirect: {
+        isReady: IS_READY,
         execute: EXECUTE,
         body: { schema: S.array(REDIRECT_ITEM) },
     },
     finish: {
+        isReady: IS_READY,
         execute: EXECUTE,
         nextPassageId: { schema: S.string },
     },
 };
 
 export const PASSAGE_OPTIONAL: Record<TPassageType, string[]> = {
-    start: ['execute', 'nextPassageId'],
-    screen: ['execute'],
-    linear: ['execute', 'nextPassageId'],
-    redirect: ['execute'],
-    finish: ['execute'],
+    start: ['isReady', 'execute', 'nextPassageId'],
+    screen: ['isReady', 'execute'],
+    linear: ['isReady', 'execute', 'nextPassageId'],
+    redirect: ['isReady', 'execute'],
+    finish: ['isReady', 'execute'],
 };
 
 export const passageType = (src: TPassageSource): TPassageType | undefined => {
@@ -117,6 +124,7 @@ export const readPassageFile = (sp: SourceProject, sf: SourceFile): TPassageDto 
         exportName: src.exportName,
         params: src.params,
         docComment: readJsDoc(passageDocNode(src)) ?? '',
+        isReady: fields.isReady === true,
         ...(src.preamble.length > 0 ? { preamble: src.preamble.map((s) => s.getText()).join('\n') } : {}),
         ...(fields.execute !== undefined ? { execute: fields.execute as TFunctionDto } : {}),
     };

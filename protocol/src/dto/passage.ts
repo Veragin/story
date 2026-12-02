@@ -16,6 +16,8 @@ type TPassageBaseDto = TVersioned &
         preamble?: string;
         /** The JSDoc on the passage function: an author's note of what it should do (`''` for none). */
         docComment: string;
+        /** The author marked the passage finished; `false` when the source omits it. */
+        isReady: boolean;
         execute?: TFunctionDto;
     };
 
@@ -137,6 +139,6 @@ export type TCreatePassageBody = {
 };
 
 /** Omitted fields are left untouched. */
-export type TUpdatePassageBody = TVersionedBody & TPassageEditable & { docComment?: string };
+export type TUpdatePassageBody = TVersionedBody & TPassageEditable & { docComment?: string; isReady?: boolean };
 
 export type TDeletePassageBody = TVersionedBody;

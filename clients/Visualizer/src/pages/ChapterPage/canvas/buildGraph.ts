@@ -7,6 +7,7 @@ export type TGraphNode = {
     type: TPassageType;
     title: string;
     selfLoop: boolean;
+    isReady: boolean;
 };
 
 export type TGhostNode = {
@@ -79,6 +80,7 @@ export const buildGraph = (passages: TPassageDto[], edges: TPassageEdgeDto[]): T
                 type: p.type,
                 title: passageTitle(p),
                 selfLoop: selfLoops.has(p.passageId),
+                isReady: p.isReady,
             })
         )
         .sort((a, b) => a.id.localeCompare(b.id));

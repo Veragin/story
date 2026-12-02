@@ -16,6 +16,7 @@ import type { PassageEditorStore } from './PassageEditorStore';
 import { PassageAlerts } from './PassageAlerts';
 import { PassageFields } from './PassageFields';
 import { PassageHeading } from './PassageHeading';
+import { PassageReadyCheckbox } from './PassageReadyCheckbox';
 import type { TDiag, TPassageCreator } from './types';
 
 type TProps = {
@@ -70,6 +71,13 @@ export const PassageEditor = observer(
                                 tone="inherit"
                                 onClick={onEditSource}
                                 data-action="edit-source"
+                            />
+                            <PassageReadyCheckbox
+                                value={draft.isReady}
+                                disabled={store.resource.saving}
+                                onChange={(isReady) =>
+                                    edit((d) => (d.isReady = isReady))
+                                }
                             />
                         </>
                     }

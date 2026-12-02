@@ -9,11 +9,11 @@ import { isPassageDto } from '../../../domain/dtoGuards';
 import { mapDiagnostics, passageFieldPaths, type TDiagnosticIndex } from '../../../domain/diagnostics';
 
 const EDITABLE_FIELDS: Record<TPassageType, readonly string[]> = {
-    start: ['docComment', 'execute', 'description', 'nextPassageId'],
-    screen: ['docComment', 'execute', 'title', 'image', 'body'],
-    linear: ['docComment', 'execute', 'title', 'image', 'body', 'nextPassageId'],
-    redirect: ['docComment', 'execute', 'body'],
-    finish: ['docComment', 'execute', 'nextPassageId'],
+    start: ['docComment', 'isReady', 'execute', 'description', 'nextPassageId'],
+    screen: ['docComment', 'isReady', 'execute', 'title', 'image', 'body'],
+    linear: ['docComment', 'isReady', 'execute', 'title', 'image', 'body', 'nextPassageId'],
+    redirect: ['docComment', 'isReady', 'execute', 'body'],
+    finish: ['docComment', 'isReady', 'execute', 'nextPassageId'],
 };
 
 type TPassagePatch = Omit<TUpdatePassageBody, 'version'>;

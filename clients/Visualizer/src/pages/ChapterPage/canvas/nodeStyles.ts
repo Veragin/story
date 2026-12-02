@@ -1,4 +1,4 @@
-import type { TRectProps } from '../../../canvas';
+import type { TRectBadge, TRectProps } from '../../../canvas';
 import type { TGhostNode, TGraphEdge, TGraphNode } from './buildGraph';
 
 export type TGraphShapeData =
@@ -11,6 +11,8 @@ export const SELECTION_HIGHLIGHT = { color: '#ffd166', width: 3 };
 
 const REDIRECT_COLOR = '#b388ff';
 const MISSING_COLOR = '#ef5350';
+
+const NOT_READY_BADGE: TRectBadge = { color: '#ff9800', radius: 4, inset: 6 };
 
 const TYPE_FILL: Record<TGraphNode['type'], string> = {
     start: '#1f4d3a',
@@ -53,6 +55,7 @@ export const passageStyle = (node: TGraphNode) => ({
     label: `${node.title}${node.selfLoop ? '  ↻' : ''}`,
     fill: TYPE_FILL[node.type],
     stroke: { color: TYPE_BORDER[node.type], width: 2, screenWidth: true },
+    badge: node.isReady ? undefined : NOT_READY_BADGE,
     data: { kind: 'passage' as const, node },
 });
 

@@ -159,6 +159,7 @@ export const createChapterMock = (ctx: TMockContext, { entities }: TChapterMockO
                     exportName: `${startPassageLocalId}Passage`,
                     params: [],
                     docComment: '',
+                    isReady: false,
                     version: nextVersion(),
                     type: 'screen',
                     title: startPassageLocalId,
@@ -215,6 +216,7 @@ export const createChapterMock = (ctx: TMockContext, { entities }: TChapterMockO
                     exportName: `${localId}Passage`,
                     params: [],
                     docComment: '',
+                    isReady: false,
                     version: nextVersion(),
                 };
                 const passage: TPassageDto =

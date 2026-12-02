@@ -121,6 +121,10 @@ const editedPassageSource = (sp: SourceProject, file: SourceFile): TPassageSourc
     return src;
 };
 
+// not ready is the default, so the source drops the property instead of spelling out `false`
+const withoutDefaultReady = (body: Record<string, unknown>) =>
+    body.isReady === false ? { ...body, isReady: null } : body;
+
 const versionOf = (text: string | null | undefined) => (text ? hash(text) : null);
 
 export const updatePassage = ({ sp, bus }: TWriter, passageId: string, rawBody: TUpdatePassageBody) =>
@@ -139,7 +143,7 @@ export const updatePassage = ({ sp, bus }: TWriter, passageId: string, rawBody: 
             const file = s.edit(abs);
             const src = editedPassageSource(sp, file);
             const type = passageType(src) ?? 'screen';
-            applyPartial(src.obj, body, PASSAGE_FIELDS[type], file, {
+            applyPartial(src.obj, withoutDefaultReady(body), PASSAGE_FIELDS[type], file, {
                 skip: PASSAGE_DERIVED,
                 optional: PASSAGE_OPTIONAL[type],
             });

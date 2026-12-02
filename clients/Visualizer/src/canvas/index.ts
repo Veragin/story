@@ -24,7 +24,7 @@ export {
     type TRenderContext,
     type TShapeProps,
 } from './shapes/Shape';
-export { RectShape, type TRectEdge, type TRectProps } from './shapes/RectShape';
+export { RectShape, type TRectBadge, type TRectEdge, type TRectProps } from './shapes/RectShape';
 export { PolygonShape, type TPolygonProps } from './shapes/PolygonShape';
 export {
     LineShape,

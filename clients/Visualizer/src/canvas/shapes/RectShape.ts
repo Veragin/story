@@ -1,9 +1,11 @@
 import { pointInRect } from '../geometry';
 import { drawTextBlock } from '../text';
 import type { TPoint, TRect } from '../types';
-import { halfStrokeWidth, Shape, type TShapeProps } from './Shape';
+import { halfStrokeWidth, Shape, type TRenderContext, type TShapeProps } from './Shape';
 
 export type TRectEdge = 'left' | 'right' | 'top' | 'bottom';
+
+export type TRectBadge = { color: string; radius: number; inset: number };
 
 export type TRectProps<TData = unknown> = TShapeProps<TData> & {
     x: number;
@@ -11,6 +13,7 @@ export type TRectProps<TData = unknown> = TShapeProps<TData> & {
     width: number;
     height: number;
     cornerRadius?: number;
+    badge?: TRectBadge;
     resizeEdges?: TRectEdge[];
     minWidth?: number;
     minHeight?: number;
@@ -24,6 +27,7 @@ export class RectShape<TData = unknown> extends Shape<TData> {
     width: number;
     height: number;
     cornerRadius: number;
+    badge?: TRectBadge;
     resizeEdges: TRectEdge[];
     minWidth: number;
     minHeight: number;
@@ -36,6 +40,7 @@ export class RectShape<TData = unknown> extends Shape<TData> {
         this.width = props.width;
         this.height = props.height;
         this.cornerRadius = props.cornerRadius ?? 0;
+        this.badge = props.badge;
         this.resizeEdges = props.resizeEdges ?? [];
         this.minWidth = props.minWidth ?? 1;
         this.minHeight = props.minHeight ?? 1;
@@ -77,6 +82,19 @@ export class RectShape<TData = unknown> extends Shape<TData> {
 
     getOrigin(): TPoint {
         return { x: this.x, y: this.y };
+    }
+
+    draw(ctx: CanvasRenderingContext2D, rc: TRenderContext): void {
+        super.draw(ctx, rc);
+        if (!this.badge) return;
+        const { color, radius, inset } = this.badge;
+        ctx.save();
+        ctx.globalAlpha *= this.opacity;
+        ctx.beginPath();
+        ctx.arc(this.x + this.width - inset - radius, this.y + inset + radius, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.restore();
     }
 
     protected drawLabel(ctx: CanvasRenderingContext2D): void {

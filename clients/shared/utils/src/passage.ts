@@ -12,6 +12,7 @@ type TPassageBase<E extends string, Ch extends string> = {
     chapterId: E;
     characterId: Ch;
     id: string;
+    isReady?: boolean;
 
     /**
      * Runs once when the passage is entered, after its fields were evaluated: `condition`,
