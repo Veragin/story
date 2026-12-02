@@ -9,14 +9,14 @@ import {
     type TValue,
     type TValueRecord,
 } from '@story/protocol';
-import { FormValueEditor } from '../FormValueEditor';
 import {
     nestedDiagnostics,
     type TDiagnosticsOf,
 } from '../../../components/inputs/inputTypes';
+import { useExpandedRows } from '../../../components/list/useExpandedRows';
 import { useTypeContext } from '../../../domain/structure/structureContext';
-import { AddFieldRow } from './AddFieldRow';
-import { FormFields } from '../../../components/form/FormFields';
+import { CompactFieldRow } from './CompactFieldRow';
+import { CustomFieldAdder } from './CustomFieldAdder';
 
 type TProps = {
     value: TValueRecord;
@@ -40,14 +40,24 @@ export const ObjectFieldsView = observer(
         disabled,
     }: TProps) => {
         const context = useTypeContext();
+        const rows = useExpandedRows<string>();
         const known = new Set(fields.map((field) => field.key));
         const extraKeys = Object.keys(value).filter((key) => !known.has(key));
-        const setKey = (key: string) => (next: TValue | undefined) =>
-            onChange(
-                next === undefined
-                    ? withoutKey(value, key)
-                    : { ...value, [key]: next }
-            );
+        const setKey = (key: string) => (next: TValue) =>
+            onChange({ ...value, [key]: next });
+        const removeKey = (key: string) => () => {
+            rows.remap((open) => (open === key ? undefined : open));
+            onChange(withoutKey(value, key));
+        };
+        const rowProps = (key: string) => ({
+            fieldKey: key,
+            onChange: setKey(key),
+            diagnostics: diagnosticsOf(key),
+            diagnosticsOf: nestedDiagnostics(diagnosticsOf, key),
+            open: rows.isOpen(key),
+            onToggle: () => rows.toggle(key),
+            disabled,
+        });
         const shown = fields.filter(
             (field) => field.key in value || !field.optional
         );
@@ -56,76 +66,90 @@ export const ObjectFieldsView = observer(
         );
 
         return (
-            <FormFields>
+            <SGrid data-object-fields>
                 {shown.map((field) => (
-                    <FormValueEditor
+                    <CompactFieldRow
                         key={field.key}
-                        label={field.key}
+                        {...rowProps(field.key)}
                         type={field.type}
-                        value={value[field.key]}
-                        onChange={setKey(field.key)}
-                        optional={field.optional && !field.locked}
-                        helperText={field.description}
-                        diagnostics={diagnosticsOf(field.key)}
-                        diagnosticsOf={nestedDiagnostics(
-                            diagnosticsOf,
-                            field.key
-                        )}
-                        disabled={disabled}
+                        value={
+                            value[field.key] ?? typeDefault(field.type, context)
+                        }
+                        optional={field.optional}
+                        description={field.description}
+                        onRemove={
+                            field.optional && !field.locked
+                                ? removeKey(field.key)
+                                : undefined
+                        }
                     />
                 ))}
                 {extraKeys.map((key) => (
-                    <FormValueEditor
+                    <CompactFieldRow
                         key={key}
-                        label={key}
+                        {...rowProps(key)}
                         type={inferTypeRef(value[key])}
                         value={value[key]}
-                        onChange={setKey(key)}
-                        optional
                         warning={
                             allowCustomFields
                                 ? undefined
                                 : _('Not a field of this type')
                         }
-                        diagnostics={diagnosticsOf(key)}
-                        diagnosticsOf={nestedDiagnostics(diagnosticsOf, key)}
-                        disabled={disabled}
+                        onRemove={removeKey(key)}
                     />
                 ))}
                 {missingOptional.length > 0 && (
-                    <SChips>
-                        {missingOptional.map((field) => (
-                            <Chip
-                                key={field.key}
-                                size="small"
-                                variant="outlined"
-                                icon={<AddIcon fontSize="small" />}
-                                label={field.key}
-                                disabled={disabled}
-                                data-action="add-optional-field"
-                                data-key={field.key}
-                                onClick={() =>
-                                    setKey(field.key)(
-                                        typeDefault(field.type, context)
-                                    )
-                                }
-                            />
-                        ))}
-                    </SChips>
+                    <SSpan>
+                        <SChips>
+                            {missingOptional.map((field) => (
+                                <Chip
+                                    key={field.key}
+                                    size="small"
+                                    variant="outlined"
+                                    icon={<AddIcon fontSize="small" />}
+                                    label={field.key}
+                                    disabled={disabled}
+                                    data-action="add-optional-field"
+                                    data-key={field.key}
+                                    onClick={() =>
+                                        setKey(field.key)(
+                                            typeDefault(field.type, context)
+                                        )
+                                    }
+                                />
+                            ))}
+                        </SChips>
+                    </SSpan>
                 )}
                 {allowCustomFields && (
-                    <AddFieldRow
-                        existingKeys={[...known, ...extraKeys]}
-                        onAdd={(key, type) =>
-                            setKey(key)(typeDefault(type, context))
-                        }
-                        disabled={disabled}
-                    />
+                    <SSpan>
+                        <CustomFieldAdder
+                            existingKeys={[...known, ...extraKeys]}
+                            onAdd={(key, type) =>
+                                setKey(key)(typeDefault(type, context))
+                            }
+                            disabled={disabled}
+                        />
+                    </SSpan>
                 )}
-            </FormFields>
+            </SGrid>
         );
     }
 );
+
+const SGrid = styled('div')`
+    display: grid;
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+    column-gap: ${spacingCss(1)};
+    row-gap: ${spacingCss(0.5)};
+    align-items: start;
+    min-width: 0;
+`;
+
+const SSpan = styled('div')`
+    grid-column: 1 / -1;
+    min-width: 0;
+`;
 
 const SChips = styled('div')`
     display: flex;

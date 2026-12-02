@@ -9,12 +9,18 @@ import { FieldTypePicker } from '../../StructureEditor/FieldTypePicker';
 type TProps = {
     existingKeys: readonly string[];
     onAdd: (key: string, type: TTypeRef) => void;
+    onClose: () => void;
     disabled?: boolean;
 };
 
 const INITIAL_TYPE: TTypeRef = { t: 'string' };
 
-export const AddFieldRow = ({ existingKeys, onAdd, disabled }: TProps) => {
+export const AddFieldRow = ({
+    existingKeys,
+    onAdd,
+    onClose,
+    disabled,
+}: TProps) => {
     const [key, setKey] = useState('');
     const [type, setType] = useState<TTypeRef>(INITIAL_TYPE);
     const error = fieldKeyError(key, existingKeys);
@@ -22,7 +28,7 @@ export const AddFieldRow = ({ existingKeys, onAdd, disabled }: TProps) => {
     const add = () => {
         if (!canAdd) return;
         onAdd(key, type);
-        setKey('');
+        onClose();
     };
 
     return (
@@ -33,6 +39,7 @@ export const AddFieldRow = ({ existingKeys, onAdd, disabled }: TProps) => {
                 error={!!error}
                 helperText={error ?? undefined}
                 disabled={disabled}
+                autoFocus
                 placeholder={_('New field')}
                 slotProps={{
                     htmlInput: {
@@ -42,6 +49,7 @@ export const AddFieldRow = ({ existingKeys, onAdd, disabled }: TProps) => {
                 }}
                 onKeyDown={(e) => {
                     if (e.key === 'Enter') add();
+                    if (e.key === 'Escape') onClose();
                 }}
                 onChange={(e) => setKey(e.target.value.trim())}
             />

@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import { Link, styled } from '@mui/material';
-import { LabeledField, spacingCss } from '@story/ui';
+import { spacingCss } from '@story/ui';
+import { FormSection } from '../../components/form/FormSection';
 import type { TimelineStore } from './TimelineStore';
 
 type TProps = {
@@ -12,7 +13,7 @@ export const ChapterParents = observer(({ store, chapterId }: TProps) => {
     const parentIds = store.parentChapterIds(chapterId);
     if (parentIds.length === 0) return null;
     return (
-        <LabeledField label={_('Parent chapters')}>
+        <FormSection title={_('Parent chapters')}>
             <SList data-field="parents">
                 {parentIds.map((id) => (
                     <Link
@@ -29,7 +30,7 @@ export const ChapterParents = observer(({ store, chapterId }: TProps) => {
                     </Link>
                 ))}
             </SList>
-        </LabeledField>
+        </FormSection>
     );
 });
 

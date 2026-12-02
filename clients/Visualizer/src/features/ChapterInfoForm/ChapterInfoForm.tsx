@@ -1,17 +1,12 @@
-import { capitalize } from '@story/shared';
 import { observer } from 'mobx-react-lite';
+import { styled } from '@mui/material';
 import { useCallback, useMemo, useRef, type ReactNode } from 'react';
-import type {
-    TDataTypeDto,
-    TMaybeCode,
-    TTypeRef,
-    TValue,
-    TValueRecord,
-} from '@story/protocol';
 import { FormFields } from '../../components/form/FormFields';
-import { FormArrayEditor } from '../valueEditors/FormArrayEditor';
-import { DataTypeSection } from '../StructureEditor/DataTypeSection';
-import { FormObjectEditor } from '../valueEditors/FormObjectEditor';
+import { FormSection } from '../../components/form/FormSection';
+import { FieldDiagnostics } from '../../components/form/FieldDiagnostics';
+import { InlineRow } from '../../components/layout/InlineRow';
+import { ObjectEditor } from '../valueEditors/ObjectEditor/ObjectEditor';
+import { ObjectViewToggle } from '../valueEditors/ObjectEditor/ObjectViewToggle';
 import { FormMaybeCodeTimeRangeInput } from '../valueEditors/maybeCode/FormMaybeCodeTimeRangeInput';
 import { DescriptionInput } from '../../components/inputs/DescriptionInput';
 import {
@@ -19,60 +14,39 @@ import {
     nestedDiagnostics,
     type TDiagnosticsOf,
 } from '../../components/inputs/inputTypes';
-import {
-    StructureContext,
-    typeContextOf,
-    useStructureContext,
-    withoutRefOption,
-} from '../../domain/structure/structureContext';
-import {
-    isArrayOf,
-    isTextRecord,
-    toMaybeCode,
-} from '../../domain/values/valueSource';
-import { migrateInit, type TChapterInfoValue } from './chapterInfo';
+import type { TChapterInfoValue } from './chapterInfo';
 import { ChapterLocationField } from './ChapterLocationField';
+import { DataTypeSummary } from './DataTypeSummary';
+import { ChildChapters } from './ChildChapters/ChildChapters';
+import type { TNewChapter } from './ChildChapters/childChapterTypes';
 
 type TChapterInfoFormProps = {
     chapterId: string;
-    file: string;
     value: TChapterInfoValue;
     onChange: (value: TChapterInfoValue) => void;
     diagnostics?: TDiagnosticsOf;
     disabled?: boolean;
     parents?: ReactNode;
+    onOpenChapter?: (chapterId: string) => void;
+    onCreateChapter?: (chapter: TNewChapter) => Promise<void>;
+    onEditDataType: () => void;
 };
-
-const CHAPTER_REF = 'TChapter';
-
-const CHILD_TYPE: TTypeRef = {
-    t: 'object',
-    fields: [
-        {
-            key: 'chapterId',
-            type: { t: 'ref', name: CHAPTER_REF },
-            optional: false,
-        },
-        { key: 'condition', type: { t: 'string' }, optional: false },
-    ],
-};
-
-const isChildren = isArrayOf(isTextRecord(['chapterId', 'condition']));
 
 export const ChapterInfoForm = observer(
     ({
         chapterId,
-        file,
         value,
         onChange,
         diagnostics = noDiagnosticsOf,
         disabled,
         parents,
+        onOpenChapter,
+        onCreateChapter,
+        onEditDataType,
     }: TChapterInfoFormProps) => {
-        const structure = useStructureContext();
         // handlers read the latest props, so they stay stable and unchanged sections skip re-rendering
-        const latest = useRef({ value, onChange, structure });
-        latest.current = { value, onChange, structure };
+        const latest = useRef({ value, onChange });
+        latest.current = { value, onChange };
 
         const handlers = useMemo(() => {
             const setter =
@@ -81,34 +55,12 @@ export const ChapterInfoForm = observer(
                     const { value: current, onChange: change } = latest.current;
                     if (next !== undefined) change({ ...current, [key]: next });
                 };
-            const setChildren = setter('children');
-            const setInit = setter('init');
             return {
                 docComment: setter('docComment'),
                 location: setter('location'),
                 timeRange: setter('timeRange'),
-                children: (next: TValue[] = []) =>
-                    setChildren(toMaybeCode(next, isChildren)),
-                init: (next: TMaybeCode<TValueRecord> = {}) => setInit(next),
-                dataType: (
-                    dataType: TDataTypeDto,
-                    renames: Record<string, string>
-                ) => {
-                    const { value: current, onChange: change } = latest.current;
-                    change({
-                        ...current,
-                        dataType,
-                        init: dataType.fields
-                            ? migrateInit(
-                                  current.init,
-                                  current.dataType?.fields ?? [],
-                                  dataType.fields,
-                                  renames,
-                                  typeContextOf(latest.current.structure)
-                              )
-                            : current.init,
-                    });
-                },
+                children: setter('children'),
+                init: setter('init'),
             };
         }, []);
 
@@ -131,11 +83,9 @@ export const ChapterInfoForm = observer(
             () => nestedDiagnostics(diagnostics, 'init'),
             [diagnostics]
         );
-        const childStructure = useMemo(
-            () => withoutRefOption(structure, CHAPTER_REF, chapterId),
-            [structure, chapterId]
-        );
         const fields = value.dataType?.fields;
+        const initDiagnostics = diagnostics('init');
+        const initLabel = _('Initial data');
 
         return (
             <FormFields>
@@ -145,57 +95,84 @@ export const ChapterInfoForm = observer(
                     disabled={disabled}
                     minRows={6}
                 />
-                <ChapterLocationField
-                    value={value.location}
-                    onChange={handlers.location}
-                    diagnostics={diagnostics('location')}
-                    disabled={disabled}
-                />
-                <FormMaybeCodeTimeRangeInput
-                    label={_('Time range')}
-                    helperText={_('day.month. hour:minute')}
-                    value={value.timeRange}
-                    onChange={handlers.timeRange}
-                    endHasError={timeRangeEndHasError}
-                    diagnostics={timeRangeDiagnostics}
-                    disabled={disabled}
-                    dataField="timeRange"
-                />
-                {parents}
-                <StructureContext.Provider value={childStructure}>
-                    <FormArrayEditor
-                        label={_('Child chapters')}
-                        itemType={CHILD_TYPE}
-                        value={value.children}
-                        onChange={handlers.children}
-                        diagnostics={diagnostics('children')}
-                        diagnosticsOf={childrenDiagnosticsOf}
+                <SWrapRow>
+                    <ChapterLocationField
+                        value={value.location}
+                        onChange={handlers.location}
+                        diagnostics={diagnostics('location')}
                         disabled={disabled}
-                        dataField="children"
                     />
-                </StructureContext.Provider>
-                <FormObjectEditor
-                    label={_('Init')}
-                    value={value.init}
-                    onChange={handlers.init}
-                    fields={fields}
-                    // without a known data type the keys are free, typed by their values
-                    allowCustomFields={!fields}
-                    diagnostics={diagnostics('init')}
-                    diagnosticsOf={initDiagnosticsOf}
+                    <FormMaybeCodeTimeRangeInput
+                        label={_('Time range')}
+                        helperText={_('day.month. hour:minute')}
+                        value={value.timeRange}
+                        onChange={handlers.timeRange}
+                        endHasError={timeRangeEndHasError}
+                        diagnostics={timeRangeDiagnostics}
+                        disabled={disabled}
+                        dataField="timeRange"
+                    />
+                </SWrapRow>
+                {parents}
+                <ChildChapters
+                    chapterId={chapterId}
+                    value={value.children}
+                    onChange={handlers.children}
+                    diagnostics={diagnostics('children')}
+                    diagnosticsOf={childrenDiagnosticsOf}
                     disabled={disabled}
-                    dataField="init"
+                    onOpenChapter={onOpenChapter}
+                    onCreateChapter={onCreateChapter}
                 />
-                <DataTypeSection
-                    value={value.dataType}
-                    onChange={handlers.dataType}
-                    newName={`T${capitalize(chapterId)}ChapterData`}
-                    file={file}
-                    diagnostics={diagnostics('dataType')}
-                    disabled={disabled}
-                    dataField="dataType"
+                <FormSection
+                    title={initLabel}
+                    actions={
+                        <ObjectViewToggle
+                            value={value.init}
+                            onChange={handlers.init}
+                            disabled={disabled}
+                            ariaLabel={initLabel}
+                        />
+                    }
+                >
+                    <ObjectEditor
+                        value={value.init}
+                        onChange={handlers.init}
+                        fields={fields}
+                        // without a known data type the keys are free, typed by their values
+                        allowCustomFields={!fields}
+                        hasError={initDiagnostics.length > 0}
+                        diagnosticsOf={initDiagnosticsOf}
+                        hideViewToggle
+                        disabled={disabled}
+                        ariaLabel={initLabel}
+                        dataField="init"
+                    />
+                    <FieldDiagnostics diagnostics={initDiagnostics} />
+                </FormSection>
+                <FormSection
+                    title={_('Data type')}
+                    actions={
+                        <DataTypeSummary
+                            value={value.dataType}
+                            diagnostics={diagnostics('dataType')}
+                            onEdit={onEditDataType}
+                            disabled={disabled}
+                        />
+                    }
                 />
             </FormFields>
         );
     }
 );
+
+const SWrapRow = styled(InlineRow)`
+    flex-wrap: wrap;
+    & > :first-child {
+        flex: 1 1 180px;
+    }
+    & > :last-child {
+        flex: 1 1 280px;
+        min-width: 0;
+    }
+`;

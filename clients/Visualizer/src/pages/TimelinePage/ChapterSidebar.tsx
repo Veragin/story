@@ -12,12 +12,14 @@ import { SidebarHeading } from '../../components/layout/SidebarHeading';
 import { SidebarMeta } from '../../components/layout/SidebarMeta';
 import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SidebarToolbar } from '../../components/layout/SidebarToolbar';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
+import { isCode } from '@story/protocol';
 import { useModules } from '../../app/useModules';
 import { saveSideDrawerWidth, savedSideDrawerWidth } from '../../shell';
 import { ChapterInfoAlerts } from '../../features/ChapterInfoForm/ChapterInfoAlerts';
 import { ChapterInfoEditorForm } from '../../features/ChapterInfoForm/ChapterInfoEditorForm';
 import { useChapterInfoEditor } from '../../features/ChapterInfoForm/useChapterInfoEditor';
+import type { TChildChapterActions } from '../../features/ChapterInfoForm/ChildChapters/childChapterTypes';
 import type { TimelineStore } from './TimelineStore';
 import { ChapterParents } from './ChapterParents';
 
@@ -31,6 +33,28 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
     useEffect(() => structure.start(), [structure]);
     const editor = useChapterInfoEditor(chapterId);
     const title = store.chapterTitle(chapterId);
+    const childActions = useMemo<TChildChapterActions>(
+        () => ({
+            open: (id) => store.uiState.select({ kind: 'chapter', id }),
+            create: async ({ chapterId: id, title: childTitle }) => {
+                const location = store.chapters.get(chapterId)?.location;
+                const created = await store.createChapter(
+                    {
+                        chapterId: id,
+                        title: childTitle,
+                        location:
+                            location === undefined || isCode(location)
+                                ? (store.project?.locations[0]?.id ?? '')
+                                : location,
+                        start: store.chapterRange(chapterId)?.end ?? 0,
+                    },
+                    { select: false }
+                );
+                return created.chapterId;
+            },
+        }),
+        [store, chapterId]
+    );
 
     return (
         <SideDrawer
@@ -97,6 +121,7 @@ export const ChapterSidebar = observer(({ store, chapterId }: TProps) => {
                     parents={
                         <ChapterParents store={store} chapterId={chapterId} />
                     }
+                    childActions={childActions}
                 />
             </Sidebar>
         </SideDrawer>

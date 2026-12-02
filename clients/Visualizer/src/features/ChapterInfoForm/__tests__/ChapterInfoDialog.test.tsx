@@ -3,6 +3,8 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../../core/http/ApiError';
 import { ModulesContext } from '../../../app/useModules';
+import { modals } from '../../../shell/modals';
+import { ModalHost } from '../../../shell/ModalHost';
 import {
     $,
     $$,
@@ -28,17 +30,10 @@ describe('ChapterInfoDialog', () => {
         await mountAsync(
             <ModulesContext.Provider value={stores.modules}>
                 <ChapterInfoDialog chapterId={chapterId} onClose={onClose} />
+                <ModalHost />
             </ModulesContext.Provider>
         );
         await act(settle);
-    };
-
-    const saveButton = () => {
-        const button = $$<HTMLButtonElement>('button').find(
-            (b) => b.textContent === 'Save'
-        );
-        if (!button) throw new Error('No Save button');
-        return button;
     };
 
     beforeEach(() => {
@@ -47,7 +42,18 @@ describe('ChapterInfoDialog', () => {
         onClose = vi.fn();
     });
 
+    const buttonLabelled = (label: string) => {
+        const button = $$<HTMLButtonElement>('button').find(
+            (b) => b.textContent === label
+        );
+        if (!button) throw new Error(`No ${label} button`);
+        return button;
+    };
+    const saveButton = () => buttonLabelled('Save');
+    const INIT = '[data-form-section="Initial data"]';
+
     afterEach(() => {
+        act(() => modals.closeAll());
         unmount();
         stores.release();
     });
@@ -58,21 +64,25 @@ describe('ChapterInfoDialog', () => {
             (el) => el.dataset.formField
         );
         expect(labels).toEqual(
-            expect.arrayContaining([
-                'Location',
-                'Time range',
-                'Child chapters',
-                'Init',
-            ])
+            expect.arrayContaining(['Location', 'Time range'])
         );
-        expect(get('[data-form-section="dataType"]').textContent).toContain(
-            'TKingdomChapterData'
+        expect(labels).not.toContain('Init');
+        expect(
+            $$('[data-form-section]').map((el) => el.dataset.formSection)
+        ).toEqual(['Child chapters', 'Initial data', 'Data type']);
+        expect(
+            get('[data-form-section="Data type"] [data-data-type-summary]')
+        ).toBeTruthy();
+        expect(get('[data-data-type-summary]').textContent).toContain(
+            'TKingdomChapterData · 1 field'
         );
+        expect($('[data-form-section="dataType"]')).toBeNull();
         expect($('[data-field="title"]')).toBeNull();
         expect($('[data-field="description"]')).toBeNull();
         expect(
-            get('[data-form-field="Init"] [data-form-field="mojePromena"]')
+            get(`${INIT} > :first-child [data-action="show-code"]`)
         ).toBeTruthy();
+        expect(get(`${INIT} [data-form-field="mojePromena"]`)).toBeTruthy();
         expect(
             get<HTMLInputElement>('[data-field="timeRange.start"]').value
         ).toBe('2.1. 8:00');
@@ -113,20 +123,22 @@ describe('ChapterInfoDialog', () => {
         );
     });
 
-    it('fills a new required data-type field into init and saves both', async () => {
+    it('data type dialog opens and edits migrate init', async () => {
         await open('wedding');
+        click('[data-action="edit-data-type"]');
         click(
             '[data-form-section="dataType"] [data-action="add-structure-field"]'
         );
         await flush();
-        expect(
-            get('[data-form-field="Init"] [data-form-field="field"]')
-        ).toBeTruthy();
+        expect(get(`${INIT} [data-form-field="field"]`)).toBeTruthy();
         typeInto(get<HTMLInputElement>('[data-field="field-key"]'), 'mood');
         await flush();
-        expect(
-            $('[data-form-field="Init"] [data-form-field="field"]')
-        ).toBeNull();
+        expect($(`${INIT} [data-form-field="field"]`)).toBeNull();
+        expect(get('[data-data-type-summary]').textContent).toContain(
+            'TWeddingChapterData · 1 field'
+        );
+        act(() => buttonLabelled('Done').click());
+        expect($('[data-form-section="dataType"]')).toBeNull();
         act(() => saveButton().click());
         await act(settle);
         const saved = await stores.modules.chapter.getChapter('wedding');
@@ -134,16 +146,28 @@ describe('ChapterInfoDialog', () => {
         expect(saved.dataType?.fields?.map((f) => f.key)).toEqual(['mood']);
     });
 
-    it('offers the other chapters as children, never itself', async () => {
+    it('edits the children without chapter navigation or creation', async () => {
         await open('kingdom');
-        click('[data-form-field="Child chapters"] [data-action="add-item"]');
+        expect(get('[data-child="village"]').textContent).toContain('Village');
+        expect($('[data-action="open-child"]')).toBeNull();
+
+        const add = get<HTMLInputElement>('input[data-field="children.add"]');
+        typeInto(add, 'Castle gate');
+        expect($('[data-create]')).toBeNull();
+        typeInto(add, '');
+        const offered = $$('[data-option]').map((li) => li.dataset.option);
+        expect(offered).not.toContain('kingdom');
+        expect(offered).not.toContain('village');
+        click('[data-option="wedding"]');
         await flush();
-        const ids = $$<HTMLInputElement>(
-            '[data-form-field="Child chapters"] input'
-        )
-            .map((el) => el.value)
-            .filter((v) => v !== '');
-        expect(ids).not.toContain('kingdom');
+        act(() => saveButton().click());
+        await act(settle);
+        expect(
+            (await stores.modules.chapter.getChapter('kingdom')).children
+        ).toEqual([
+            { condition: 'asdasd', chapterId: 'village' },
+            { condition: '', chapterId: 'wedding' },
+        ]);
     });
 
     it('shows save diagnostics at the nested init field and the rest above the form', async () => {

@@ -79,6 +79,4 @@ const SObject = styled('div')`
     gap: ${spacingCss(0.5)};
     min-width: 0;
     width: 100%;
-    padding-left: ${spacingCss(1)};
-    border-left: 2px solid ${({ theme }) => theme.palette.border.subtle};
 `;

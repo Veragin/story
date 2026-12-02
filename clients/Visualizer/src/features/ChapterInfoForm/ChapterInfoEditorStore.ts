@@ -1,5 +1,11 @@
 import { makeAutoObservable, runInAction } from 'mobx';
-import type { TChapterDto, TDiagnosticDto } from '@story/protocol';
+import {
+    isCode,
+    type TChapterDto,
+    type TDataTypeDto,
+    type TDiagnosticDto,
+    type TTypeDefaultContext,
+} from '@story/protocol';
 import { deepEqual } from '@story/shared';
 import type { TModules } from '../../app/useModules';
 import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
@@ -9,7 +15,13 @@ import { DraftResource } from '../../core/DraftResource/DraftResource';
 import { NO_DIAGNOSTICS } from '../../components/inputs/inputTypes';
 import { isChapterDto } from '../../domain/dtoGuards';
 import { mapDiagnostics, type TDiagnosticIndex } from '../../domain/diagnostics';
-import { CHAPTER_INFO_FIELDS, chapterFieldPaths, chapterInfoOf, type TChapterInfoValue } from './chapterInfo';
+import {
+    CHAPTER_INFO_FIELDS,
+    chapterFieldPaths,
+    chapterInfoOf,
+    migrateInit,
+    type TChapterInfoValue,
+} from './chapterInfo';
 import { Subscriptions } from '../../core/events/Subscriptions';
 
 const NO_DIAGNOSTIC_INDEX: TDiagnosticIndex = { byField: new Map(), unmapped: [] };
@@ -109,6 +121,25 @@ export class ChapterInfoEditorStore {
     save(): Promise<boolean> {
         if (!this.resource.dirty) return Promise.resolve(true);
         return this.resource.save();
+    }
+
+    setDataType(dataType: TDataTypeDto, renames: Record<string, string>, types: TTypeDefaultContext) {
+        const draft = this.resource.draft;
+        if (!draft) return;
+        this.resource.edit({
+            ...draft,
+            dataType,
+            init: dataType.fields
+                ? migrateInit(draft.init, draft.dataType?.fields ?? [], dataType.fields, renames, types)
+                : draft.init,
+        });
+    }
+
+    addCreatedChild(chapterId: string): Promise<boolean> {
+        const draft = this.resource.draft;
+        if (!draft || isCode(draft.children)) return Promise.resolve(false);
+        this.resource.edit({ ...draft, children: [...draft.children, { chapterId, condition: '' }] });
+        return this.save();
     }
 
     discard() {

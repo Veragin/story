@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { isCode, type TLinkDto, type TMaybeCode } from '@story/protocol';
 import { CodeBlock } from './CodeBlock';
 import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
@@ -8,6 +7,10 @@ import { linkHasDiagnostics } from './linkSummary';
 import { LinkSummary } from './LinkSummary';
 import { replaceAt } from './listUtils';
 import { SAddButton, SLink } from './styles';
+import {
+    indexAfterRemoving,
+    useExpandedRows,
+} from '../../../components/list/useExpandedRows';
 import type { TDiag, TOptionsProps } from './types';
 
 type TProps = TOptionsProps & {
@@ -26,7 +29,7 @@ export const Links = ({
     itemOptions,
     passageCreator,
 }: TProps) => {
-    const [open, setOpen] = useState<ReadonlySet<number>>(() => new Set());
+    const rows = useExpandedRows<number>();
     if (value === undefined) {
         return (
             <SAddButton
@@ -49,34 +52,20 @@ export const Links = ({
         );
     }
     const add = () => {
-        setOpen((o) => new Set(o).add(value.length));
+        rows.expand(value.length);
         onChange([...value, { text: '', passageId: '' }]);
     };
     const remove = (j: number) => {
-        // the open set is keyed by index: the links after `j` move up by one
-        setOpen(
-            (o) =>
-                new Set(
-                    [...o]
-                        .filter((k) => k !== j)
-                        .map((k) => (k > j ? k - 1 : k))
-                )
-        );
+        rows.remap(indexAfterRemoving(j));
         onChange(value.filter((_x, k) => k !== j));
     };
-    const toggle = (j: number) =>
-        setOpen((o) => {
-            const next = new Set(o);
-            if (!next.delete(j)) next.add(j);
-            return next;
-        });
     return (
         <FormSection title={_('Links')}>
             <DiagnosticsList diagnostics={diag(path)} />
             {value.map((link, j) => {
                 const linkPath = `${path}.${j}`;
                 const hasError = linkHasDiagnostics(diag, linkPath);
-                const expanded = hasError || open.has(j);
+                const expanded = hasError || rows.isOpen(j);
                 return (
                     <SLink
                         key={j}
@@ -87,7 +76,7 @@ export const Links = ({
                             itemOptions={itemOptions}
                             expanded={expanded}
                             hasError={hasError}
-                            onToggle={() => toggle(j)}
+                            onToggle={() => rows.toggle(j)}
                             onRemove={() => remove(j)}
                         />
                         {expanded && (

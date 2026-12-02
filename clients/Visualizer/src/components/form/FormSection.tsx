@@ -6,7 +6,7 @@ import { FormFields } from './FormFields';
 type TProps = {
     title: string;
     actions?: ReactNode;
-    children: ReactNode;
+    children?: ReactNode;
 };
 
 export const FormSection = ({ title, actions, children }: TProps) => (
@@ -17,7 +17,7 @@ export const FormSection = ({ title, actions, children }: TProps) => (
             </Typography>
             {actions}
         </SHeader>
-        <FormFields>{children}</FormFields>
+        {children !== undefined && <FormFields>{children}</FormFields>}
     </SSection>
 );
 

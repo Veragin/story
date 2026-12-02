@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import { styled } from '@mui/material';
+import { spacingCss } from '@story/ui';
 import { AddButton } from '../../components/buttons/AddButton';
 import {
     inferTypeRef,
     isCode,
+    isValueRecord,
     typeDefault,
     type TMaybeCode,
     type TTypeRef,
@@ -88,7 +90,12 @@ export const ArrayEditor = ({
                 const change = (next: TValue) => rows.set(index, next);
                 return (
                     <InlineRow key={rows.keys[index]} role="listitem">
-                        <div>
+                        <SItem
+                            data-record={
+                                (!renderItem && isValueRecord(item)) ||
+                                undefined
+                            }
+                        >
                             {renderItem ? (
                                 renderItem(item, change, index)
                             ) : (
@@ -107,7 +114,7 @@ export const ArrayEditor = ({
                                     disabled={disabled}
                                 />
                             )}
-                        </div>
+                        </SItem>
                         <RowActions
                             index={index}
                             count={items.length}
@@ -132,4 +139,11 @@ export const ArrayEditor = ({
 
 const SAdd = styled('div')`
     display: flex;
+`;
+
+const SItem = styled('div')`
+    &[data-record] {
+        padding-left: ${spacingCss(1)};
+        border-left: 2px solid ${({ theme }) => theme.palette.border.subtle};
+    }
 `;

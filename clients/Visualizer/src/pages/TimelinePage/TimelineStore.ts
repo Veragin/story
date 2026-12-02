@@ -271,7 +271,10 @@ export class TimelineStore implements ITimelineEditsHost {
         }
     };
 
-    createChapter = async (body: { chapterId: string; location: string; start: number; title?: string }) => {
+    createChapter = async (
+        body: { chapterId: string; location: string; start: number; title?: string },
+        { select = true }: { select?: boolean } = {}
+    ) => {
         const start = Math.round(body.start);
         const dto = await this.chapterModule.createChapter({
             chapterId: body.chapterId,
@@ -281,7 +284,7 @@ export class TimelineStore implements ITimelineEditsHost {
         });
         runInAction(() => {
             this.chapters.set(dto.chapterId, dto);
-            this.uiState.select({ kind: 'chapter', id: dto.chapterId });
+            if (select) this.uiState.select({ kind: 'chapter', id: dto.chapterId });
         });
         void this.reconcileProject();
         return dto;

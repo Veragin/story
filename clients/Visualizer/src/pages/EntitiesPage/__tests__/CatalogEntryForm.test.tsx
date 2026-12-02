@@ -100,6 +100,7 @@ describe('CatalogEntryForm', () => {
             ).values.stats
         ).toEqual({ strength: 0 });
         const stats = '[data-form-field="stats"]';
+        click(`${stats} [data-action="toggle-field"]`);
         expect(document.querySelector(`${stats} [data-add-field]`)).toBeNull();
         typeInto(
             get<HTMLInputElement>(`${stats} input[aria-label="strength"]`),

@@ -1,10 +1,17 @@
 import '@story/shared'; // installs the global `_`
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { TFieldDesc, TMaybeCode, TValueRecord } from '@story/protocol';
+import type {
+    TDiagnosticDto,
+    TFieldDesc,
+    TMaybeCode,
+    TValueRecord,
+} from '@story/protocol';
 import { ObjectEditor } from '../ObjectEditor/ObjectEditor';
 import {
     $,
+    $$,
     click,
+    fire,
     get,
     mount,
     selectOption,
@@ -12,6 +19,7 @@ import {
     unmount,
 } from '../../../test-utils/dom';
 import { Controlled, InStructure } from '../../../test-utils/harness';
+import type { TDiagnosticsOf } from '../../../components/inputs/inputTypes';
 
 const FIELDS: TFieldDesc[] = [
     { key: 'health', type: { t: 'number' }, optional: false },
@@ -24,13 +32,27 @@ const FIELDS: TFieldDesc[] = [
     { key: 'mood', type: { t: 'literal', name: 'TMood' }, optional: true },
 ];
 
+const STATS: TFieldDesc = {
+    key: 'stats',
+    type: { t: 'struct', name: 'TStats' },
+    optional: true,
+};
+
+const diagnostic = (message: string): TDiagnosticDto => ({
+    file: 'f.ts',
+    line: 1,
+    column: 1,
+    message,
+});
+
 describe('ObjectEditor', () => {
     afterEach(unmount);
 
     const render = (
         initial: TMaybeCode<TValueRecord>,
         fields?: TFieldDesc[],
-        allowCustomFields?: boolean
+        allowCustomFields?: boolean,
+        diagnosticsOf?: TDiagnosticsOf
     ) => {
         const onChange = vi.fn();
         mount(
@@ -42,6 +64,7 @@ describe('ObjectEditor', () => {
                             onChange={change}
                             fields={fields}
                             allowCustomFields={allowCustomFields}
+                            diagnosticsOf={diagnosticsOf}
                             ariaLabel="Init"
                         />
                     )}
@@ -54,6 +77,101 @@ describe('ObjectEditor', () => {
     const CODE = 'textarea[aria-label="Init code"]';
     const showInputs = () =>
         get<HTMLButtonElement>('[data-action="show-inputs"]');
+    const rowKeys = (scope = '') =>
+        $$(`${scope} [data-object-fields] > [data-form-field]`).map(
+            (row) => row.dataset.formField
+        );
+    const toggleOf = (key: string) =>
+        get<HTMLButtonElement>(
+            `[data-form-field="${key}"] [data-action="toggle-field"]`
+        );
+
+    it('lays the fields out as key | input rows, one per present or required field', () => {
+        render({ health: 10, location: 'forest', energy: 2 }, FIELDS);
+        expect(rowKeys()).toEqual(['health', 'location', 'energy']);
+        const line = get('[data-form-field="health"]').firstElementChild;
+        expect(line?.children).toHaveLength(2);
+        expect(line?.children[0]?.textContent).toBe('health');
+        expect(
+            line?.children[1]?.querySelector<HTMLInputElement>(
+                'input[aria-label="health"]'
+            )?.value
+        ).toBe('10');
+        expect($('[data-form-field="mood"]')).toBeNull();
+        expect(
+            $('[data-action="add-optional-field"][data-key="mood"]')
+        ).toBeTruthy();
+    });
+
+    it('shows a nested value as a summary and edits it once expanded', () => {
+        const onChange = render(
+            { health: 1, location: 'forest', stats: { strength: 2 } },
+            [...FIELDS, STATS]
+        );
+        const stats = '[data-form-field="stats"]';
+        expect(toggleOf('stats').textContent).toBe('{ 1 field }');
+        expect(toggleOf('stats').getAttribute('aria-expanded')).toBe('false');
+        expect($(`${stats} input[aria-label="strength"]`)).toBeNull();
+
+        click(`${stats} [data-action="toggle-field"]`);
+        expect(toggleOf('stats').getAttribute('aria-expanded')).toBe('true');
+        expect(rowKeys(stats)).toEqual(['strength']);
+        typeInto(
+            get<HTMLInputElement>(`${stats} input[aria-label="strength"]`),
+            '5'
+        );
+        expect(onChange).toHaveBeenLastCalledWith({
+            health: 1,
+            location: 'forest',
+            stats: { strength: 5 },
+        });
+
+        click(`${stats} [data-action="toggle-field"]`);
+        expect($(`${stats} input[aria-label="strength"]`)).toBeNull();
+    });
+
+    it('summarises a nested array by its item count', () => {
+        render({ tags: ['a', 'b'] });
+        expect(toggleOf('tags').textContent).toBe('[ 2 items ]');
+        click('[data-form-field="tags"] [data-action="toggle-field"]');
+        expect($$('[data-form-field="tags"] [role="listitem"]')).toHaveLength(
+            2
+        );
+    });
+
+    it('keeps a nested value with diagnostics open, with the diagnostic at its field', () => {
+        render(
+            { health: 1, location: 'forest', stats: { strength: 2 } },
+            [...FIELDS, STATS],
+            undefined,
+            (path) =>
+                path === 'stats.strength' ? [diagnostic('Too strong')] : []
+        );
+        const strength =
+            '[data-form-field="stats"] [data-form-field="strength"]';
+        expect(toggleOf('stats').getAttribute('aria-expanded')).toBe('true');
+        expect(toggleOf('stats').disabled).toBe(true);
+        expect(get(`${strength} [data-diagnostics]`).textContent).toContain(
+            'Too strong'
+        );
+        expect($('[data-form-field="health"] [data-diagnostics]')).toBeNull();
+    });
+
+    it('shows the diagnostics of a field on a line under its row', () => {
+        render({ health: 1, location: 'forest' }, FIELDS, undefined, (path) =>
+            path === 'health' ? [diagnostic('Not a number')] : []
+        );
+        const row = get('[data-form-field="health"]');
+        const diagnostics = get(
+            '[data-form-field="health"] [data-diagnostics]'
+        );
+        expect(diagnostics.textContent).toContain('Not a number');
+        expect(diagnostics.parentElement?.parentElement).toBe(row);
+        expect(row.firstElementChild?.contains(diagnostics)).toBe(false);
+        expect(
+            get('[data-form-field="health"] input').getAttribute('aria-invalid')
+        ).toBe('true');
+    });
 
     it('round-trips inputs → code → inputs without losing the values', () => {
         const initial = { health: 10, location: 'forest' };
@@ -163,6 +281,8 @@ describe('ObjectEditor', () => {
         });
 
         const stats = '[data-form-field="stats"]';
+        click(`${stats} [data-action="toggle-field"]`);
+        expect($(`${stats} [data-action="show-add-field"]`)).toBeNull();
         expect($(`${stats} [data-add-field]`)).toBeNull();
         expect($(`${stats} [data-action="show-code"]`)).toBeNull();
         typeInto(
@@ -204,6 +324,8 @@ describe('ObjectEditor', () => {
         expect(get<HTMLInputElement>('input[aria-label="name"]').value).toBe(
             'Axe'
         );
+        expect($('[data-add-field]')).toBeNull();
+        click('[data-action="show-add-field"]');
         const key = get<HTMLInputElement>('input[aria-label="New field name"]');
         typeInto(key, 'name');
         expect(document.body.textContent).toContain('Already there');
@@ -220,5 +342,40 @@ describe('ObjectEditor', () => {
         expect(get<HTMLInputElement>('input[aria-label="damage"]').value).toBe(
             '0'
         );
+        expect($('[data-add-field]')).toBeNull();
+    });
+
+    const press = (key: string) =>
+        fire(
+            get('input[aria-label="New field name"]'),
+            new KeyboardEvent('keydown', { key, bubbles: true })
+        );
+
+    it('adds a custom field on Enter and closes the row', () => {
+        const onChange = render({ name: 'Axe' });
+        click('[data-action="show-add-field"]');
+        typeInto(
+            get<HTMLInputElement>('input[aria-label="New field name"]'),
+            'weight'
+        );
+        press('Enter');
+        expect(onChange).toHaveBeenLastCalledWith({ name: 'Axe', weight: '' });
+        expect($('[data-add-field]')).toBeNull();
+        expect(rowKeys()).toEqual(['name', 'weight']);
+    });
+
+    it('keeps the row open on Enter while the key is invalid, and closes it on Escape', () => {
+        const onChange = render({ name: 'Axe' });
+        click('[data-action="show-add-field"]');
+        typeInto(
+            get<HTMLInputElement>('input[aria-label="New field name"]'),
+            'name'
+        );
+        press('Enter');
+        expect($('[data-add-field]')).toBeTruthy();
+        press('Escape');
+        expect($('[data-add-field]')).toBeNull();
+        expect(onChange).not.toHaveBeenCalled();
+        expect(get('[data-action="show-add-field"]')).toBeTruthy();
     });
 });
