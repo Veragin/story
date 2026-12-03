@@ -20,7 +20,6 @@ const isTimelineCamera = (v: unknown): v is TTimelineCamera =>
 
 export class TimelineUiState {
     pps: number;
-    showConnections: boolean;
     showTriggers: boolean;
     characterId: string | null;
     selected: TTimelineSelection;
@@ -33,7 +32,6 @@ export class TimelineUiState {
         this.isChapterVisible = isChapterVisible;
         const toggles = { ...DEFAULT_TOGGLES, ...getUiState<Partial<TTimelineToggles>>(UI_KEYS.toggles, {}) };
         this.pps = clampPxPerSecond(Number(toggles.pps) || DEFAULT_PX_PER_SECOND);
-        this.showConnections = toggles.showConnections !== false;
         this.showTriggers = toggles.showTriggers !== false;
         this.characterId = typeof toggles.characterId === 'string' ? toggles.characterId : null;
         this.selected = getUiState<TTimelineSelection>(UI_KEYS.selected, null);
@@ -63,11 +61,6 @@ export class TimelineUiState {
     isSelected = (kind: NonNullable<TTimelineSelection>['kind'], id: string) =>
         this.selected?.kind === kind && this.selected.id === id;
 
-    toggleConnections = () => {
-        this.showConnections = !this.showConnections;
-        this.saveToggles();
-    };
-
     toggleTriggers = () => {
         this.showTriggers = !this.showTriggers;
         if (!this.showTriggers && this.selected?.kind === 'trigger') this.select(null);
@@ -95,7 +88,6 @@ export class TimelineUiState {
 
     private saveToggles() {
         setUiState<TTimelineToggles>(UI_KEYS.toggles, {
-            showConnections: this.showConnections,
             showTriggers: this.showTriggers,
             characterId: this.characterId,
             pps: this.pps,

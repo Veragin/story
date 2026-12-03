@@ -25,7 +25,6 @@ export type TTimelineStoreOptions = {
 };
 
 export type TTimelineToggles = {
-    showConnections: boolean;
     showTriggers: boolean;
     characterId: string | null;
     pps: number;
@@ -59,7 +58,6 @@ export const UI_KEYS = {
 } as const;
 
 export const DEFAULT_TOGGLES: TTimelineToggles = {
-    showConnections: true,
     showTriggers: true,
     characterId: null,
     pps: DEFAULT_PX_PER_SECOND,

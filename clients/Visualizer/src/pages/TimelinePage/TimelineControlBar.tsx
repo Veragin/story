@@ -1,6 +1,5 @@
 import { observer } from 'mobx-react-lite';
 import { styled, ToggleButton, Tooltip } from '@mui/material';
-import AccountTreeIcon from '@mui/icons-material/AccountTree';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import { spacingCss } from '@story/ui';
 import { AddButton } from '../../components/buttons/AddButton';
@@ -43,22 +42,6 @@ export const TimelineControlBar = observer(({ store, onAdd }: TProps) => {
                     disabled={store.status !== 'ready'}
                     onClick={onAdd}
                 />
-                <Tooltip
-                    title={
-                        uiState.showConnections
-                            ? _('Hide connections')
-                            : _('Show connections')
-                    }
-                >
-                    <ToggleButton
-                        value="showConnections"
-                        size="small"
-                        selected={uiState.showConnections}
-                        onChange={uiState.toggleConnections}
-                    >
-                        <AccountTreeIcon fontSize="small" />
-                    </ToggleButton>
-                </Tooltip>
                 <Tooltip
                     title={
                         uiState.showTriggers

@@ -118,7 +118,6 @@ export class TimelineView {
         const chapters = chapterModels(store);
         const triggers = triggerModels(store);
         const connections = store.connections;
-        const showConnections = store.uiState.showConnections;
         const selected = store.uiState.selected;
         void store.revision;
 
@@ -128,7 +127,7 @@ export class TimelineView {
         runInAction(() => {
             this.shapes.applyChapters(chapters);
             this.shapes.applyTriggers(triggers);
-            this.shapes.applyConnections(connections, showConnections);
+            this.shapes.applyConnections(connections);
             this.shapes.applySelection(this.selection, selected);
         });
 

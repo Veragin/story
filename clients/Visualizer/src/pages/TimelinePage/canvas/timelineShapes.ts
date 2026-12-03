@@ -189,7 +189,7 @@ export class TimelineShapes {
         }
     }
 
-    applyConnections(connections: { from: string; to: string }[], show: boolean): void {
+    applyConnections(connections: { from: string; to: string }[]): void {
         const { scene } = this.opts;
         for (const line of this.lines) scene.remove(line);
         this.lines = [];
@@ -204,7 +204,7 @@ export class TimelineShapes {
                 stroke: { color: '#ff8a65', width: 2, screenWidth: true },
                 interactive: false,
                 selectable: false,
-                visible: show && a.visible && b.visible,
+                visible: a.visible && b.visible,
             });
             this.lines.push(scene.add(line, 'connections'));
         }
