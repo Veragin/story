@@ -1,6 +1,5 @@
 import type { TMaybeCode } from '@story/protocol';
 import {
-    LineShape,
     RectShape,
     type Scene,
     type SelectionController,
@@ -14,6 +13,7 @@ import { hashColor, type THashHsl } from '../../../utils/hashColor';
 import type { TimelineStore } from '../TimelineStore';
 import type { TimelineUiState } from '../TimelineUiState';
 import { CHAPTER_HEIGHT, TRIGGER_DOT_OFFSET, type TTimelineSelection, type TTimeRange } from '../timelineTypes';
+import { ConnectionShape } from './ConnectionShape';
 import { snapStep, snapTime } from './timeScale';
 import type { TimeStripShape } from './TimeStripShape';
 import { TriggerShape } from './TriggerShape';
@@ -114,7 +114,7 @@ type TTimelineShapesOptions = {
 export class TimelineShapes {
     private chapterShapes = new Map<string, RectShape<TTimelineShapeData>>();
     private triggerShapes = new Map<string, TriggerShape<TTimelineShapeData>>();
-    private lines: LineShape[] = [];
+    private lines: ConnectionShape[] = [];
 
     constructor(private readonly opts: TTimelineShapesOptions) {}
 
@@ -197,10 +197,9 @@ export class TimelineShapes {
             const a = this.chapterShapes.get(from);
             const b = this.chapterShapes.get(to);
             if (!a || !b) continue;
-            const line = new LineShape({
-                from: { shape: a },
-                to: { shape: b },
-                arrow: 'end',
+            const line = new ConnectionShape({
+                from: a,
+                to: b,
                 stroke: { color: '#ff8a65', width: 2, screenWidth: true },
                 interactive: false,
                 selectable: false,

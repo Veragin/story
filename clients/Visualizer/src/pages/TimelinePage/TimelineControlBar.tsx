@@ -1,9 +1,10 @@
 import { observer } from 'mobx-react-lite';
-import { styled, ToggleButton, Tooltip } from '@mui/material';
+import { styled } from '@mui/material';
 import AlarmIcon from '@mui/icons-material/Alarm';
 import { spacingCss } from '@story/ui';
 import { AddButton } from '../../components/buttons/AddButton';
 import { HelpButton } from '../../components/buttons/HelpButton';
+import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { SelectInput } from '../../components/inputs/SelectInput';
 import { ControlBar } from '../../shell';
 import type { TimelineStore } from './TimelineStore';
@@ -21,6 +22,11 @@ export const TimelineControlBar = observer(({ store, onAdd }: TProps) => {
     return (
         <ControlBar>
             <SControls>
+                <AddButton
+                    label={_('Add new')}
+                    disabled={store.status !== 'ready'}
+                    onClick={onAdd}
+                />
                 <SCharacter>
                     <SelectInput
                         ariaLabel={_('Character')}
@@ -37,27 +43,17 @@ export const TimelineControlBar = observer(({ store, onAdd }: TProps) => {
                         ]}
                     />
                 </SCharacter>
-                <AddButton
-                    label={_('Add to the timeline')}
-                    disabled={store.status !== 'ready'}
-                    onClick={onAdd}
-                />
-                <Tooltip
+                <TooltipIconButton
                     title={
                         uiState.showTriggers
                             ? _('Hide time triggers')
                             : _('Show time triggers')
                     }
-                >
-                    <ToggleButton
-                        value="showTriggers"
-                        size="small"
-                        selected={uiState.showTriggers}
-                        onChange={uiState.toggleTriggers}
-                    >
-                        <AlarmIcon fontSize="small" />
-                    </ToggleButton>
-                </Tooltip>
+                    icon={AlarmIcon}
+                    tone="inherit"
+                    pressed={uiState.showTriggers}
+                    onClick={uiState.toggleTriggers}
+                />
                 <HelpButton onClick={() => openTimelineHelp()} />
             </SControls>
         </ControlBar>

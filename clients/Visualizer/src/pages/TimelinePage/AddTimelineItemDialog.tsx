@@ -71,7 +71,7 @@ export const AddTimelineItemDialog = observer(
         return (
             <CreateDialog
                 form={create}
-                title={_('Add to the timeline')}
+                title={_('Add new')}
                 size="xs"
                 label={_('Add')}
                 busyLabel={_('Adding…')}
