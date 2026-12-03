@@ -1,7 +1,8 @@
 import { observer } from 'mobx-react-lite';
-import { Button, styled } from '@mui/material';
+import { styled } from '@mui/material';
 import PersonRemoveIcon from '@mui/icons-material/PersonRemove';
 import { spacingCss } from '@story/ui';
+import { AddButton } from '../../components/buttons/AddButton';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { FormSection } from '../../components/form/FormSection';
 import { EmptyState } from '../../components/feedback/EmptyState';
@@ -25,12 +26,10 @@ export const ChapterCharacters = observer(({ store }: TProps) => (
             <EmptyState
                 message={_('No character has passages in this chapter yet.')}
                 action={
-                    <Button
-                        size="small"
+                    <AddButton
+                        label={_('Add character')}
                         onClick={() => void askAddCharacter(store)}
-                    >
-                        {_('Add character')}
-                    </Button>
+                    />
                 }
             />
         ) : (

@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { observer } from 'mobx-react-lite';
-import { Alert, Button } from '@mui/material';
-import PersonAddIcon from '@mui/icons-material/PersonAdd';
+import { Alert } from '@mui/material';
 import { isPassageType, PASSAGE_TYPES, type TPassageType } from '@story/shared';
-import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
+import { AddButton } from '../../components/buttons/AddButton';
 import { FormAutocompleteInput } from '../../components/form/FormAutocompleteInput';
 import { TitleIdInput } from '../../components/form/TitleIdInput';
 import { useTitleId } from '../../components/form/useTitleId';
@@ -66,17 +65,14 @@ export const AddPassageDialog = observer(
                     <Alert
                         severity="info"
                         action={
-                            <Button
-                                color="inherit"
-                                size="small"
+                            <AddButton
+                                label={_('Add character')}
                                 onClick={() => void addCharacter()}
-                            >
-                                {_('Add character')}
-                            </Button>
+                            />
                         }
                     >
                         {_(
-                            'This chapter has no characters yet. Use "Add character" first.'
+                            'This chapter has no characters yet. Add one first.'
                         )}
                     </Alert>
                 ) : (
@@ -90,9 +86,8 @@ export const AddPassageDialog = observer(
                                 label: c.name,
                             }))}
                             actions={
-                                <TooltipIconButton
-                                    title={_('Add character')}
-                                    icon={PersonAddIcon}
+                                <AddButton
+                                    label={_('Add character')}
                                     data-action="add-character"
                                     onClick={() => void addCharacter()}
                                 />

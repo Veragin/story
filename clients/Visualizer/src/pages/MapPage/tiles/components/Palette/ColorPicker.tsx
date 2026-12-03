@@ -27,9 +27,7 @@ export const ColorPicker = observer(
                 actions={
                     <Row>
                         <AddButton
-                            iconOnly
                             label={_('Add tile type')}
-                            tone="inherit"
                             onClick={() => onOpenTileTypeForm()}
                         />
                         <TooltipIconButton

@@ -40,7 +40,10 @@ describe('FormField', () => {
     it('shows "+ label" for a missing optional value and adds the empty value', () => {
         const onChange = render(undefined, true);
         expect($(INPUT)).toBeNull();
-        expect(get('[data-action="add-field"]').textContent).toBe(
+        expect(
+            get('[data-action="add-field"]').getAttribute('aria-label')
+        ).toBe('Add Description');
+        expect(get('[data-form-field="Description"]').textContent).toContain(
             'Description'
         );
         expect(document.body.textContent).toContain('Bad.');

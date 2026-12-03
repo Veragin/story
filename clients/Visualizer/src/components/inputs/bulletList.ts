@@ -1,4 +1,4 @@
-export const BULLET = '•';
+export const BULLET = '●';
 export const BULLET_INDENT = '    ';
 
 export type TTextSelection = {

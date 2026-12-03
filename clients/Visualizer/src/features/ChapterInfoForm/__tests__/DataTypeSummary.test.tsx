@@ -50,9 +50,9 @@ describe('DataTypeSummary', () => {
                 onEdit={vi.fn()}
             />
         );
-        expect(get('[data-action="edit-data-type"]').textContent).toBe(
-            'Add data type'
-        );
+        expect(
+            get('[data-action="edit-data-type"]').getAttribute('aria-label')
+        ).toBe('Add data type');
     });
 
     it('flags data type diagnostics outside the dialog', () => {

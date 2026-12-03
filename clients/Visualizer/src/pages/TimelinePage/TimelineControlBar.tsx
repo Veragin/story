@@ -39,8 +39,7 @@ export const TimelineControlBar = observer(({ store, onAdd }: TProps) => {
                     />
                 </SCharacter>
                 <AddButton
-                    variant="outlined"
-                    tone="inherit"
+                    label={_('Add to the timeline')}
                     disabled={store.status !== 'ready'}
                     onClick={onAdd}
                 />

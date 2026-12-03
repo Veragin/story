@@ -26,7 +26,6 @@ export const RedirectItems = ({
         <SAddButton
             label={_('Add redirect')}
             data-action="add-redirect"
-            tone="inherit"
             onClick={() =>
                 onChange([
                     ...items,

@@ -128,6 +128,7 @@ export const ArrayEditor = ({
             })}
             <SAdd>
                 <AddButton
+                    label={_('Add item')}
                     disabled={disabled}
                     data-action="add-item"
                     onClick={add}

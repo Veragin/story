@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { styled, Tooltip } from '@mui/material';
+import { styled } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { LabeledField } from '@story/ui';
 import { AddButton } from '../buttons/AddButton';
@@ -32,24 +32,15 @@ export const FormField = ({
     children,
 }: TProps) => {
     if (optional && !isSet) {
-        const addButton = (
-            <AddButton
-                label={label}
-                tone="inherit"
-                disabled={disabled || !onAdd}
-                data-action="add-field"
-                onClick={onAdd}
-            />
-        );
         return (
             <SAddRow data-form-field={label}>
-                {addTooltip ? (
-                    <Tooltip title={addTooltip} describeChild>
-                        <span>{addButton}</span>
-                    </Tooltip>
-                ) : (
-                    addButton
-                )}
+                <AddButton
+                    label={addTooltip ?? _('Add %s', label)}
+                    caption={label}
+                    disabled={disabled || !onAdd}
+                    data-action="add-field"
+                    onClick={onAdd}
+                />
                 <FieldDiagnostics diagnostics={diagnostics} />
             </SAddRow>
         );

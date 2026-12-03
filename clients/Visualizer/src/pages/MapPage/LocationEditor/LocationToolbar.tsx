@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
-import AddIcon from '@mui/icons-material/Add';
 import CloseIcon from '@mui/icons-material/Close';
 import DeleteIcon from '@mui/icons-material/Delete';
+import { AddButton } from '../../../components/buttons/AddButton';
 import { TooltipIconButton } from '../../../components/buttons/TooltipIconButton';
 import type { IEditorSource } from '../../../features/resourceEditor/editorSource';
 import { SaveControls } from '../../../features/resourceEditor/SaveControls';
@@ -30,10 +30,8 @@ export const LocationToolbar = observer(
                         data-action="delete"
                     />
                     {store.locations.maps.get(locationId) === null && (
-                        <TooltipIconButton
-                            title={_('Add map')}
-                            icon={AddIcon}
-                            tone="inherit"
+                        <AddButton
+                            label={_('Add map')}
                             onClick={() => onAddMap(locationId)}
                             data-action="add-map"
                         />

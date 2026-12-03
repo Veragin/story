@@ -3,8 +3,8 @@ import { observer } from 'mobx-react-lite';
 import { ButtonBase, styled, Tooltip } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
-import NoteAddIcon from '@mui/icons-material/NoteAdd';
 import { useModules } from '../../app/useModules';
+import { AddButton } from '../../components/buttons/AddButton';
 import { TooltipIconButton } from '../../components/buttons/TooltipIconButton';
 import { SideDrawer } from '../../components/layout/SideDrawer';
 import { SaveStatus } from '../../components/feedback/SaveStatus';
@@ -81,11 +81,9 @@ export const ChapterPage = observer(({ chapterId }: TProps) => {
                         error: _('Layout not saved'),
                     }}
                 />
-                <TooltipIconButton
-                    title={_('Add passage')}
+                <AddButton
+                    label={_('Add passage')}
                     onClick={() => void openAddPassage(store)}
-                    icon={NoteAddIcon}
-                    tone="inherit"
                 />
             </ControlBar>
 

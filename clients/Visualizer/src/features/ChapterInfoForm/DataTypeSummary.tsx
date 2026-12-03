@@ -1,6 +1,7 @@
 import { Button, Chip, styled, Typography } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import type { TDataTypeDto, TDiagnosticDto } from '@story/protocol';
+import { AddButton } from '../../components/buttons/AddButton';
 import { fieldCountText } from '../../utils/countText';
 
 type TProps = {
@@ -37,14 +38,23 @@ export const DataTypeSummary = ({
                     data-diagnostics-count={diagnostics.length}
                 />
             )}
-            <SAction
-                size="small"
-                disabled={disabled}
-                onClick={onEdit}
-                data-action="edit-data-type"
-            >
-                {value ? _('Edit…') : _('Add data type')}
-            </SAction>
+            {value ? (
+                <SEdit
+                    size="small"
+                    disabled={disabled}
+                    onClick={onEdit}
+                    data-action="edit-data-type"
+                >
+                    {_('Edit…')}
+                </SEdit>
+            ) : (
+                <SAdd
+                    label={_('Add data type')}
+                    disabled={disabled}
+                    onClick={onEdit}
+                    data-action="edit-data-type"
+                />
+            )}
         </SRow>
     );
 };
@@ -64,7 +74,11 @@ const SName = styled(Typography)`
     white-space: nowrap;
 `;
 
-const SAction = styled(Button)`
+const SEdit = styled(Button)`
     margin-left: auto;
     flex-shrink: 0;
+`;
+
+const SAdd = styled(AddButton)`
+    margin-left: auto;
 `;

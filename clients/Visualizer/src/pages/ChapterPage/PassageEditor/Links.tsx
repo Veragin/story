@@ -33,8 +33,8 @@ export const Links = ({
     if (value === undefined) {
         return (
             <SAddButton
-                label={_('Links')}
-                tone="inherit"
+                label={_('Add links')}
+                caption={_('Links')}
                 onClick={() => onChange([])}
             />
         );
@@ -98,7 +98,6 @@ export const Links = ({
             <SAddButton
                 label={_('Add link')}
                 data-action="add-link"
-                tone="inherit"
                 onClick={add}
             />
         </FormSection>

@@ -7,6 +7,7 @@ import { ErrorAlert } from '../../components/feedback/ErrorAlert';
 import { LoadingState } from '../../components/feedback/LoadingState';
 import { ReferenceList } from '../../features/resourceEditor/ReferenceList';
 import { ActionRow } from '../../components/layout/ActionRow';
+import { AddButton } from '../../components/buttons/AddButton';
 import { TileTools } from './tiles/components/TileTools';
 import type { MapPageStore } from './MapPageStore';
 import { MapControlBar } from './MapControlBar';
@@ -97,12 +98,10 @@ export const MapPageContent = observer(({ store }: { store: MapPageStore }) => {
                         )}
                     </Alert>
                     <ActionRow>
-                        <Button
-                            variant="contained"
+                        <AddButton
+                            label={_('Add map')}
                             onClick={() => void addThisMap()}
-                        >
-                            {_('Add map')}
-                        </Button>
+                        />
                         <Button
                             color="inherit"
                             href={router.href(

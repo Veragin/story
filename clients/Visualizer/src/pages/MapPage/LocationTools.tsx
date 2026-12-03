@@ -30,12 +30,7 @@ export const LocationTools = observer(
             <Panel
                 title={_('Locations')}
                 actions={
-                    <AddButton
-                        iconOnly
-                        label={_('Add location')}
-                        tone="inherit"
-                        onClick={onAdd}
-                    />
+                    <AddButton label={_('Add location')} onClick={onAdd} />
                 }
             >
                 <PanelSection>

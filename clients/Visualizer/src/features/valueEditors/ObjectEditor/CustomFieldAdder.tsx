@@ -21,8 +21,7 @@ export const CustomFieldAdder = ({ existingKeys, onAdd, disabled }: TProps) => {
     ) : (
         <div>
             <AddButton
-                label={_('field')}
-                tone="inherit"
+                label={_('Add field')}
                 disabled={disabled}
                 data-action="show-add-field"
                 onClick={() => setAdding(true)}

@@ -29,7 +29,6 @@ export const BodyItems = ({
         ))}
         <SAddButton
             label={_('Add body item')}
-            tone="inherit"
             onClick={() =>
                 onChange([
                     ...items,

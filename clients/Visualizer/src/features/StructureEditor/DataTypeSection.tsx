@@ -1,5 +1,6 @@
 import { memo } from 'react';
-import { Button, styled, Typography } from '@mui/material';
+import { styled, Typography } from '@mui/material';
+import { AddButton } from '../../components/buttons/AddButton';
 import { spacingCss } from '@story/ui';
 import {
     objectTypeText,
@@ -43,8 +44,8 @@ export const DataTypeSection = memo(
             if (!value) {
                 return (
                     <div>
-                        <Button
-                            size="small"
+                        <AddButton
+                            label={_('Add a data type')}
                             disabled={disabled}
                             onClick={() =>
                                 onChange(
@@ -52,9 +53,7 @@ export const DataTypeSection = memo(
                                     {}
                                 )
                             }
-                        >
-                            {_('Add a data type')}
-                        </Button>
+                        />
                     </div>
                 );
             }
