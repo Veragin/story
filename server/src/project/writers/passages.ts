@@ -12,16 +12,9 @@ import { version as hash } from '../../events/version';
 import { HttpError } from '../../common/HttpError';
 import { removePassagePositions } from '../../json/storeCleanup';
 import { deleteFiles, siblingImages } from '../images';
-import { capitalize, isPassageType, PASSAGE_TYPES } from '@story/shared';
-import { quote, setJsDoc, translated } from '../ast';
-import {
-    PASSAGE_FIELDS,
-    PASSAGE_OPTIONAL,
-    passageDocNode,
-    passageType,
-    readPassage,
-    readPassageFile,
-} from '../readers/passages';
+import { capitalize, deepEqual, formatPassageDoc, isPassageType, PASSAGE_TYPES } from '@story/shared';
+import { getProp, quote, setJsDoc, translated } from '../ast';
+import { PASSAGE_FIELDS, PASSAGE_OPTIONAL, passageDocNode, readPassage, readPassageFile } from '../readers/passages';
 import { diagnosticsAsReferences, findStringReferences, passagesAddPassage, passagesRemovePassage } from '../registry';
 import {
     assertId,
@@ -35,6 +28,7 @@ import {
 import type { SourceProject } from '../SourceProject';
 import { applyPartial } from '../values';
 import { asBody, assertCurrentVersion, DERIVED_FIELDS, optionalText, type TWriter } from './common';
+import { parseFlag } from './structureBody';
 
 const PASSAGE_DERIVED = [
     ...DERIVED_FIELDS,
@@ -46,6 +40,7 @@ const PASSAGE_DERIVED = [
     'preamble',
     'type',
     'docComment',
+    'split',
 ];
 
 const newPassageFields: Record<TPassageType, (title: string, selfId: string) => string> = {
@@ -121,6 +116,35 @@ const editedPassageSource = (sp: SourceProject, file: SourceFile): TPassageSourc
     return src;
 };
 
+// a field of both types keeps its value unless it is read differently (`body`)
+const keptFields = (from: TPassageType, to: TPassageType): string[] =>
+    Object.entries(PASSAGE_FIELDS[from])
+        .filter(([key, field]) => {
+            const next = PASSAGE_FIELDS[to][key];
+            return next !== undefined && deepEqual(next.schema, field.schema);
+        })
+        .map(([key]) => key);
+
+const assertRequiredFields = (body: Record<string, unknown>, from: TPassageType, to: TPassageType) => {
+    const kept = keptFields(from, to);
+    const missing = Object.keys(PASSAGE_FIELDS[to]).filter(
+        (key) => !PASSAGE_OPTIONAL[to].includes(key) && !kept.includes(key) && (body[key] ?? null) === null
+    );
+    if (missing.length > 0) {
+        throw HttpError.badRequest(`A ${to} passage needs ${missing.map((key) => `"${key}"`).join(', ')}`);
+    }
+};
+
+const rewriteType = (src: TPassageSource, from: TPassageType, to: TPassageType) => {
+    const kept = keptFields(from, to);
+    for (const key of Object.keys(PASSAGE_FIELDS[from])) {
+        if (!kept.includes(key)) getProp(src.obj, key)?.remove();
+    }
+    const typeProp = getProp(src.obj, 'type');
+    if (typeProp) typeProp.setInitializer(quote(to));
+    else src.obj.addPropertyAssignment({ name: 'type', initializer: quote(to) });
+};
+
 // not ready is the default, so the source drops the property instead of spelling out `false`
 const withoutDefaultReady = (body: Record<string, unknown>) =>
     body.isReady === false ? { ...body, isReady: null } : body;
@@ -133,22 +157,31 @@ export const updatePassage = ({ sp, bus }: TWriter, passageId: string, rawBody: 
         const sf = findPassageFile(sp, passageId);
         const current = readPassageFile(sp, sf);
         assertCurrentVersion(body, current);
-        if (body.type !== undefined && body.type !== current.type) {
-            throw HttpError.badRequest(`Field "type" is read-only (the passage is a ${current.type} passage)`);
-        }
+        const type = body.type ?? current.type;
+        if (!isPassageType(type)) throw HttpError.badRequest(`Field "type" must be one of ${PASSAGE_TYPES.join(', ')}`);
+        if (type !== current.type) assertRequiredFields(body, current.type, type);
         const docComment = optionalText(body, 'docComment');
+        const split = body.split === undefined ? undefined : parseFlag(body.split, 'split');
         const abs = sf.getFilePath();
         const s = sp.session();
         s.apply(() => {
             const file = s.edit(abs);
             const src = editedPassageSource(sp, file);
-            const type = passageType(src) ?? 'screen';
+            if (type !== current.type) rewriteType(src, current.type, type);
             applyPartial(src.obj, withoutDefaultReady(body), PASSAGE_FIELDS[type], file, {
                 skip: PASSAGE_DERIVED,
                 optional: PASSAGE_OPTIONAL[type],
             });
             // re-read: applyPartial's edits forget the navigated nodes
-            if (docComment !== undefined) setJsDoc(passageDocNode(editedPassageSource(sp, file)), docComment);
+            if (docComment !== undefined || split !== undefined) {
+                setJsDoc(
+                    passageDocNode(editedPassageSource(sp, file)),
+                    formatPassageDoc({
+                        split: split ?? current.split,
+                        description: docComment ?? current.docComment,
+                    })
+                );
+            }
         });
         await s.commit(
             bus,

@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react-lite';
 import type { TPassageDto, TSequentialPassageDto } from '@story/protocol';
-import { FormMaybeCodeAutocompleteInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
+import { PassageTargetInput } from './PassageTargetInput';
 import type { TFieldsProps } from './types';
 
 const isSequential = (d: TPassageDto): d is TSequentialPassageDto =>
@@ -12,11 +12,12 @@ export const NextPassageField = observer(
         edit,
         diag,
         passageOptions,
+        onOpenPassage,
     }: Pick<
         TFieldsProps<TSequentialPassageDto>,
-        'draft' | 'edit' | 'diag' | 'passageOptions'
+        'draft' | 'edit' | 'diag' | 'passageOptions' | 'onOpenPassage'
     >) => (
-        <FormMaybeCodeAutocompleteInput
+        <PassageTargetInput
             label={_('Next passage')}
             value={draft.nextPassageId}
             onChange={(v) =>
@@ -28,6 +29,7 @@ export const NextPassageField = observer(
                 )
             }
             options={passageOptions}
+            onOpenPassage={onOpenPassage}
             // can be added but not removed again
             optional={draft.nextPassageId === undefined}
             diagnostics={diag('nextPassageId')}

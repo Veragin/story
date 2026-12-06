@@ -1,5 +1,5 @@
 import type { TChapterPassagesDto, TFunctionDto, TPassageDto, TPassageEdgeDto, TPassageType } from '@story/protocol';
-import { isPassageType } from '@story/shared';
+import { isPassageType, parsePassageDoc } from '@story/shared';
 import { Node, type NoSubstitutionTemplateLiteral, type SourceFile, type StringLiteral, SyntaxKind } from 'ts-morph';
 import { version } from '../../events/version';
 import { propertyKey, readJsDoc, stringProp, unwrap } from '../ast';
@@ -113,6 +113,7 @@ export const readPassageFile = (sp: SourceProject, sf: SourceFile): TPassageDto 
     const localId = passageLocalId(src, sf);
     const type = passageType(src) ?? 'screen';
     const fields = readFields(src.obj, PASSAGE_FIELDS[type]);
+    const doc = parsePassageDoc(readJsDoc(passageDocNode(src)) ?? '');
     const base = {
         passageId: `${owner.chapterId}-${owner.characterId}-${localId}`,
         chapterId: owner.chapterId,
@@ -123,7 +124,8 @@ export const readPassageFile = (sp: SourceProject, sf: SourceFile): TPassageDto 
         line: src.line,
         exportName: src.exportName,
         params: src.params,
-        docComment: readJsDoc(passageDocNode(src)) ?? '',
+        docComment: doc.description,
+        split: doc.split,
         isReady: fields.isReady === true,
         ...(src.preamble.length > 0 ? { preamble: src.preamble.map((s) => s.getText()).join('\n') } : {}),
         ...(fields.execute !== undefined ? { execute: fields.execute as TFunctionDto } : {}),

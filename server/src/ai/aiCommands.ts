@@ -12,6 +12,7 @@ export const AI_COMMAND_HELP: readonly (readonly [string, string])[] = [
     ['/resume <n>', 'continue conversation n of that list'],
     ['/cost', 'credits left and the tokens of this conversation'],
     ['/help', 'this list'],
+    ['/implement-from-description <passage-id>', 'implement a passage from its description'],
 ];
 
 const COMMAND = /^\/([a-z-]+)(?:\s+(.*))?$/s;

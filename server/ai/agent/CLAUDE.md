@@ -18,12 +18,13 @@ visual editor, while you work. Every file you save shows up there right away.
 
 Before you write or change a kind of file for the first time, load the matching skill:
 
-| Skill         | Covers                                                                                      |
-| ------------- | ------------------------------------------------------------------------------------------- |
-| `story-files` | the folder layout, file naming, ids, the registry files, the engine API                     |
-| `passages`    | passage files, the five passage types, links, costs, conditions, the chapter's passage list |
-| `entities`    | characters, npcs, locations, items, chapters, triggers                                      |
-| `structure`   | classes, catalogs, types and literals in `types/`                                           |
+| Skill                        | Covers                                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `story-files`                | the folder layout, file naming, ids, the registry files, the engine API                          |
+| `passages`                   | passage files, the five passage types, links, costs, conditions, the chapter's passage list      |
+| `entities`                   | characters, npcs, locations, items, chapters, triggers                                           |
+| `structure`                  | classes, catalogs, types and literals in `types/`                                                |
+| `implement-from-description` | the `/implement-from-description <passage-id>` command: a passage from its description, `@split` |
 
 ## Rules
 

@@ -113,6 +113,13 @@ export const ChapterPage = observer(({ chapterId }: TProps) => {
                                     passageCreator={store.actions.passageCreator(
                                         store.editor.base.characterId
                                     )}
+                                    onOpenPassage={(id) => {
+                                        store.select(id);
+                                        store.openEditor(id);
+                                    }}
+                                    parents={store.parentsOf(
+                                        store.editor.passageId
+                                    )}
                                     finishOptions={store.finishOptions}
                                     itemOptions={(
                                         store.project?.items ?? []
@@ -120,6 +127,7 @@ export const ChapterPage = observer(({ chapterId }: TProps) => {
                                         id: i.id,
                                         label: i.name,
                                     }))}
+                                    ai={ai}
                                     onClose={() => store.closeEditor()}
                                     onDelete={() =>
                                         void store.actions.confirmDeletePassage(

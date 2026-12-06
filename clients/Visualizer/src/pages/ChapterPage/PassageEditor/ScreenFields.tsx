@@ -15,16 +15,10 @@ export const ScreenFields = observer(
         passageOptions,
         itemOptions,
         passageCreator,
+        onOpenPassage,
         preamble,
     }: TFieldsProps<TScreenPassageDto>) => (
         <>
-            <IllustrationFields draft={draft} edit={edit} diag={diag} />
-            <ExecuteField
-                draft={draft}
-                edit={edit}
-                diag={diag}
-                preamble={preamble}
-            />
             <FormSection title={_('Body')}>
                 {isCode(draft.body) ? (
                     <CodeBlock
@@ -48,9 +42,17 @@ export const ScreenFields = observer(
                         passageOptions={passageOptions}
                         itemOptions={itemOptions}
                         passageCreator={passageCreator}
+                        onOpenPassage={onOpenPassage}
                     />
                 )}
             </FormSection>
+            <ExecuteField
+                draft={draft}
+                edit={edit}
+                diag={diag}
+                preamble={preamble}
+            />
+            <IllustrationFields draft={draft} edit={edit} diag={diag} />
         </>
     )
 );

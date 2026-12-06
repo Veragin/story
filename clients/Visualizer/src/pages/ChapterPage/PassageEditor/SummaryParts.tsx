@@ -1,5 +1,5 @@
 import { styled, Tooltip } from '@mui/material';
-import type { TSummaryPart } from './linkSummary';
+import type { TSummaryPart } from './choiceSummary';
 
 type TProps = {
     parts: TSummaryPart[];

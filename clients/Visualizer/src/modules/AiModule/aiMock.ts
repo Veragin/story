@@ -13,6 +13,7 @@ import { imageLinkPath } from '@story/shared';
 import type { TMockContext } from '../../core/mock/mockContext';
 import { clone, fail, notFound } from '../../core/mock/mockHelpers';
 import { commandHelp } from './aiCommands';
+import { IMPLEMENT_FROM_DESCRIPTION_COMMAND } from './aiPrompts';
 import type { TAiApi } from './aiApi';
 import type { TAiEventListener } from './aiEvents';
 import type { TImageMock } from '../ImageModule/imageMock';
@@ -38,17 +39,39 @@ export type TAiMock = {
 
 type TMockSession = TAiSessionDto & { messages: TAiMessageDto[] };
 
+type TMockTurn = {
+    reply: string;
+    touchedFiles: string[];
+};
+
 const MAX_SESSIONS = 10;
 const TITLE_MAX_LENGTH = 120;
 const TURN_CREDITS = 1;
 const FAKE_EDIT_FILE = 'data/chapters/start/start.passages.ts';
 const EDIT_REQUEST = /\b(edit|change|write|add)\b/i;
 const RESUME_COMMAND = /^\/resume(?:\s+(\d+))?$/;
+const IMPLEMENT_COMMAND = new RegExp(`^${IMPLEMENT_FROM_DESCRIPTION_COMMAND}\\s+(\\S+)$`);
 const IMAGE_FAILURE = /\bfail\b/i;
 const PLACEHOLDER_WEBP =
     'UklGRowAAABXRUJQVlA4IIAAAAAwBQCdASpAAEAAPm02mUkkIyKhIggAgA2JZQZwDDIEMMI39AKVzchf//9uf//sn//6QAD+zYRyiv/nv38efx5znd7icqe1/8Q9IUKQvvGfFFpSnXnrTXMJ/L6Iad0JVI82hbITh2ZBfyJ9uArwgQXLqwjcE1VVwd1FEYcW2Z5AAA==';
 
 export const AI_IMAGE_CREDITS = 4;
+
+const passageFiles = (passageId: string): string[] => {
+    const parts = passageId.split('-');
+    if (parts.length !== 3) return [];
+    const [chapterId, characterId, localId] = parts;
+    return [`data/chapters/${chapterId}/${characterId}.passages/${localId}.ts`];
+};
+
+const mockTurn = (text: string): TMockTurn => {
+    const implement = IMPLEMENT_COMMAND.exec(text);
+    if (implement) {
+        const passageId = implement[1];
+        return { reply: `Implemented ${passageId} from its description.`, touchedFiles: passageFiles(passageId) };
+    }
+    return { reply: `You said:\n${text}`, touchedFiles: EDIT_REQUEST.test(text) ? [FAKE_EDIT_FILE] : [] };
+};
 
 const sessionIdOf = (n: number) => {
     const hex = n.toString(16).padStart(8, '0');
@@ -152,14 +175,15 @@ export const createAiMock = (ctx: TMockContext, options: TMockAiOptions): TAiMoc
 
     const runTurn = (text: string) => {
         setStatus('busy');
+        const turn = mockTurn(text);
         let step = 0;
-        if (EDIT_REQUEST.test(text)) {
+        if (turn.touchedFiles.length > 0) {
             later(++step, () => {
-                touchedFiles = [FAKE_EDIT_FILE];
+                touchedFiles = turn.touchedFiles;
                 emit({ type: 'activity', touchedFiles });
             });
         }
-        later(++step, () => addMessage({ kind: 'assistant', id: nextId(), text: `You said:\n${text}`, at: now() }));
+        later(++step, () => addMessage({ kind: 'assistant', id: nextId(), text: turn.reply, at: now() }));
         later(++step, () => {
             timers = [];
             credits -= TURN_CREDITS;

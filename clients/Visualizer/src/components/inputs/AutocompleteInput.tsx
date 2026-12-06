@@ -12,6 +12,10 @@ type TProps = TInputProps<string> & {
     createLabel?: (value: string) => string;
     createIdOf?: (input: string) => string | null;
     createFirst?: boolean;
+    createWhenEmpty?: boolean;
+    onPick?: (id: string) => void;
+    onEnter?: (text: string) => void;
+    onEscape?: () => void;
     groupOf?: (option: TOption) => string;
     placeholder?: string;
 };
@@ -41,6 +45,10 @@ export const AutocompleteInput = ({
     createLabel = (input) => _('+ Add %s', input),
     createIdOf = (input) => input,
     createFirst,
+    createWhenEmpty,
+    onPick,
+    onEnter,
+    onEscape,
     groupOf,
     placeholder,
     hasError,
@@ -88,6 +96,8 @@ export const AutocompleteInput = ({
                 {...INPUT_DEFAULTS}
                 freeSolo
                 options={ids}
+                // controlled empty, so Enter on text equal to a picked label still reports it
+                value={onPick ? null : undefined}
                 inputValue={value}
                 disabled={disabled}
                 groupBy={groupBy}
@@ -95,6 +105,16 @@ export const AutocompleteInput = ({
                 filterOptions={filter}
                 renderOption={renderOptionText}
                 onInputChange={(_e, next) => onChange(next)}
+                onChange={(_e, next, reason) => {
+                    if (next === null) return;
+                    if (reason === 'selectOption') onPick?.(next);
+                    else if (reason === 'createOption') onEnter?.(next);
+                }}
+                onKeyDown={(e) => {
+                    if (!onEscape || e.key !== 'Escape') return;
+                    e.stopPropagation();
+                    onEscape();
+                }}
                 renderInput={(params) => (
                     <TextField
                         {...params}
@@ -126,7 +146,8 @@ export const AutocompleteInput = ({
                     state
                 );
                 const input = state.inputValue.trim();
-                const createdId = input === '' ? null : createIdOf(input);
+                const createdId =
+                    input === '' && !createWhenEmpty ? null : createIdOf(input);
                 if (
                     !onCreateOption ||
                     createdId === null ||

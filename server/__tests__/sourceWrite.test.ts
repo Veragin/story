@@ -145,6 +145,52 @@ describe('passages', () => {
         await expectHealthy();
     }, 60_000);
 
+    it('stores the split flag as the first line of the doc comment', async () => {
+        const file = 'data/chapters/village/thomas.passages/intro.ts';
+        const url = '/api/stories/example/passages/village-thomas-intro';
+        const original = await read(file);
+        const declaration = 'export const introPassage = ';
+        const withDoc = (doc: string) => original.replace(declaration, `${doc}\n${declaration}`);
+        const put = async (patch: Record<string, unknown>) => {
+            const current = (await t.get(url)).body;
+            const res = await t.put(url, { version: current.version, ...patch });
+            expect(res.status, JSON.stringify(res.body)).toBe(200);
+            return res.body;
+        };
+        expect((await t.get(url)).body.split).toBe(false);
+
+        let dto = await put({ split: true });
+        expect(dto).toMatchObject({ split: true, docComment: '' });
+        expect(await read(file)).toBe(withDoc('/** @split */'));
+
+        dto = await put({ docComment: 'Thomas wanders the forest.' });
+        expect(dto).toMatchObject({ split: true, docComment: 'Thomas wanders the forest.' });
+        expect(await read(file)).toBe(withDoc('/**\n * @split\n * Thomas wanders the forest.\n */'));
+
+        dto = await put({ title: 'Morning' });
+        expect(dto).toMatchObject({ split: true, docComment: 'Thomas wanders the forest.' });
+
+        dto = await put({ split: false });
+        expect(dto).toMatchObject({ split: false, docComment: 'Thomas wanders the forest.' });
+        expect(await read(file)).toBe(
+            withDoc('/** Thomas wanders the forest. */').replace("title: _('Intro')", "title: _('Morning')")
+        );
+
+        dto = await put({ split: true, docComment: 'Berries.\n\nThe herbalist.' });
+        expect(dto).toMatchObject({ split: true, docComment: 'Berries.\n\nThe herbalist.' });
+
+        await writeFile(path.join(t.project.root, file), withDoc('/**\n * @split\n *\n * Lost in the woods.\n */'));
+        expect((await t.get(url)).body).toMatchObject({ split: true, docComment: 'Lost in the woods.' });
+
+        dto = await put({ split: false, docComment: '' });
+        expect(dto).toMatchObject({ split: false, docComment: '' });
+        expect(await read(file)).toBe(original);
+
+        const res = await t.put(url, { version: dto.version, split: 'yes' });
+        expect(res.status).toBe(400);
+        await expectHealthy();
+    }, 60_000);
+
     it('marks a passage ready and drops the property when it is unmarked', async () => {
         const file = 'data/chapters/village/thomas.passages/intro.ts';
         const url = '/api/stories/example/passages/village-thomas-intro';
@@ -367,6 +413,66 @@ describe('passages', () => {
         }
         await expectTsc();
     }, 60_000);
+
+    it('changes the type of a passage: drops the fields of the old type and writes the new ones', async () => {
+        const file = 'data/chapters/village/thomas.passages/forest.ts';
+        const url = '/api/stories/example/passages/village-thomas-forest';
+        const forest = (await t.get(url)).body;
+        let res = await t.put(url, {
+            version: forest.version,
+            type: 'linear',
+            docComment: 'Thomas walks on.',
+            title: 'Forest',
+            image: forest.image,
+            body: 'Thomas walks through the forest.',
+            nextPassageId: 'village-thomas-intro',
+            execute: forest.execute,
+        });
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        expect(res.body).toMatchObject({
+            type: 'linear',
+            docComment: 'Thomas walks on.',
+            title: 'Forest',
+            image: forest.image,
+            body: 'Thomas walks through the forest.',
+            nextPassageId: 'village-thomas-intro',
+            execute: forest.execute,
+        });
+        let text = await read(file);
+        expect(text).toContain("type: 'linear',");
+        expect(text).toContain("body: _('Thomas walks through the forest.'),");
+        expect(text).toContain("nextPassageId: 'village-thomas-intro',");
+        expect(text).toContain('/** Annie gets healed when she is weak. */');
+        expect(text).not.toContain('links');
+        await expectHealthy();
+        await expectTsc();
+
+        res = await t.put(url, {
+            version: res.body.version,
+            type: 'redirect',
+            body: [{ condition: { code: 's.time.s < 10' }, redirect: 'village-thomas-intro' }],
+        });
+        expect(res.status, JSON.stringify(res.body)).toBe(200);
+        expect(res.body).toMatchObject({
+            type: 'redirect',
+            body: [{ condition: { code: 's.time.s < 10' }, redirect: 'village-thomas-intro' }],
+        });
+        expect(res.body.title).toBeUndefined();
+        text = await read(file);
+        expect(text).toContain("type: 'redirect',");
+        expect(text).not.toMatch(/title|image|nextPassageId|walks through/);
+        await expectHealthy();
+        await expectTsc();
+    }, 60_000);
+
+    it('refuses a type change that leaves a field the new type requires unset', async () => {
+        const url = '/api/stories/example/passages/village-thomas-intro';
+        const intro = (await t.get(url)).body;
+        const res = await t.put(url, { version: intro.version, type: 'linear', title: 'Intro', image: '' });
+        expect(res.status).toBe(400);
+        expect(res.body.message).toContain('"body"');
+        expect((await t.put(url, { version: intro.version, type: 'nope' })).status).toBe(400);
+    });
 
     it('refuses bad ids, duplicates, unknown characters and referenced deletes', async () => {
         expect(

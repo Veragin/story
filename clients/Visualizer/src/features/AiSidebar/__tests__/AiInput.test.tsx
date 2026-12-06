@@ -142,7 +142,13 @@ describe('AiInput', () => {
         typeInto(textarea(), '/');
         expect(
             $$('[role=option]').map((o) => o.querySelector('code')?.textContent)
-        ).toEqual(['/clear', '/resume [n]', '/cost', '/help']);
+        ).toEqual([
+            '/clear',
+            '/resume [n]',
+            '/cost',
+            '/help',
+            '/implement-from-description <passage-id>',
+        ]);
         typeInto(textarea(), '/re');
         const options = $$('[role=option]');
         expect(options).toHaveLength(1);
@@ -160,18 +166,42 @@ describe('AiInput', () => {
         expect(textarea().getAttribute('role')).toBe('combobox');
         expect(textarea().getAttribute('aria-expanded')).toBe('true');
         expect(textarea().getAttribute('aria-controls')).toBe(listbox()?.id);
-        expect(selectedOptions()).toEqual(['false', 'false', 'false', 'false']);
+        expect(selectedOptions()).toEqual([
+            'false',
+            'false',
+            'false',
+            'false',
+            'false',
+        ]);
         expect(textarea().getAttribute('aria-activedescendant')).toBeNull();
 
         press('ArrowDown');
-        expect(selectedOptions()).toEqual(['true', 'false', 'false', 'false']);
+        expect(selectedOptions()).toEqual([
+            'true',
+            'false',
+            'false',
+            'false',
+            'false',
+        ]);
         expect(textarea().getAttribute('aria-activedescendant')).toBe(
             $$('[role=option]')[0].id
         );
         press('ArrowUp');
-        expect(selectedOptions()).toEqual(['false', 'false', 'false', 'true']);
+        expect(selectedOptions()).toEqual([
+            'false',
+            'false',
+            'false',
+            'false',
+            'true',
+        ]);
         press('ArrowDown');
-        expect(selectedOptions()).toEqual(['true', 'false', 'false', 'false']);
+        expect(selectedOptions()).toEqual([
+            'true',
+            'false',
+            'false',
+            'false',
+            'false',
+        ]);
     });
 
     it('completes a command with Tab and sends a partial one with Enter', () => {

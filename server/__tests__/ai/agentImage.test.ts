@@ -105,7 +105,7 @@ describe('agent config (server/ai/agent)', () => {
     });
 
     it('every skill has a name and a description in its frontmatter', async () => {
-        for (const skill of ['story-files', 'passages', 'entities', 'structure']) {
+        for (const skill of ['story-files', 'passages', 'entities', 'structure', 'implement-from-description']) {
             const text = await readFile(path.join(AGENT_DIR, 'skills', skill, 'SKILL.md'), 'utf8');
             const frontmatter = /^---\n([\s\S]*?)\n---\n/.exec(text)?.[1] ?? '';
             expect(frontmatter, skill).toMatch(new RegExp(`^name: ${skill}$`, 'm'));

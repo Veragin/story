@@ -11,15 +11,10 @@ export const StartFields = observer(
         edit,
         diag,
         passageOptions,
+        onOpenPassage,
         preamble,
     }: TFieldsProps<TStartPassageDto>) => (
         <>
-            <ExecuteField
-                draft={draft}
-                edit={edit}
-                diag={diag}
-                preamble={preamble}
-            />
             <FormMaybeCodeTextInput
                 label={_('In-game description')}
                 multiline
@@ -30,11 +25,18 @@ export const StartFields = observer(
                 diagnostics={diag('description')}
                 dataField="description"
             />
+            <ExecuteField
+                draft={draft}
+                edit={edit}
+                diag={diag}
+                preamble={preamble}
+            />
             <NextPassageField
                 draft={draft}
                 edit={edit}
                 diag={diag}
                 passageOptions={passageOptions}
+                onOpenPassage={onOpenPassage}
             />
         </>
     )

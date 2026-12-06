@@ -13,15 +13,10 @@ export const RedirectFields = observer(
         diag,
         passageOptions,
         itemOptions,
+        onOpenPassage,
         preamble,
     }: TFieldsProps<TRedirectPassageDto>) => (
         <>
-            <ExecuteField
-                draft={draft}
-                edit={edit}
-                diag={diag}
-                preamble={preamble}
-            />
             <FormSection title={_('Redirects')}>
                 {isCode(draft.body) ? (
                     <CodeBlock
@@ -46,9 +41,16 @@ export const RedirectFields = observer(
                         diag={diag}
                         passageOptions={passageOptions}
                         itemOptions={itemOptions}
+                        onOpenPassage={onOpenPassage}
                     />
                 )}
             </FormSection>
+            <ExecuteField
+                draft={draft}
+                edit={edit}
+                diag={diag}
+                preamble={preamble}
+            />
         </>
     )
 );

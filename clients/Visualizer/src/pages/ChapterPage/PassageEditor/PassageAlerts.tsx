@@ -4,6 +4,7 @@ import { StaleAlert } from '../../../features/resourceEditor/StaleAlert';
 import { RestoredAlert } from '../../../features/resourceEditor/RestoredAlert';
 import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
 import { ErrorAlert } from '../../../components/feedback/ErrorAlert';
+import { DroppedTargetsNotice } from './DroppedTargetsNotice';
 import type { PassageEditorStore } from './PassageEditorStore';
 
 type TProps = {
@@ -27,6 +28,7 @@ export const PassageAlerts = observer(({ store, onClose }: TProps) => {
                 }
             />
             <RestoredAlert source={resource} />
+            <DroppedTargetsNotice dropped={store.dropped} />
             <ErrorAlert error={resource.saveError} />
             <DiagnosticsList diagnostics={diagnosticIndex.unmapped} />
         </>

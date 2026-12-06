@@ -7,18 +7,18 @@ import { nestedDiagnostics } from '../../../components/inputs/inputTypes';
 import { CostField } from '../CostField/CostField';
 import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
 import { setField } from './listUtils';
-import { newPassageOption } from './newPassageOption';
+import { createTargetOption } from './passageFromText';
 import type { TDiag, TOptionsProps } from './types';
 
 type TProps = TOptionsProps & {
-    link: TLinkDto;
+    choice: TLinkDto;
     path: string;
-    onChange: (link: TLinkDto) => void;
+    onChange: (choice: TLinkDto) => void;
     diag: TDiag;
 };
 
-export const LinkEditor = ({
-    link,
+export const ChoiceEditor = ({
+    choice,
     path,
     onChange,
     diag,
@@ -29,29 +29,29 @@ export const LinkEditor = ({
     const set = <K extends keyof TLinkDto>(
         key: K,
         value: TLinkDto[K] | undefined
-    ) => onChange(setField(link, key, value));
+    ) => onChange(setField(choice, key, value));
     return (
         <>
             <DiagnosticsList diagnostics={diag(path)} />
             <FormMaybeCodeTextInput
                 label={_('Text')}
-                value={link.text}
+                value={choice.text}
                 onChange={(v) => set('text', v ?? '')}
                 diagnostics={diag(`${path}.text`)}
                 dataField={`${path}.text`}
             />
             <FormMaybeCodeAutocompleteInput
                 label={_('Target passage')}
-                value={link.passageId}
+                value={choice.passageId}
                 onChange={(v) => set('passageId', v ?? '')}
                 options={passageOptions}
-                {...newPassageOption(passageCreator)}
+                {...createTargetOption(passageCreator, choice.text)}
                 diagnostics={diag(`${path}.passageId`)}
                 dataField={`${path}.passageId`}
             />
             <FormMaybeCodeNumberInput
                 label={_('Auto priority')}
-                value={link.autoPriortiy}
+                value={choice.autoPriortiy}
                 onChange={(v) => set('autoPriortiy', v)}
                 optional
                 diagnostics={diag(`${path}.autoPriortiy`)}
@@ -59,7 +59,7 @@ export const LinkEditor = ({
             />
             <CostField
                 label={_('Cost')}
-                value={link.cost}
+                value={choice.cost}
                 onChange={(v) => set('cost', v)}
                 optional
                 items={itemOptions}
@@ -69,11 +69,11 @@ export const LinkEditor = ({
             />
             <FormFunctionEditor
                 label={_('On finish')}
-                value={link.onFinish}
+                value={choice.onFinish}
                 onChange={(v) => set('onFinish', v)}
                 optional
                 emptyCode="() => {}"
-                placeholder={_('What happens when the link is followed')}
+                placeholder={_('What happens when the choice is picked')}
                 diagnostics={diag(`${path}.onFinish`)}
                 dataField={`${path}.onFinish`}
             />

@@ -11,6 +11,7 @@ export const BodyItems = ({
     passageOptions,
     itemOptions,
     passageCreator,
+    onOpenPassage,
 }: TListProps<TBodyItemDto>) => (
     <>
         {items.map((item, i) => (
@@ -25,6 +26,7 @@ export const BodyItems = ({
                 passageOptions={passageOptions}
                 itemOptions={itemOptions}
                 passageCreator={passageCreator}
+                onOpenPassage={onOpenPassage}
             />
         ))}
         <SAddButton

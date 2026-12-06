@@ -117,7 +117,7 @@ describe('AiSuggestStore', () => {
     it('moves the selection with wrapping and resets it when the token changes', () => {
         type('/');
         store.suggest.move(-1);
-        expect(store.suggest.selected).toBe(3);
+        expect(store.suggest.selected).toBe(4);
         store.suggest.move(1);
         expect(store.suggest.selected).toBe(0);
         type('/c');

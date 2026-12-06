@@ -32,6 +32,16 @@ describe('JSDoc helpers', () => {
         for (const d of ['x', 'a */ b', 'line 1\nline 2', 'a\n\nb']) expect(parseJsDoc(formatJsDoc(d))).toBe(d);
     });
 
+    it('keeps a leading @split line as plain text, in order', () => {
+        expect(parseJsDoc('/** @split */')).toBe('@split');
+        expect(parseJsDoc('/**\n * @split\n * Thomas wanders.\n *\n * He rests.\n */')).toBe(
+            '@split\nThomas wanders.\n\nHe rests.'
+        );
+        for (const d of ['@split', '@split\nThomas wanders.', '@split\n\nThomas wanders.']) {
+            expect(parseJsDoc(formatJsDoc(d))).toBe(d);
+        }
+    });
+
     it('reads only a /** */ comment directly before the property', () => {
         const sf = new Project({ useInMemoryFileSystem: true }).createSourceFile(
             'a.ts',

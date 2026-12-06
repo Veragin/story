@@ -12,7 +12,7 @@ import {
 import type { TModules } from '../../app/useModules';
 import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
-import { displayText, extractEdges } from '../../domain/passageText';
+import { displayText, extractEdges, passageTitle } from '../../domain/passageText';
 import type { TOption } from '../../utils/option';
 import { getUiState, setUiState } from '../../core/uiState';
 import type { TAutoSaveStatus } from '../../core/AutoSaver';
@@ -20,6 +20,7 @@ import { coalesce } from '../../utils/coalesce';
 import { BOX, GAP, placeMissing } from './canvas/autoLayout';
 import { buildGraph, type TGraph } from './canvas/buildGraph';
 import { PassageEditorStore } from './PassageEditor/PassageEditorStore';
+import type { TPassageParent } from './PassageEditor/types';
 import type { StoryEvents } from '../../core/events/StoryEvents';
 import { Subscriptions } from '../../core/events/Subscriptions';
 import { ChapterLayoutSaver } from './ChapterLayoutSaver';
@@ -119,6 +120,16 @@ export class ChapterGraphStore implements IChapterLayoutHost, IChapterActionsHos
         // a target being typed would flash a red box per keystroke
         const drafted = extractEdges([draft], known).filter((e) => e.resolved || saved.some((s) => s.to === e.to));
         return [...this.rawEdges.filter((e) => e.from !== draft.passageId), ...drafted];
+    }
+
+    parentsOf(passageId: string): TPassageParent[] {
+        const parents = new Map<string, TPassageParent>();
+        for (const { from, to, kind } of this.liveEdges) {
+            if (to !== passageId || from === passageId || parents.has(from)) continue;
+            const parent = this.passages.find((p) => p.passageId === from);
+            if (parent) parents.set(from, { id: from, label: passageTitle(parent), kind });
+        }
+        return [...parents.values()];
     }
 
     get positions(): Record<string, TPoint> {

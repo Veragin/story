@@ -19,6 +19,8 @@ export type TDraftResourceOptions<T extends TVersionedBase, D> = {
     recreate?: (draft: D) => Promise<TWriteResult<T>>;
     onChange?: () => void;
     onGone?: () => void;
+    // the draft was set back to a base: loaded, discarded or saved
+    onReset?: () => void;
     // session-storage key of the draft; a function for a resource that is reused across selections
     persistKey?: string | ((base: T) => string);
     // fits a draft read back from session storage to the current base, or rejects it with null
@@ -119,6 +121,7 @@ export class DraftResource<T extends TVersionedBase, D> {
         this.stale = stale;
         this.diagnostics = [];
         this.draft = draft ?? this.restore(base) ?? this.options.toDraft(base);
+        this.options.onReset?.();
         this.changed();
     }
 
@@ -144,6 +147,7 @@ export class DraftResource<T extends TVersionedBase, D> {
         if (this.stale?.current !== null) this.resolveStale();
         this.restored = false;
         this.diagnostics = [];
+        this.options.onReset?.();
         this.changed();
     }
 
@@ -297,6 +301,7 @@ export class DraftResource<T extends TVersionedBase, D> {
                     const typedMeanwhile = this.draft !== draft;
                     this.base = result.value;
                     if (!typedMeanwhile) this.draft = this.options.toDraft(result.value);
+                    this.options.onReset?.();
                     this.changed();
                 });
                 return true;

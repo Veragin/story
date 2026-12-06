@@ -7,6 +7,9 @@ export const passageIdPrefix = (chapterId: string, characterId: string) => `${ch
 export const displayText = (value: unknown, fallback: string): string =>
     typeof value === 'string' && value !== '' ? value : fallback;
 
+export const passageTitle = (p: TPassageDto): string =>
+    p.type === 'screen' || p.type === 'linear' ? displayText(p.title, p.localId) : p.localId;
+
 const isConditional = (item: { condition?: TFunctionDto }) =>
     item.condition !== undefined && item.condition.code.trim() !== 'true';
 

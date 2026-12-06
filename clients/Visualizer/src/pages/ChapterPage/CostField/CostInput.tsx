@@ -11,7 +11,6 @@ import type {
     TDiagnosticsOf,
     TInputProps,
 } from '../../../components/inputs/inputTypes';
-import { InlineRow } from '../../../components/layout/InlineRow';
 import { SelectInput } from '../../../components/inputs/SelectInput';
 import type { TOption } from '../../../utils/option';
 import { DEFAULT_DELTA_TIME } from '../../../domain/values/deltaTime';
@@ -52,7 +51,7 @@ export const CostInput = ({
         >
             {(cost) => (
                 <SCost data-field={dataField}>
-                    <InlineRow>
+                    <SKindRow>
                         <SKind>
                             <SelectInput
                                 value={isDeltaTime(cost) ? 'time' : 'object'}
@@ -71,15 +70,17 @@ export const CostInput = ({
                             />
                         </SKind>
                         {isDeltaTime(cost) && (
-                            <DeltaTimeInput
-                                value={cost}
-                                onChange={onChange}
-                                hasError={hasError}
-                                disabled={disabled}
-                                ariaLabel={_('%s minutes', ariaLabel)}
-                            />
+                            <SValue>
+                                <DeltaTimeInput
+                                    value={cost}
+                                    onChange={onChange}
+                                    hasError={hasError}
+                                    disabled={disabled}
+                                    ariaLabel={_('%s minutes', ariaLabel)}
+                                />
+                            </SValue>
                         )}
-                    </InlineRow>
+                    </SKindRow>
                     {!isDeltaTime(cost) && (
                         <CostObjectFields
                             value={cost}
@@ -102,6 +103,17 @@ const SCost = styled('div')`
     gap: ${spacingCss(0.75)};
 `;
 
+const SKindRow = styled('div')`
+    display: flex;
+    align-items: flex-start;
+    gap: ${spacingCss(1)};
+`;
+
 const SKind = styled('div')`
-    max-width: 200px;
+    flex: 0 0 200px;
+`;
+
+const SValue = styled('div')`
+    flex: 1;
+    min-width: 0;
 `;

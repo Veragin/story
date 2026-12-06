@@ -3,7 +3,8 @@ import type { ChapterModule } from '../../modules/ChapterModule/ChapterModule';
 import { errorMessage } from '../../core/http/errorMessage';
 import { failureOf, writeResult } from '../../core/http/writeResult';
 import { failureText, type TWriteFailure, type TWriteResult } from '../../utils/writeFailure';
-import { passageIdPrefix } from '../../domain/passageText';
+import { passageIdPrefix, passageTitle } from '../../domain/passageText';
+import { clearEditorMode } from './PassageEditor/editorMode';
 import type { TPassageCreator } from './PassageEditor/types';
 import type { IChapterActionsHost, TChapterUi, TRemoveCharacterSummary } from './chapterTypes';
 
@@ -110,8 +111,11 @@ export const createChapterActions = ({ host, chapters, ui }: TChapterActionsOpti
         const idPrefix = passageIdPrefix(host.chapterId, characterId);
         return {
             idPrefix,
-            create: async (localId) => {
-                const result = await addPassage({ characterId, localId, type: 'screen' });
+            characterPassages: host.passages
+                .filter((p) => p.characterId === characterId)
+                .map((p) => ({ id: p.passageId, label: passageTitle(p) })),
+            create: async (localId, { title } = {}) => {
+                const result = await addPassage({ characterId, localId, type: 'screen', title });
                 if (result.status === 'ok') return true;
                 await ui.alert(failureText(result), _('Could not create %s', idPrefix + localId));
                 return false;
@@ -133,6 +137,7 @@ export const createChapterActions = ({ host, chapters, ui }: TChapterActionsOpti
                 refetch: host.refetchPassages,
             });
         }
+        clearEditorMode(passageId);
         if (host.editor?.passageId === passageId) {
             host.editor.discard();
             host.closeEditor();

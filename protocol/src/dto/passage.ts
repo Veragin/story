@@ -14,8 +14,10 @@ type TPassageBaseDto = TVersioned &
         params: string[];
         /** Statements before the `return` of a block-bodied passage function, verbatim; read-only. */
         preamble?: string;
-        /** The JSDoc on the passage function: an author's note of what it should do (`''` for none). */
+        /** The JSDoc on the passage function: an author's note of what it should do (`''` for none), without the `@split` line. */
         docComment: string;
+        /** The author asks for the description to be implemented as several passages: the JSDoc's first line is `@split`. */
+        split: boolean;
         /** The author marked the passage finished; `false` when the source omits it. */
         isReady: boolean;
         execute?: TFunctionDto;
@@ -124,12 +126,13 @@ export type TChapterPassagesDto = {
     edges: TPassageEdgeDto[];
 };
 
+/** A changed `type` rewrites the passage: send every field the new type requires. */
 export type TPassageEditable =
-    | Partial<Pick<TScreenPassageDto, 'execute' | 'title' | 'image' | 'body'>>
-    | Partial<Pick<TStartPassageDto, 'execute' | 'description' | 'nextPassageId'>>
-    | Partial<Pick<TLinearPassageDto, 'execute' | 'title' | 'image' | 'body' | 'nextPassageId'>>
-    | Partial<Pick<TRedirectPassageDto, 'execute' | 'body'>>
-    | Partial<Pick<TFinishPassageDto, 'execute' | 'nextPassageId'>>;
+    | Partial<Pick<TScreenPassageDto, 'type' | 'execute' | 'title' | 'image' | 'body'>>
+    | Partial<Pick<TStartPassageDto, 'type' | 'execute' | 'description' | 'nextPassageId'>>
+    | Partial<Pick<TLinearPassageDto, 'type' | 'execute' | 'title' | 'image' | 'body' | 'nextPassageId'>>
+    | Partial<Pick<TRedirectPassageDto, 'type' | 'execute' | 'body'>>
+    | Partial<Pick<TFinishPassageDto, 'type' | 'execute' | 'nextPassageId'>>;
 
 export type TCreatePassageBody = {
     characterId: string;
@@ -139,6 +142,11 @@ export type TCreatePassageBody = {
 };
 
 /** Omitted fields are left untouched. */
-export type TUpdatePassageBody = TVersionedBody & TPassageEditable & { docComment?: string; isReady?: boolean };
+export type TUpdatePassageBody = TVersionedBody &
+    TPassageEditable & {
+        docComment?: string;
+        isReady?: boolean;
+        split?: boolean;
+    };
 
 export type TDeletePassageBody = TVersionedBody;

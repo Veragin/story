@@ -19,12 +19,17 @@ describe('AI commands', () => {
     it('passes prompts and skill commands through', () => {
         expect(parseAiCommand('  rename the village ')).toEqual({ kind: 'prompt', text: 'rename the village' });
         expect(parseAiCommand('/passages add a well')).toEqual({ kind: 'prompt', text: '/passages add a well' });
+        expect(parseAiCommand('/implement-from-description village-thomas-forest')).toEqual({
+            kind: 'prompt',
+            text: '/implement-from-description village-thomas-forest',
+        });
         expect(parseAiCommand('/ clear')).toEqual({ kind: 'prompt', text: '/ clear' });
         expect(parseAiCommand('/resume\n2')).toEqual({ kind: 'resume', index: 2 });
     });
 
     it('lists every command in the help', () => {
         expect(helpText()).toContain('/resume <n>');
-        expect(helpText().split('\n')).toHaveLength(6);
+        expect(helpText()).toContain('/implement-from-description <passage-id>');
+        expect(helpText().split('\n')).toHaveLength(7);
     });
 });

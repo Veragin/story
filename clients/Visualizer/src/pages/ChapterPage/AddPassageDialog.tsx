@@ -10,14 +10,7 @@ import { CreateDialog } from '../../components/dialog/CreateDialog';
 import { useCreateForm } from '../../components/dialog/useCreateForm';
 import type { ChapterGraphStore } from './ChapterGraphStore';
 import { passageIdPrefix } from '../../domain/passageText';
-
-const PASSAGE_TYPE_LABELS: Record<TPassageType, () => string> = {
-    start: () => _('start — entry point of the chapter'),
-    screen: () => _('screen — text with links'),
-    linear: () => _('linear — description, then next'),
-    redirect: () => _('redirect — automatic, by condition'),
-    finish: () => _('finish — leave to another chapter'),
-};
+import { PASSAGE_TYPE_LABELS } from './passageTypeLabels';
 
 type TProps = {
     store: ChapterGraphStore;

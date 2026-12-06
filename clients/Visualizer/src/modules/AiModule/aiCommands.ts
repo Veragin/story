@@ -1,3 +1,4 @@
+import { IMPLEMENT_FROM_DESCRIPTION_COMMAND } from './aiPrompts';
 import type { TSuggestion } from './aiToken';
 
 export type TAiCommand = {
@@ -15,6 +16,11 @@ export const AI_COMMANDS: readonly TAiCommand[] = [
     },
     { name: '/cost', usage: '/cost', description: () => _('Show the credits left and the tokens used') },
     { name: '/help', usage: '/help', description: () => _('List the commands') },
+    {
+        name: IMPLEMENT_FROM_DESCRIPTION_COMMAND,
+        usage: `${IMPLEMENT_FROM_DESCRIPTION_COMMAND} <passage-id>`,
+        description: () => _('Implement a passage from its description'),
+    },
 ];
 
 export const commandSuggestions = (query: string): TSuggestion[] =>

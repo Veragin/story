@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react-lite';
 import type { TFinishPassageDto } from '@story/protocol';
-import { FormMaybeCodeAutocompleteInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeAutocompleteInput';
 import { ExecuteField } from './ExecuteField';
+import { FinishTargetField } from './FinishTargetField';
 import type { TFieldsProps } from './types';
 
 export const FinishFields = observer(
@@ -19,21 +19,11 @@ export const FinishFields = observer(
                 diag={diag}
                 preamble={preamble}
             />
-            <FormMaybeCodeAutocompleteInput
-                label={_('Next passage (another chapter)')}
-                value={draft.nextPassageId}
-                onChange={(v) =>
-                    edit(
-                        (d) =>
-                            d.type === 'finish' &&
-                            v !== undefined &&
-                            (d.nextPassageId = v)
-                    )
-                }
-                options={finishOptions}
-                placeholder="<chapter>-<character>-<local>"
-                diagnostics={diag('nextPassageId')}
-                dataField="nextPassageId"
+            <FinishTargetField
+                draft={draft}
+                edit={edit}
+                diag={diag}
+                finishOptions={finishOptions}
             />
         </>
     )

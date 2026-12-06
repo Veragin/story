@@ -12,6 +12,8 @@ import { buildGraph, ghostId } from '../canvas/buildGraph';
 import { passageStyle } from '../canvas/nodeStyles';
 import { mapDiagnostics, passageFieldPaths } from '../../../domain/diagnostics';
 import { PassageEditorStore } from '../PassageEditor/PassageEditorStore';
+import { saveEditorMode } from '../PassageEditor/editorMode';
+import { getUiState } from '../../../core/uiState';
 
 const setup = async (chapterId = 'village', saveDelayMs = 500) => {
     const { api, events, modules } = createMockModules();
@@ -231,9 +233,11 @@ describe('ChapterGraphStore characters', () => {
         await store.actions.createPassage({ characterId: 'thomas', localId: 'lake', type: 'linear' });
         expect(store.selectedId).toBe('village-thomas-lake');
         expect(store.chapterCharacters[0].passageCount).toBe(4);
+        saveEditorMode('village-thomas-lake', 'full');
         expect((await store.actions.deletePassage('village-thomas-lake')).status).toBe('ok');
         expect(store.passages.map((p) => p.passageId)).not.toContain('village-thomas-lake');
         expect(store.selectedId).toBeNull();
+        expect(getUiState('passageEditorMode:village-thomas-lake', null)).toBeNull();
     });
 
     it('asks before deleting, and shows the references instead of deleting a linked passage', async () => {
@@ -447,6 +451,32 @@ describe('passage editor', () => {
 
         editor.discard();
         expect(edgeIds()).not.toContain('village-thomas-intro->village-thomas-cool');
+        release();
+    });
+});
+
+describe('parentsOf', () => {
+    it('lists each passage leading here once, with its title and the edge kind, but not the passage itself', async () => {
+        const { store, release } = await setup('kingdom');
+        expect(store.parentsOf('kingdom-annie-intro')).toEqual([
+            { id: 'kingdom-annie-palace', label: 'Palace', kind: 'link' },
+        ]);
+        expect(store.parentsOf('kingdom-thomas-visit')).toEqual([]);
+        release();
+    });
+
+    it('includes the open passage’s unsaved links', async () => {
+        const { store, release } = await setup('village');
+        store.openEditor('village-thomas-intro');
+        const editor = defined(store.editor);
+        expect(store.parentsOf('village-thomas-cool')).toEqual([]);
+        editor.edit((d) => {
+            if (d.type === 'screen' && Array.isArray(d.body) && Array.isArray(d.body[0].links))
+                d.body[0].links.push({ text: 'x', passageId: 'village-thomas-cool' });
+        });
+        expect(store.parentsOf('village-thomas-cool')).toEqual([
+            { id: 'village-thomas-intro', label: 'Intro', kind: 'link' },
+        ]);
         release();
     });
 });

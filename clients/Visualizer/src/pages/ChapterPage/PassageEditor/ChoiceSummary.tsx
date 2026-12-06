@@ -2,32 +2,39 @@ import { styled } from '@mui/material';
 import { spacingCss } from '@story/ui';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import type { TLinkDto } from '@story/protocol';
 import { TooltipIconButton } from '../../../components/buttons/TooltipIconButton';
 import { DeleteButton } from '../../../components/buttons/DeleteButton';
-import type { TLinkDto } from '@story/protocol';
 import type { TOption } from '../../../utils/option';
-import { linkSummary } from './linkSummary';
+import { choiceSummary } from './choiceSummary';
+import { existingTarget } from './existingTarget';
+import { OpenPassageButton } from './OpenPassageButton';
 import { SummaryParts } from './SummaryParts';
+import type { TOpenPassage } from './types';
 
 type TProps = {
-    link: TLinkDto;
+    choice: TLinkDto;
     itemOptions: TOption[];
+    passageOptions: TOption[];
     expanded: boolean;
     onToggle: () => void;
     onRemove: () => void;
+    onOpenPassage: TOpenPassage;
     hasError: boolean;
 };
 
-export const LinkSummary = ({
-    link,
+export const ChoiceSummary = ({
+    choice,
     itemOptions,
+    passageOptions,
     expanded,
     onToggle,
     onRemove,
+    onOpenPassage,
     hasError,
 }: TProps) => {
-    const { text, details } = linkSummary(link, itemOptions);
-    const toggleLabel = expanded ? _('Collapse link') : _('Expand link');
+    const { text, details } = choiceSummary(choice, itemOptions);
+    const toggleLabel = expanded ? _('Collapse choice') : _('Expand choice');
     return (
         <SRow data-error={hasError ? 'true' : undefined}>
             <SLine onClick={hasError ? undefined : onToggle}>
@@ -37,26 +44,35 @@ export const LinkSummary = ({
                     </SText>
                 ) : (
                     <SNoText>{_('(no text)')}</SNoText>
-                )}{' '}
-                <SDetails>
-                    <SummaryParts parts={details} />
-                </SDetails>
+                )}
+                {details.length > 0 && (
+                    <>
+                        {' '}
+                        <SDetails>
+                            <SummaryParts parts={details} />
+                        </SDetails>
+                    </>
+                )}
             </SLine>
+            <OpenPassageButton
+                target={existingTarget(choice.passageId, passageOptions)}
+                onOpenPassage={onOpenPassage}
+            />
             <TooltipIconButton
                 title={
                     hasError
-                        ? _('The link has errors: it stays open')
+                        ? _('The choice has errors: it stays open')
                         : toggleLabel
                 }
                 icon={expanded ? ExpandLessIcon : ExpandMoreIcon}
                 aria-expanded={expanded}
-                data-action="toggle-link"
+                data-action="toggle-choice"
                 disabled={hasError}
                 onClick={onToggle}
             />
             <DeleteButton
                 iconOnly
-                label={_('Remove link')}
+                label={_('Remove choice')}
                 onClick={onRemove}
             />
         </SRow>

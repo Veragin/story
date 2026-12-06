@@ -20,7 +20,7 @@ export const SItem = styled(Paper)`
     background: rgba(255, 255, 255, 0.03);
 `;
 
-export const SLink = styled('div')`
+export const SChoice = styled('div')`
     display: flex;
     flex-direction: column;
     gap: ${spacingCss(0.75)};

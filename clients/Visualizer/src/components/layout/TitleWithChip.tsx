@@ -16,35 +16,47 @@ type TTitle =
 type TProps = TTitle & {
     variant: TVariant;
     chip?: string;
+    chipTitle?: string;
+    onChipClick?: (anchor: HTMLElement) => void;
 };
 
-export const TitleWithChip = (props: TProps) => (
-    <>
-        {props.onTitleChange ? (
-            <SInput
-                value={props.title}
-                onChange={(e) => props.onTitleChange(e.target.value)}
-                placeholder={props.placeholder}
-                disabled={props.disabled}
-                fullWidth
-                data-variant={props.variant}
-                inputProps={{
-                    'aria-label': _('Title'),
-                    'data-field': props.dataField,
-                }}
-            />
-        ) : (
-            <STitle data-variant={props.variant}>{props.title}</STitle>
-        )}
-        {props.chip && (
-            <SChip
-                size="small"
-                label={props.chip}
-                data-variant={props.variant}
-            />
-        )}
-    </>
-);
+export const TitleWithChip = (props: TProps) => {
+    const { chip, chipTitle, onChipClick, variant } = props;
+    return (
+        <>
+            {props.onTitleChange ? (
+                <SInput
+                    value={props.title}
+                    onChange={(e) => props.onTitleChange(e.target.value)}
+                    placeholder={props.placeholder}
+                    disabled={props.disabled}
+                    fullWidth
+                    data-variant={variant}
+                    inputProps={{
+                        'aria-label': _('Title'),
+                        'data-field': props.dataField,
+                    }}
+                />
+            ) : (
+                <STitle data-variant={variant}>{props.title}</STitle>
+            )}
+            {chip && (
+                <SChip
+                    size="small"
+                    label={chip}
+                    title={chipTitle}
+                    data-variant={variant}
+                    aria-haspopup={onChipClick ? 'menu' : undefined}
+                    onClick={
+                        onChipClick
+                            ? (e) => onChipClick(e.currentTarget)
+                            : undefined
+                    }
+                />
+            )}
+        </>
+    );
+};
 
 const STitle = styled('h2')`
     margin: 0;

@@ -4,7 +4,7 @@ import type { TBodyItemDto } from '@story/protocol';
 import { FormFunctionEditor } from '../../../features/valueEditors/FormFunctionEditor';
 import { FormMaybeCodeTextInput } from '../../../features/valueEditors/maybeCode/FormMaybeCodeTextInput';
 import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
-import { Links } from './Links';
+import { Choices } from './Choices';
 import { setField } from './listUtils';
 import { SItem, SSpacer, STitleRow } from './styles';
 import type { TDiag, TOptionsProps } from './types';
@@ -28,6 +28,7 @@ export const BodyItemEditor = ({
     passageOptions,
     itemOptions,
     passageCreator,
+    onOpenPassage,
 }: TProps) => {
     const set = <K extends keyof TBodyItemDto>(
         key: K,
@@ -48,7 +49,7 @@ export const BodyItemEditor = ({
             </STitleRow>
             <DiagnosticsList diagnostics={diag(path)} />
             <FormFunctionEditor
-                label={_('Condition')}
+                label={_('When to display')}
                 value={item.condition}
                 onChange={(v) => set('condition', v)}
                 optional
@@ -66,7 +67,7 @@ export const BodyItemEditor = ({
                 diagnostics={diag(`${path}.text`)}
                 dataField={`${path}.text`}
             />
-            <Links
+            <Choices
                 value={item.links}
                 onChange={(v) => set('links', v)}
                 path={`${path}.links`}
@@ -74,6 +75,7 @@ export const BodyItemEditor = ({
                 passageOptions={passageOptions}
                 itemOptions={itemOptions}
                 passageCreator={passageCreator}
+                onOpenPassage={onOpenPassage}
             />
         </SItem>
     );

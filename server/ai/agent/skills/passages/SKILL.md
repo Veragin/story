@@ -58,13 +58,16 @@ Rules the Visualizer relies on:
 
 - `chapterId`, `characterId` and `id` are string literals and match the file's place (`id` = the file name
   without `.ts`). The third type argument is the character's id union from `<ch>.passages.ts`.
-- `type` is a literal and never changes after creation (write a new passage instead).
+- `type` is a literal. The author may change it in the Visualizer; don't change it yourself unless asked. When asked, rewrite the object to the new type's fields (drop the old type's fields, keep `execute` and the description comment).
 - Read state only through `s` and `e`. Never import a running app, a store or a world-state singleton.
 - Statements before `return` are allowed (then use a block body: `=> { …; return { … }; }`), but plain object
   fields are easier for the author to edit in the Visualizer.
 - A `/** … */` comment directly above `export const <local>Passage` is the author's description of what the
   passage should do, written in the Visualizer. Treat it as the spec: implement the behaviour it describes, keep it
   in place and don't rewrite it unless asked.
+- When that comment's first line is `@split`, the line is the author's flag (the Visualizer's Split checkbox), not
+  part of the description. The `implement-from-description` skill says what it asks for. When you edit the passage
+  for any other reason, keep the line where it is.
 - A `/** … */` comment directly above `execute`, `onFinish`, a body `condition` or a trigger `condition`/`action`
   is that function's description in the Visualizer. Write one short sentence there when you add such a function.
 - Player-facing text (`title`, `text`, link `text`, `description`) uses `_('…')`.

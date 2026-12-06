@@ -6,6 +6,7 @@ import { createMockModules, settle } from '../../../test-utils/mockModules';
 import { getUiState, removeUiState } from '../../../core/uiState';
 import type { TAiApi } from '../aiApi';
 import { AI_OPEN_KEY, AiModule } from '../AiModule';
+import { implementFromDescriptionCommand } from '../aiPrompts';
 
 describe('AiModule', () => {
     let mock: TMockBackend;
@@ -161,6 +162,7 @@ describe('AiModule', () => {
         await store.send('/help');
         await settle();
         expect(lastText()).toContain('/resume [n]');
+        expect(lastText()).toContain('/implement-from-description <passage-id>');
 
         await store.send('/cost');
         await settle();
@@ -182,6 +184,24 @@ describe('AiModule', () => {
 
         await store.loadSessions();
         expect(store.sessions.map((s) => s.title)).toEqual(['First prompt']);
+    });
+
+    it('runs the implement-from-description command as a turn that edits the passage file', async () => {
+        await openReady();
+        const touched: string[][] = [];
+        const events = api.aiEvents((event) => {
+            if (event.type === 'activity') touched.push(event.touchedFiles);
+        });
+        expect(await store.send(implementFromDescriptionCommand('village-thomas-forest'))).toBe(true);
+        await vi.waitFor(() => expect(store.status).toBe('ready'));
+        await settle();
+        events.close();
+        expect(texts()).toEqual([
+            '/implement-from-description village-thomas-forest',
+            'Implemented village-thomas-forest from its description.',
+        ]);
+        expect(touched).toEqual([['data/chapters/village/thomas.passages/forest.ts'], []]);
+        expect(store.credits).toBe(9);
     });
 
     it('stops a running turn', async () => {

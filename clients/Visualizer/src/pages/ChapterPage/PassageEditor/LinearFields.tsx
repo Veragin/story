@@ -12,16 +12,10 @@ export const LinearFields = observer(
         edit,
         diag,
         passageOptions,
+        onOpenPassage,
         preamble,
     }: TFieldsProps<TLinearPassageDto>) => (
         <>
-            <IllustrationFields draft={draft} edit={edit} diag={diag} />
-            <ExecuteField
-                draft={draft}
-                edit={edit}
-                diag={diag}
-                preamble={preamble}
-            />
             <FormMaybeCodeTextInput
                 label={_('Body')}
                 multiline
@@ -32,12 +26,20 @@ export const LinearFields = observer(
                 diagnostics={diag('body')}
                 dataField="body"
             />
+            <ExecuteField
+                draft={draft}
+                edit={edit}
+                diag={diag}
+                preamble={preamble}
+            />
             <NextPassageField
                 draft={draft}
                 edit={edit}
                 diag={diag}
                 passageOptions={passageOptions}
+                onOpenPassage={onOpenPassage}
             />
+            <IllustrationFields draft={draft} edit={edit} diag={diag} />
         </>
     )
 );

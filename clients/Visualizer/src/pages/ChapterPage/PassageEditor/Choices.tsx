@@ -2,11 +2,12 @@ import { isCode, type TLinkDto, type TMaybeCode } from '@story/protocol';
 import { CodeBlock } from './CodeBlock';
 import { DiagnosticsList } from '../../../features/resourceEditor/DiagnosticsList';
 import { FormSection } from '../../../components/form/FormSection';
-import { LinkEditor } from './LinkEditor';
-import { linkHasDiagnostics } from './linkSummary';
-import { LinkSummary } from './LinkSummary';
+import { ChoiceEditor } from './ChoiceEditor';
+import { choiceHasDiagnostics } from './choiceSummary';
+import { ChoiceSummary } from './ChoiceSummary';
 import { replaceAt } from './listUtils';
-import { SAddButton, SLink } from './styles';
+import { NewChoiceInput } from './NewChoiceInput';
+import { SAddButton, SChoice } from './styles';
 import {
     indexAfterRemoving,
     useExpandedRows,
@@ -20,7 +21,7 @@ type TProps = TOptionsProps & {
     diag: TDiag;
 };
 
-export const Links = ({
+export const Choices = ({
     value,
     onChange,
     path,
@@ -28,61 +29,60 @@ export const Links = ({
     passageOptions,
     itemOptions,
     passageCreator,
+    onOpenPassage,
 }: TProps) => {
     const rows = useExpandedRows<number>();
     if (value === undefined) {
         return (
             <SAddButton
-                label={_('Add links')}
-                caption={_('Links')}
+                label={_('Add choices')}
+                caption={_('Choices')}
                 onClick={() => onChange([])}
             />
         );
     }
     if (isCode(value)) {
         return (
-            <FormSection title={_('Links (code)')}>
+            <FormSection title={_('Choices (code)')}>
                 <CodeBlock
                     code={value.code}
                     onChange={(code) => onChange({ code })}
                     diagnostics={diag(path)}
-                    ariaLabel={_('Links code')}
+                    ariaLabel={_('Choices code')}
                 />
             </FormSection>
         );
     }
-    const add = () => {
-        rows.expand(value.length);
-        onChange([...value, { text: '', passageId: '' }]);
-    };
     const remove = (j: number) => {
         rows.remap(indexAfterRemoving(j));
         onChange(value.filter((_x, k) => k !== j));
     };
     return (
-        <FormSection title={_('Links')}>
+        <FormSection title={_('Choices')}>
             <DiagnosticsList diagnostics={diag(path)} />
-            {value.map((link, j) => {
-                const linkPath = `${path}.${j}`;
-                const hasError = linkHasDiagnostics(diag, linkPath);
+            {value.map((choice, j) => {
+                const choicePath = `${path}.${j}`;
+                const hasError = choiceHasDiagnostics(diag, choicePath);
                 const expanded = hasError || rows.isOpen(j);
                 return (
-                    <SLink
+                    <SChoice
                         key={j}
                         data-expanded={expanded ? 'true' : undefined}
                     >
-                        <LinkSummary
-                            link={link}
+                        <ChoiceSummary
+                            choice={choice}
                             itemOptions={itemOptions}
+                            passageOptions={passageOptions}
                             expanded={expanded}
                             hasError={hasError}
                             onToggle={() => rows.toggle(j)}
                             onRemove={() => remove(j)}
+                            onOpenPassage={onOpenPassage}
                         />
                         {expanded && (
-                            <LinkEditor
-                                link={link}
-                                path={linkPath}
+                            <ChoiceEditor
+                                choice={choice}
+                                path={choicePath}
                                 onChange={(next) =>
                                     onChange(replaceAt(value, j, next))
                                 }
@@ -90,15 +90,16 @@ export const Links = ({
                                 passageOptions={passageOptions}
                                 itemOptions={itemOptions}
                                 passageCreator={passageCreator}
+                                onOpenPassage={onOpenPassage}
                             />
                         )}
-                    </SLink>
+                    </SChoice>
                 );
             })}
-            <SAddButton
-                label={_('Add link')}
-                data-action="add-link"
-                onClick={add}
+            <NewChoiceInput
+                passageOptions={passageOptions}
+                passageCreator={passageCreator}
+                onAdd={(choice) => onChange([...value, choice])}
             />
         </FormSection>
     );

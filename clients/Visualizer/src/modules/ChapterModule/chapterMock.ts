@@ -4,6 +4,7 @@ import type {
     TChapterLayoutFile,
     TChapterPassagesDto,
     TPassageDto,
+    TPassageType,
     TTimelineLayoutDto,
     TTimelineLayoutFile,
     TTriggerDto,
@@ -24,6 +25,14 @@ export type TChapterSeed = {
     timelineLayout: TTimelineLayoutFile | null;
     chapterLayouts: Record<string, TChapterLayoutFile>;
 };
+
+const TYPE_FIELDS: readonly string[] = ['title', 'image', 'body', 'description', 'nextPassageId'];
+
+// a new type drops the fields of the old one, as the server rewrites the passage
+const keptOnTypeChange = (current: TPassageDto, type: TPassageType | undefined): Partial<TPassageDto> =>
+    type === undefined || type === current.type
+        ? current
+        : Object.fromEntries(Object.entries(current).filter(([key]) => !TYPE_FIELDS.includes(key)));
 
 type TChapterMockOptions = {
     entities: Pick<TEntitiesMock, 'find'>;
@@ -160,6 +169,7 @@ export const createChapterMock = (ctx: TMockContext, { entities }: TChapterMockO
                     params: [],
                     docComment: '',
                     isReady: false,
+                    split: false,
                     version: nextVersion(),
                     type: 'screen',
                     title: startPassageLocalId,
@@ -217,6 +227,7 @@ export const createChapterMock = (ctx: TMockContext, { entities }: TChapterMockO
                     params: [],
                     docComment: '',
                     isReady: false,
+                    split: false,
                     version: nextVersion(),
                 };
                 const passage: TPassageDto =
@@ -247,7 +258,11 @@ export const createChapterMock = (ctx: TMockContext, { entities }: TChapterMockO
                 checkVersion(current, version);
                 // `null` removes an optional field (`execute`, `nextPassageId`), as on the server
                 const next = Object.fromEntries(
-                    Object.entries({ ...current, ...patch, version: nextVersion() }).filter(([, v]) => v !== null)
+                    Object.entries({
+                        ...keptOnTypeChange(current, patch.type),
+                        ...patch,
+                        version: nextVersion(),
+                    }).filter(([, v]) => v !== null)
                 );
                 if (!isPassageDto(next)) return fail(400, { error: 'bad_request', message: 'Not a passage' });
                 passages.set(passageId, next);
